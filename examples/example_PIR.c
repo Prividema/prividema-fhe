@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <inttypes.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -103,8 +104,8 @@ int onionpir_fill_bivariate_with_matrix_position(const GLWEParams* params_glwe, 
 	}
 	if (row < DB_PRINT_SUBMAT && column < DB_PRINT_SUBMAT)
 	{
-		printf("DB pos %ld %ld contents:", row + 1, column + 1);
-		for (int i = 0; i < DB_PRINT_COEFS; ++i) printf("   %ld (%ld)", test[i], test[i] >> SHFT_AMT);
+		printf("DB pos %" PRId64 " %" PRId64 " contents:", row + 1, column + 1);
+		for (int i = 0; i < DB_PRINT_COEFS; ++i) printf("   %" PRIu64 " (%" PRIu64 ")", test[i], test[i] >> SHFT_AMT);
 		printf("...\n");
 	}
 
@@ -255,7 +256,7 @@ int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params
 	}
 	// We record and report the time spent in the column half-products, since for non-small matrices it is the main performance bottleneck
 	struct timespec server_start;
-	clock_gettime(CLOCK_REALTIME, &server_start);
+	timespec_get(&server_start, TIME_UTC);
 
 	for (int64_t c = 0; c < MATRIX_COLS; ++c)
 	{
@@ -273,7 +274,7 @@ int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params
 	glwegad_trace = NULL;
 
 	struct timespec server_end;
-	clock_gettime(CLOCK_REALTIME, &server_end);
+	timespec_get(&server_end, TIME_UTC);
 
 	double ms_elapsed =
 	    (server_end.tv_sec - server_start.tv_sec) * 1000 + (server_end.tv_nsec - server_start.tv_nsec) / 1000000;
@@ -582,14 +583,14 @@ int main(int argc, char* argv[])
 		// Use OnionPIR to retrieve a single database position in the form of a GLWE
 
 		struct timespec server_start;
-		clock_gettime(CLOCK_REALTIME, &server_start);
+		timespec_get(&server_start, TIME_UTC);
 
 		st = onionpir_server(module, auto_ggsw_params, row_exp_gad_params, db_params, col_sum_params,
 		                     auto_key_collection, (const GGSWCiphertextPrep**)ggsw_ksks, res, row_query, col_query);
 		CHECK_CALL(st, "OnionPIR server phase failed");
 
 		struct timespec server_end;
-		clock_gettime(CLOCK_REALTIME, &server_end);
+		timespec_get(&server_end, TIME_UTC);
 
 		double ms_elapsed =
 		    (server_end.tv_sec - server_start.tv_sec) * 1000 + (server_end.tv_nsec - server_start.tv_nsec) / 1000000;

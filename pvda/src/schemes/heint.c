@@ -4,7 +4,6 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include <sys/types.h>
 
 #include "backend.h"
 #include "backend_private.h"

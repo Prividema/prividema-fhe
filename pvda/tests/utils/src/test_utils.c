@@ -139,3 +139,19 @@ void printf_glwe_dft(MODULE* module, GLWECiphertextDFT* glwe_dft)
 }
 
 */
+
+/** @brief (a + b) mod m for a, b < m, without overflow. */
+static uint64_t test_addmod(uint64_t a, uint64_t b, uint64_t m) { return a >= m - b ? a - (m - b) : a + b; }
+
+uint64_t pvda_test_mulmod(uint64_t a, uint64_t b, uint64_t m)
+{
+	uint64_t r = 0;
+	a %= m;
+	while (b)
+	{
+		if (b & 1) r = test_addmod(r, a, m);
+		a = test_addmod(a, a, m);
+		b >>= 1;
+	}
+	return r;
+}

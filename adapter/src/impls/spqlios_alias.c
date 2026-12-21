@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "backend.h"
+#include "compat.h"
 #include "logger.h"
 #include "utils.h"
 #include "vec_znx_arithmetic.h"
@@ -208,13 +209,13 @@ int spqlios_biv_to_vmp_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* pvec, 
 	int status    = -1;
 	FlatPolyVec v = spqlios_flat_from_biv(a);
 
-	void* tmp_space = aligned_alloc(64, vmp_prepare_vector_tmp_bytes(module->spqlios_module, nrows, v.size));
+	void* tmp_space = pvda_aligned_alloc(64, vmp_prepare_vector_tmp_bytes(module->spqlios_module, nrows, v.size));
 	CHECK_ALLOC(tmp_space, "tmp space alloc failed in spqlios_biv_to_vmp_prep");
 
 	vmp_prepare_vector(module->spqlios_module, (VMP_PVEC*)pvec, nrows, v.ptr, v.size, v.stride, tmp_space);
 	status = 0;
 cleanup:
-	free(tmp_space);
+	pvda_aligned_free(tmp_space);
 	return status;
 }
 

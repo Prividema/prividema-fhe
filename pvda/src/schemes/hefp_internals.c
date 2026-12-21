@@ -1,6 +1,5 @@
 
 #include <assert.h>
-#include <complex.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -9,6 +8,7 @@
 #include "backend.h"
 #include "backend_private.h"
 #include "math_utils.h"
+#include "pvda_complex.h"
 #include "utils.h"
 
 /**
@@ -26,21 +26,21 @@
  * @param in vector of n/2 complex values
  *
  */
-void hefp_encode_slow_internal(double* out, uint64_t n, double complex* in)
+void hefp_encode_slow_internal(double* out, uint64_t n, PvdaComplex* in)
 {
 	for (uint64_t i = 0; i < n; ++i)
 	{
-		double complex sum = 0;
-		uint64_t pw        = 1;
-		uint64_t pw_mask   = 2 * n - 1;
+		PvdaComplex sum  = pvda_complex(0, 0);
+		uint64_t pw      = 1;
+		uint64_t pw_mask = 2 * n - 1;
 		for (uint64_t j = 0; j < n / 2; ++j)
 		{
-			double complex expo = pw * i * (M_PI * I) / n;
-			sum += cexp(-expo) * in[j];
+			double theta = (double)(pw * i) * PVDA_PI / (double)n;
+			sum          = pvda_complex_add(sum, pvda_complex_mul(pvda_complex_expi(-theta), in[j]));
 			pw *= 5;
 			pw &= pw_mask;
 		}
-		out[i] = 2.0 / n * creal(sum);
+		out[i] = 2.0 / n * sum.re;
 	}
 }
 
@@ -50,7 +50,7 @@ void hefp_encode_slow_internal(double* out, uint64_t n, double complex* in)
  * @param inout Vector of length n that is bit-reversed in-place
  * @param n     length of said vector
  */
-void complex_bitrev(double complex* inout, uint64_t n)
+void complex_bitrev(PvdaComplex* inout, uint64_t n)
 {
 	int64_t j = 0;
 	for (int64_t i = 1; i < n; ++i)
@@ -67,14 +67,14 @@ void complex_bitrev(double complex* inout, uint64_t n)
 
 		if (i < j)
 		{
-			double complex tmp = inout[i];
-			inout[i]           = inout[j];
-			inout[j]           = tmp;
+			PvdaComplex tmp = inout[i];
+			inout[i]        = inout[j];
+			inout[j]        = tmp;
 		}
 	}
 }
 
-int hefp_encode_ifft(const PvdaBackend* module, double complex* inout, uint64_t slots)
+int hefp_encode_ifft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slots)
 {
 	// Adapted from Lattigo's SpecialFFTDouble
 	assert(slots >= 2);
@@ -97,15 +97,15 @@ int hefp_encode_ifft(const PvdaBackend* module, double complex* inout, uint64_t 
 			for (uint64_t j = 0; j < half_lvl_len; ++j)
 			{
 				uint64_t p = i + j;
-				double complex v1, v2;
-				double complex root;
+				PvdaComplex v1, v2;
+				PvdaComplex root;
 
-				v1 = inout[p] + inout[p + half_lvl_len];
+				v1 = pvda_complex_add(inout[p], inout[p + half_lvl_len]);
 
 				uint64_t root_idx = module->pvda_fft_data->rotation_group[j] & mask;
 				root_idx          = (quad_lvl_len - root_idx) << log_gap;
 				root              = module->pvda_fft_data->roots[root_idx];
-				v2                = (inout[p] - inout[p + half_lvl_len]) * root;
+				v2                = pvda_complex_mul(pvda_complex_sub(inout[p], inout[p + half_lvl_len]), root);
 
 				inout[p]                = v1;
 				inout[p + half_lvl_len] = v2;
@@ -115,7 +115,7 @@ int hefp_encode_ifft(const PvdaBackend* module, double complex* inout, uint64_t 
 
 	for (uint64_t i = 0; i < slots; ++i)
 	{
-		inout[i] /= (double)slots;
+		inout[i] = pvda_complex_div_real(inout[i], (double)slots);
 	}
 
 	complex_bitrev(inout, slots);
@@ -123,7 +123,7 @@ int hefp_encode_ifft(const PvdaBackend* module, double complex* inout, uint64_t 
 	return 0;
 }
 
-int hefp_decode_fft(const PvdaBackend* module, double complex* inout, uint64_t slots)
+int hefp_decode_fft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slots)
 {
 	// Adapted from Lattigo's SpecialFFTDouble
 	assert(slots >= 2);
@@ -148,17 +148,17 @@ int hefp_decode_fft(const PvdaBackend* module, double complex* inout, uint64_t s
 			for (uint64_t j = 0; j < half_lvl_len; ++j)
 			{
 				uint64_t p = i + j;
-				double complex v1, v2;
-				double complex root;
+				PvdaComplex v1, v2;
+				PvdaComplex root;
 
 				uint64_t root_idx = module->pvda_fft_data->rotation_group[j] & mask;
 				root_idx          = root_idx << log_gap;
 				root              = module->pvda_fft_data->roots[root_idx];
 
 				v1                      = inout[p];
-				v2                      = inout[p + half_lvl_len] * root;
-				inout[p]                = v1 + v2;
-				inout[p + half_lvl_len] = v1 - v2;
+				v2                      = pvda_complex_mul(inout[p + half_lvl_len], root);
+				inout[p]                = pvda_complex_add(v1, v2);
+				inout[p + half_lvl_len] = pvda_complex_sub(v1, v2);
 			}
 		}
 	}
@@ -166,18 +166,18 @@ int hefp_decode_fft(const PvdaBackend* module, double complex* inout, uint64_t s
 	return 0;
 }
 
-int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots, double complex* in, int inplace)
+int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots, PvdaComplex* in, int inplace)
 {
 	int status = -1;
 	if (!inplace)
 	{
-		double complex* tmp = calloc(slots, sizeof(double complex));
+		PvdaComplex* tmp = calloc(slots, sizeof(PvdaComplex));
 		if (!tmp)
 		{
 			log_message(LOG_ERROR, "Memory allocation failed in not-inplace HE Fixed Point encoding");
 			return -1;
 		}
-		memcpy(tmp, in, slots * sizeof(double complex));
+		memcpy(tmp, in, slots * sizeof(PvdaComplex));
 		in = tmp;
 	}
 
@@ -185,8 +185,8 @@ int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots,
 
 	for (int i = 0; i < slots; ++i)
 	{
-		out[i]         = creal(in[i]);
-		out[i + slots] = cimag(in[i]);
+		out[i]         = in[i].re;
+		out[i + slots] = in[i].im;
 	}
 	status = 0;
 cleanup:
@@ -197,12 +197,12 @@ cleanup:
 	return 0;
 }
 
-int hefp_decode_internal(const PvdaBackend* module, double complex* out, uint64_t slots, double* in)
+int hefp_decode_internal(const PvdaBackend* module, PvdaComplex* out, uint64_t slots, double* in)
 {
 	int status = -1;
 	for (int i = 0; i < slots; ++i)
 	{
-		out[i] = CMPLX(in[i], in[i + slots]);
+		out[i] = pvda_complex(in[i], in[i + slots]);
 	}
 
 	hefp_decode_fft(module, out, slots);
@@ -212,19 +212,18 @@ cleanup:
 	return 0;
 }
 
-void hefp_decode_slow_internal(double complex* out, uint64_t n, double* in)
+void hefp_decode_slow_internal(PvdaComplex* out, uint64_t n, double* in)
 {
 	uint64_t pw      = 1;
 	uint64_t pw_mask = 2 * n - 1;
 	for (uint64_t j = 0; j < n / 2; ++j)
 	{
-		double complex expo = pw * (M_PI * I) / n;
-		double complex root = cexp(expo);
-		double complex sum  = 0;
+		PvdaComplex root = pvda_complex_expi((double)pw * PVDA_PI / (double)n);
+		PvdaComplex sum  = pvda_complex(0, 0);
 		for (int64_t i = (int64_t)n - 1; i >= 0; --i)
 		{
-			sum *= root;
-			sum += in[i];
+			sum = pvda_complex_mul(sum, root);
+			sum.re += in[i];
 		}
 		out[j] = sum;
 		pw *= 5;

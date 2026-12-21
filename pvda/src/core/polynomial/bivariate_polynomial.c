@@ -1,13 +1,12 @@
 #include "bivariate_polynomial.h"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/select.h>
-#include <sys/types.h>
 
 #include "backend.h"
 #include "backend_arithmetic.h"
@@ -175,8 +174,8 @@ inline static void biv_decomp_internal(uint64_t stnx_num, int lsb_pos, int64_t* 
 
 	int kappa = (int)params_glwe->kappa;
 	assert(kappa <= 63);
-	int last_l   = INT_ROUND_UP_DIV(lsb_pos, kappa);
-	int n_l      = INT_ROUND_UP_DIV(63, kappa);
+	int last_l   = i32_round_up_div(lsb_pos, kappa);
+	int n_l      = i32_round_up_div(63, kappa);
 	int k_offset = last_l * kappa - lsb_pos;
 	assert(k_offset >= 0 && k_offset < kappa);
 
@@ -206,7 +205,7 @@ inline static void biv_decomp_internal(uint64_t stnx_num, int lsb_pos, int64_t* 
 	int max_limbs_due_depth = last_l;  // The number of limbs from most significant to the one containing lsb_pos
 
 	int max_limbs_due_input_bits =
-	    INT_ROUND_UP_DIV(63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
+	    i32_round_up_div(63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
 	// due to using (at most) 63 bits for the magnitude and the least significant limb having its k_offset LSBs set to 0
 
 	int nb_limbs_to_write =
@@ -262,7 +261,7 @@ inline static void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 	int kappa = (int)params_glwe->kappa;
 	assert(kappa <= 63);
 
-	int last_l   = INT_ROUND_UP_DIV(lsb_pos, kappa);  // limb number where lsb_pos falls
+	int last_l   = i32_round_up_div(lsb_pos, kappa);  // limb number where lsb_pos falls
 	int k_offset = last_l * kappa - lsb_pos;          // position (bit) in the last written limb where lsb_pos falls
 	// Equivalently, number of bits in the last limb that are to the right of it and thus will be 0
 	assert(k_offset >= 0 && k_offset < kappa);
@@ -295,7 +294,7 @@ inline static void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 	// The number of (potentially) non-zero limbs we have to write to is the minimum between:
 	int max_limbs_due_depth = last_l;  // The number of limbs from most significant to the one containing lsb_pos
 	int max_limbs_due_to_input_bits =
-	    INT_ROUND_UP_DIV(63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
+	    i32_round_up_div(63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
 	// due to using (at most) 63 bits for the magnitude and the least significant limb having its k_offset LSBs set to 0
 	int nb_limbs_to_write =
 	    max_limbs_due_depth < max_limbs_due_to_input_bits ? max_limbs_due_depth : max_limbs_due_to_input_bits;
@@ -331,7 +330,7 @@ int univ_tnx_to_biv_low_precision(const GLWEParams* params_glwe, PolyBiv* res, c
 	uint64_t nn    = params_glwe->nn;
 	uint64_t kappa = params_glwe->kappa;
 	uint64_t l     = glwe_params_l_a(params_glwe);
-	uint64_t l_max = INT_ROUND_UP_DIV(64ul, kappa);
+	uint64_t l_max = u64_round_up_div(64, kappa);
 
 	uint64_t acc = 0;
 	int64_t mask = (1LL << kappa) - 1;
@@ -449,7 +448,7 @@ int univ_rnx_to_biv_low_precision(const GLWEParams* params_glwe, PolyBiv* res, c
 	uint64_t nn    = params_glwe->nn;
 	uint64_t kappa = params_glwe->kappa;
 	uint64_t l     = glwe_params_l_a(params_glwe);
-	uint64_t l_max = INT_ROUND_UP_DIV(53ul, kappa);
+	uint64_t l_max = u64_round_up_div(53, kappa);
 
 	// Fills each pol_biv(X^p, Y^i) with the pol_univ's decomposition coefficients of  in [-2^(kappa* - 1) ; 2^(kappa -
 	// 1) - 1]
@@ -689,7 +688,7 @@ int biv_to_univ_tnx(const GLWEParams* params_glwe, PolyUnivTnX* res_tnx, const P
 	uint64_t nn    = params_glwe->nn;
 	uint64_t kappa = params_glwe->kappa;
 	uint64_t l     = glwe_params_l_a(params_glwe);
-	uint64_t l_max = INT_ROUND_UP_DIV(64ul, kappa);
+	uint64_t l_max = u64_round_up_div(64, kappa);
 
 	memset(res_tnx, 0, nn * sizeof(*res_tnx));
 
@@ -805,8 +804,8 @@ void printf_poly_biv(PolyBiv* pol)
 	printf("\n");
 	for (uint64_t i = 0; i < pol->nb_limbs; i++)
 	{
-		printf("\nY^%ld : ", i);
-		for (uint64_t p = 0; p < pol->nn; p++) printf("%ld X^%ld ", pol->ptr[i * pol->stride + p], p);
+		printf("\nY^%" PRIu64 " : ", i);
+		for (uint64_t p = 0; p < pol->nn; p++) printf("%" PRId64 " X^%" PRIu64 " ", pol->ptr[i * pol->stride + p], p);
 	}
 }
 
@@ -818,7 +817,7 @@ void print_coefs_biv(const PolyBiv* biv, int max_n, int max_l)
 
 		for (int p = 0; p < max_n && p < biv->nn; ++p)
 		{
-			printf("%03ld ", biv->ptr[l * biv->stride + p]);
+			printf("%03" PRId64 " ", biv->ptr[l * biv->stride + p]);
 		}
 		printf("\n");
 	}

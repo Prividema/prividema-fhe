@@ -1,6 +1,7 @@
 #include <criterion/criterion.h>
 #include <criterion/new/assert.h>
 #include <float.h>
+#include <inttypes.h>
 #include <sys/types.h>
 
 #include "bivariate_polynomial.h"
@@ -22,8 +23,8 @@ PvdaParamTest(hefp_internal_1, back_and_forth, default_params_fn)
 
 	rnx_random_vec(module, initial_vec, params_glwe);
 
-	hefp_encode_slow_internal(interm_vec, nn, (complex double*)initial_vec);
-	hefp_decode_slow_internal((complex double*)final_vec, nn, interm_vec);
+	hefp_encode_slow_internal(interm_vec, nn, (PvdaComplex*)initial_vec);
+	hefp_decode_slow_internal((PvdaComplex*)final_vec, nn, interm_vec);
 
 	pvda_assert_polynomial_distance(params_glwe, initial_vec, final_vec, 0.0001, 0.0001);
 
@@ -44,8 +45,8 @@ PvdaParamTest(hefp_fft, forth_and_back_slow, default_params_fn)
 
 	rnx_random_vec(module, initial_vec, params_glwe);
 
-	hefp_encode_internal(module, interm_vec, nn / 2, (complex double*)initial_vec, 0);
-	hefp_decode_slow_internal((complex double*)final_vec, nn, interm_vec);
+	hefp_encode_internal(module, interm_vec, nn / 2, (PvdaComplex*)initial_vec, 0);
+	hefp_decode_slow_internal((PvdaComplex*)final_vec, nn, interm_vec);
 
 	pvda_assert_polynomial_distance(params_glwe, initial_vec, final_vec, 0.0001, 0.0001);
 
@@ -66,8 +67,8 @@ PvdaParamTest(hefp_fft, forth_slow_and_back, default_params_fn)
 
 	rnx_random_vec(module, initial_vec, params_glwe);
 
-	hefp_encode_slow_internal(interm_vec, nn, (complex double*)initial_vec);
-	hefp_decode_internal(module, (complex double*)final_vec, nn / 2, interm_vec);
+	hefp_encode_slow_internal(interm_vec, nn, (PvdaComplex*)initial_vec);
+	hefp_decode_internal(module, (PvdaComplex*)final_vec, nn / 2, interm_vec);
 
 	pvda_assert_polynomial_distance(params_glwe, initial_vec, final_vec, 0.0001, 0.0001);
 
@@ -88,8 +89,8 @@ PvdaParamTest(hefp_fft, forth_and_back, default_params_fn)
 
 	rnx_random_vec(module, initial_vec, params_glwe);
 
-	hefp_encode_internal(module, interm_vec, nn / 2, (complex double*)initial_vec, 0);
-	hefp_decode_internal(module, (complex double*)final_vec, nn / 2, interm_vec);
+	hefp_encode_internal(module, interm_vec, nn / 2, (PvdaComplex*)initial_vec, 0);
+	hefp_decode_internal(module, (PvdaComplex*)final_vec, nn / 2, interm_vec);
 
 	pvda_assert_polynomial_distance(params_glwe, initial_vec, final_vec, 0.0001, 0.0001);
 
@@ -119,8 +120,8 @@ PvdaParamTest(hefp_encoding, forth_and_back, default_params_fn)
 	{
 		univ_tnx_to_rnx(params_glwe, initial_vec, tmp_tnx);
 
-		hefp_encode(module, params_glwe, interm_vec, nn / 2, i, (complex double*)initial_vec);
-		hefp_decode(module, params_glwe, (complex double*)final_vec, nn / 2, i, interm_vec);
+		hefp_encode(module, params_glwe, interm_vec, nn / 2, i, (PvdaComplex*)initial_vec);
+		hefp_decode(module, params_glwe, (PvdaComplex*)final_vec, nn / 2, i, interm_vec);
 
 		// Compare the two vectors
 		pvda_assert_polynomial_distance(params_glwe, initial_vec, final_vec, 0.0001, 0.0001);
@@ -154,8 +155,8 @@ PvdaParamTest(hefp_encoding, forth_and_back_not_all_slots, default_params_fn)
 	{
 		univ_tnx_to_rnx(params_glwe, initial_vec, tmp_tnx);
 
-		hefp_encode(module, params_glwe, interm_vec, i, 0, (complex double*)initial_vec);
-		hefp_decode(module, params_glwe, (complex double*)final_vec, i, 0, interm_vec);
+		hefp_encode(module, params_glwe, interm_vec, i, 0, (PvdaComplex*)initial_vec);
+		hefp_decode(module, params_glwe, (PvdaComplex*)final_vec, i, 0, interm_vec);
 
 		// Create a new params object so that we only compare the first "i*2" coefficients,
 		// which is actually the first i complex slots
@@ -178,23 +179,26 @@ PvdaParamTest(hefp_encoding, forth_and_back_not_all_slots, default_params_fn)
 // |                                           |
 // =============================================
 
-#include <complex.h>
 #include <math.h>
+
+#include "math_utils.h"
+#include "pvda_complex.h"
 
 /** @brief Runs hefp_decode_fft on the coefficients in (packed as re = in[i], im = in[i + N/2]) for ring size nn. */
 static void decode_fft_vs_slow(uint64_t nn, const double* in)
 {
 	PvdaBackend* module   = pvda_new_spqlios_backend(nn);
 	uint64_t slots        = nn / 2;
-	double complex* fast  = malloc(slots * sizeof(double complex));
-	double complex* slow  = malloc(slots * sizeof(double complex));
-	for (uint64_t i = 0; i < slots; ++i) fast[i] = CMPLX(in[i], in[i + slots]);
+	PvdaComplex* fast     = malloc(slots * sizeof(PvdaComplex));
+	PvdaComplex* slow     = malloc(slots * sizeof(PvdaComplex));
+	for (uint64_t i = 0; i < slots; ++i) fast[i] = pvda_complex(in[i], in[i + slots]);
 
 	cr_assert(eq(int, hefp_decode_fft(module, fast, slots), 0));
 	hefp_decode_slow_internal(slow, nn, (double*)in);
 	for (uint64_t j = 0; j < slots; ++j)
-		cr_assert(cabs(fast[j] - slow[j]) < 1e-9 * (double)nn, "nn %lu slot %lu: %g%+gi vs %g%+gi", nn, j,
-		          creal(fast[j]), cimag(fast[j]), creal(slow[j]), cimag(slow[j]));
+		cr_assert(pvda_complex_abs(pvda_complex_sub(fast[j], slow[j])) < 1e-9 * (double)nn,
+		          "nn %" PRIu64 " slot %" PRIu64 ": %g%+gi vs %g%+gi", nn, j, fast[j].re, fast[j].im, slow[j].re,
+		          slow[j].im);
 
 	free(slow);
 	free(fast);
@@ -218,26 +222,27 @@ Test(hefp_decode_fft, known_polynomials)
 {
 	const uint64_t nn   = 16, slots = nn / 2;
 	PvdaBackend* module = pvda_new_spqlios_backend(nn);
-	double complex v[8];
+	PvdaComplex v[8];
 
 	// The constant polynomial 1 evaluates to 1 in every slot
-	for (uint64_t i = 0; i < slots; ++i) v[i] = i == 0 ? 1 : 0;
+	for (uint64_t i = 0; i < slots; ++i) v[i] = pvda_complex(i == 0 ? 1 : 0, 0);
 	cr_assert(eq(int, hefp_decode_fft(module, v, slots), 0));
-	for (uint64_t j = 0; j < slots; ++j) cr_assert(cabs(v[j] - 1) < 1e-12, "slot %lu", j);
+	for (uint64_t j = 0; j < slots; ++j)
+		cr_assert(pvda_complex_abs(pvda_complex_sub(v[j], pvda_complex(1, 0))) < 1e-12, "slot %" PRIu64, j);
 
 	// The zero polynomial gives 0
-	for (uint64_t i = 0; i < slots; ++i) v[i] = 0;
+	for (uint64_t i = 0; i < slots; ++i) v[i] = pvda_complex(0, 0);
 	cr_assert(eq(int, hefp_decode_fft(module, v, slots), 0));
-	for (uint64_t j = 0; j < slots; ++j) cr_assert(eq(dbl, cabs(v[j]), 0.0));
+	for (uint64_t j = 0; j < slots; ++j) cr_assert(eq(dbl, pvda_complex_abs(v[j]), 0.0));
 
 	// X evaluates to the primitive 2N-th roots exp(i pi 5^j / N), one per slot
-	for (uint64_t i = 0; i < slots; ++i) v[i] = i == 1 ? 1 : 0;
+	for (uint64_t i = 0; i < slots; ++i) v[i] = pvda_complex(i == 1 ? 1 : 0, 0);
 	cr_assert(eq(int, hefp_decode_fft(module, v, slots), 0));
 	uint64_t pw = 1;
 	for (uint64_t j = 0; j < slots; ++j)
 	{
-		double complex root = cexp(I * M_PI * (double)pw / (double)nn);
-		cr_assert(cabs(v[j] - root) < 1e-12, "slot %lu", j);
+		PvdaComplex root = pvda_complex_expi(PVDA_PI * (double)pw / (double)nn);
+		cr_assert(pvda_complex_abs(pvda_complex_sub(v[j], root)) < 1e-12, "slot %" PRIu64, j);
 		pw = (pw * 5) % (2 * nn);
 	}
 

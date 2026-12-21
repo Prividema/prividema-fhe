@@ -1,7 +1,6 @@
 #include "glwe_arithmetic.h"
 
 #include <string.h>
-#include <sys/types.h>
 
 #include "backend_arithmetic.h"
 #include "bivariate_polynomial.h"

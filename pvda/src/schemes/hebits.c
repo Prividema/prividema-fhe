@@ -1,5 +1,6 @@
 #include "hebits.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "ggsw_arithmetic.h"
@@ -53,10 +54,12 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
 	const GLWEParams* aggregation_params = res->params;
 	int64_t log_inp_cols           = next_pow2_log(inp_cols);
 
-	GLWECiphertext* glwe_tree[(log_inp_cols + 1)][inp_cols];  //Inefficient, suffices for now
-	memset(glwe_tree, 0, (log_inp_cols + 1) * inp_cols * sizeof(GLWECiphertext*));
+	// glwe_tree[l * inp_cols + c] is column c of level l: inefficient, suffices for now
+	GLWECiphertext** glwe_tree = calloc((size_t)(log_inp_cols + 1) * (size_t)inp_cols, sizeof(GLWECiphertext*));
+#define TREE(l, c) glwe_tree[(l) * inp_cols + (c)]
+	CHECK_ALLOC(glwe_tree, "CMux tree allocation failed");
 
-	//Note: this check MUST go after glwe_tree definition and set-to-0 for correct error handling
+	//Note: this check MUST go after the glwe_tree allocation for correct error handling
 	if (sel_size < log_inp_cols)
 	{
 		RAISE_ERROR("CMux tree with less selection signals than the required for the number of inputs");
@@ -71,12 +74,13 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
 			delete_glwe(src[0]);
 			src[0] = NULL;
 		}
+		free(glwe_tree);
 		return 0;
 	}
 
 	for (int c = 0; c < inp_cols; ++c)
 	{
-		glwe_tree[0][c] = src[c];
+		TREE(0, c) = src[c];
 		if (delete_src) src[c] = NULL;
 	}
 
@@ -85,12 +89,12 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
 	{
 		//Init next level
 		if (l == log_inp_cols - 1)
-			glwe_tree[l + 1][0] = res;
+			TREE(l + 1, 0) = res;
 		else
 			for (int c = 0; c < (used_cols + 1) / 2; ++c)
 			{
-				glwe_tree[l + 1][c] = new_glwe(aggregation_params);
-				CHECK_ALLOC(glwe_tree[l + 1][c], "GLWE allocation failed in a CMux tree");
+				TREE(l + 1, c) = new_glwe(aggregation_params);
+				CHECK_ALLOC(TREE(l + 1, c), "GLWE allocation failed in a CMux tree");
 			}
 
 		//CMux
@@ -99,15 +103,14 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
 		{
 			if (c + 1 < used_cols)
 			{
-				CHECK_CALL(
-				    hebits_cmux(module, glwe_tree[l + 1][c / 2], glwe_tree[l][c], glwe_tree[l][c + 1], selectors[l], 0),
-				    "CMux failed in a CMux tree");
-				CHECK_CALL(glwe_normalize(module, glwe_tree[l + 1][c / 2], glwe_tree[l + 1][c / 2]),
+				CHECK_CALL(hebits_cmux(module, TREE(l + 1, c / 2), TREE(l, c), TREE(l, c + 1), selectors[l], 0),
+				           "CMux failed in a CMux tree");
+				CHECK_CALL(glwe_normalize(module, TREE(l + 1, c / 2), TREE(l + 1, c / 2)),
 				           "normalization failed in CMux tree");
 			}
 			else
 			{
-				glwe_copy(glwe_tree[l + 1][c / 2], glwe_tree[l][c]);
+				glwe_copy(TREE(l + 1, c / 2), TREE(l, c));
 			}
 		}
 
@@ -115,19 +118,23 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
 		{
 			if (l != 0 || delete_src)
 			{
-				delete_glwe(glwe_tree[l][c]);
-				glwe_tree[l][c] = 0;
+				delete_glwe(TREE(l, c));
+				TREE(l, c) = 0;
 			}
 		}
 		used_cols = (used_cols + 1) / 2;
 	}
 
+	free(glwe_tree);
 	return 0;
 cleanup:
 	//Cleanup logic depends on whether we want to remove the first row or not
-	for (int l = delete_src ? 0 : 1; l < log_inp_cols; ++l)
-	{
-		for (int c = 0; c < inp_cols; ++c) delete_glwe(glwe_tree[l][c]);
-	}
+	if (glwe_tree)
+		for (int l = delete_src ? 0 : 1; l < log_inp_cols; ++l)
+		{
+			for (int c = 0; c < inp_cols; ++c) delete_glwe(TREE(l, c));
+		}
+	free(glwe_tree);
 	return -1;
+#undef TREE
 }

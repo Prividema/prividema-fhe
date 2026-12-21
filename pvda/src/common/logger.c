@@ -6,6 +6,8 @@
 #include <string.h>
 #include <time.h>
 
+#include "compat.h"
+
 uint8_t LOG_FLAG = LOG_ERROR | LOG_WARN | LOG_INFO | LOG_DEBUG;
 
 // LOG_FLAG Setter
@@ -33,6 +35,7 @@ const char* log_level_str(LogLevel level)
 		case LOG_USR4:
 			return "USR4";
 	}
+	return "?????";
 }
 
 // The main logging function
@@ -42,12 +45,9 @@ int log_message(LogLevel level, const char* fmt, ...)
 	if ((LOG_FLAG & level) == 0) return (level == LOG_ERROR) ? -1 : 0;
 
 	// Get current time
-	time_t t = time(NULL);
 	struct tm tm_info;
-	localtime_r(&t, &tm_info);  // thread-safe version
-
-	char time_buf[20];
-	strftime(time_buf, sizeof(time_buf), "%Y-%m-%d %H:%M:%S", &tm_info);
+	char time_buf[20] = "unknown time";
+	if (pvda_localtime(time(NULL), &tm_info) == 0) strftime(time_buf, sizeof(time_buf), "%Y-%m-%d %H:%M:%S", &tm_info);
 
 	// Print log level and timestamp
 	printf("[%s] %s: ", time_buf, log_level_str(level));

@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "montgomery_arith.h"
+#include "test_utils.h"
 
 // Tests of montgomery_arith.h (radix R = 2^32), checked against plain 128-bit modular arithmetic.
 
@@ -48,8 +49,9 @@ Test(montgomery, r2modq)
 	for (size_t i = 0; i < NB_MODULI; ++i)
 	{
 		uint64_t q        = moduli[i];
-		unsigned __int128 r2 = (unsigned __int128)1 << 64;
-		cr_assert(eq(u64, montgomery_r2modq_32bit(q), (uint64_t)(r2 % q)), "q = %lu", q);
+		// R^2 = 2^64 mod q
+		uint64_t r2 = pvda_test_mulmod(UINT64_C(1) << 32, UINT64_C(1) << 32, q);
+		cr_assert(eq(u64, montgomery_r2modq_32bit(q), r2), "q = %lu", q);
 	}
 }
 
@@ -66,8 +68,8 @@ Test(montgomery, red_is_division_by_R)
 			uint64_t r = montgomery_red_32bit(inputs[j], q, q_tild);
 			cr_assert(lt(u64, r, q), "q = %lu, m = %lu", q, inputs[j]);
 			// r * R = m mod q
-			cr_assert(eq(u64, (uint64_t)(((unsigned __int128)r << R_BITS) % q), inputs[j] % q), "q = %lu, m = %lu",
-			          q, inputs[j]);
+			cr_assert(eq(u64, pvda_test_mulmod(r, UINT64_C(1) << R_BITS, q), inputs[j] % q), "q = %lu, m = %lu", q,
+			          inputs[j]);
 		}
 	}
 }
@@ -85,7 +87,7 @@ Test(montgomery, encode_decode_round_trip)
 			uint64_t x_m = montgomery_encode_32bit(x, q, q_tild, r2);
 			cr_assert(lt(u64, x_m, q));
 			// x_m = x * R mod q
-			cr_assert(eq(u64, x_m, (uint64_t)(((unsigned __int128)x << R_BITS) % q)), "q = %lu, x = %lu", q, x);
+			cr_assert(eq(u64, x_m, pvda_test_mulmod(x, UINT64_C(1) << R_BITS, q)), "q = %lu, x = %lu", q, x);
 			cr_assert(eq(u64, montgomery_decode_32bit(x_m, q, q_tild), x), "q = %lu, x = %lu", q, x);
 		}
 	}

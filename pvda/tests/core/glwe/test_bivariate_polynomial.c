@@ -593,7 +593,9 @@ static void naive_automorphism(int64_t* res, const int64_t* a, int64_t p, uint64
 	uint64_t two_n = 2 * n;
 	for (uint64_t i = 0; i < n; ++i)
 	{
-		uint64_t e = (uint64_t)((((__int128)i * p) % (__int128)two_n + two_n) % two_n);
+		int64_t pr = p % (int64_t)two_n;
+		if (pr < 0) pr += (int64_t)two_n;
+		uint64_t e = pvda_test_mulmod(i, (uint64_t)pr, two_n);
 		if (e < n) res[e] += a[i];
 		else res[e - n] -= a[i];
 	}

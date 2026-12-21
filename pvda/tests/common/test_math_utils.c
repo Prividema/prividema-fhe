@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "math_utils.h"
+#include "test_utils.h"
 
 // Tests of math_utils.h: modular inverse, torus distances, rounded-up division and ceil(log2).
 
@@ -13,12 +14,12 @@
 // |                                           |
 // =============================================
 
-/** @brief (x * y) mod m with x possibly negative, computed on 128 bits. */
+/** @brief (x * y) mod m with x possibly negative (m <= INT64_MAX). */
 static uint64_t mul_mod(int64_t x, uint64_t y, uint64_t m)
 {
-	__int128 r = ((__int128)x * (__int128)y) % (__int128)m;
-	if (r < 0) r += m;
-	return (uint64_t)r;
+	int64_t xr = x % (int64_t)m;
+	if (xr < 0) xr += (int64_t)m;
+	return pvda_test_mulmod((uint64_t)xr, y, m);
 }
 
 Test(mod_inv, small_primes_every_residue)
@@ -126,14 +127,6 @@ Test(round_up_div, i32_all_signs)
 	// No overflow close to the maximum
 	cr_assert(eq(i32, i32_round_up_div(INT32_MAX, 2), (INT32_MAX / 2) + 1));
 	cr_assert(eq(i32, i32_round_up_div(INT32_MAX, INT32_MAX), 1));
-}
-
-Test(round_up_div, generic_macro_dispatch)
-{
-	uint64_t u = 10;
-	int32_t i  = -10;
-	cr_assert(eq(u64, INT_ROUND_UP_DIV(u, (uint64_t)4), 3));
-	cr_assert(eq(i32, INT_ROUND_UP_DIV(i, 4), -2));
 }
 
 // =============================================

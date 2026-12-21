@@ -35,6 +35,11 @@ void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PolyUnivRnX*
                                      double critical_err);
 
 /**
+ * @brief (a * b) mod m for any 64-bit operands (m > 0), without 128-bit integers.
+ */
+uint64_t pvda_test_mulmod(uint64_t a, uint64_t b, uint64_t m);
+
+/**
  * @brief Given a number of bits of precision "bits", checks that 2 tnx values are not different by more than the error from using said precision
  * Fails the test (cr_assert) if they are too far apart
  *

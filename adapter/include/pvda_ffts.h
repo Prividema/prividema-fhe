@@ -1,10 +1,10 @@
 #ifndef PVDA_FFTS_H
 #define PVDA_FFTS_H
 
-#include <complex.h>
 #include <stdint.h>
 
 #include "backend.h"
+#include "pvda_complex.h"
 
 typedef int64_t NTTRoot;
 
@@ -26,7 +26,7 @@ struct ntt_root_table_t
 struct pvda_fft_data_t
 {
 	uint64_t nn;               ///< Parameter N
-	double _Complex* roots;    ///< 2*N + 1 first powers of the 2Nth root of unity
+	PvdaComplex* roots;        ///< 2*N + 1 first powers of the 2Nth root of unity
 	uint32_t* rotation_group;  ///<  List of powers of the form 5^j mod 2N,
 	                           ///<  N first values
 

@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 
+/** @brief pi, as a double (`M_PI` is not part of ISO C). */
+#define PVDA_PI 3.14159265358979323846
+
 /**
  * @brief Computes the inverse of x in Z_mod, as a value in [0, mod).
  * Undefined behaviour if x is not coprime with mod
@@ -44,25 +47,16 @@ double rnx_torus_distance(double a, double b);
 uint64_t tnx_torus_distance(uint64_t a, uint64_t b);
 
 /**
- * @brief uint64_t implementation for INT_ROUND_UP_DIV: ceil(num / step), for step > 0. Does not overflow.
+ * @brief ceil(num / step) on uint64_t, for step > 0. Does not overflow.
  *
  */
 uint64_t u64_round_up_div(uint64_t num, uint64_t step);
 
 /**
- * @brief int32_t implementation for INT_ROUND_UP_DIV: ceil(num / step) for any signs, step != 0.
+ * @brief ceil(num / step) on int32_t for any signs, step != 0.
  *
  */
 int32_t i32_round_up_div(int32_t num, int32_t step);
-
-/**
- * @brief Generic macro to compute an integer division with rounding up when the remainder is non-zero.
- *
- * @param num The dividend
- * @param step The divisor
- *
- */
-#define INT_ROUND_UP_DIV(num, step) _Generic((num), uint64_t: u64_round_up_div, int32_t: i32_round_up_div)(num, step)
 
 /**
  * @brief Returns ceil(log2(num)), with a 0 return value if num == 0.

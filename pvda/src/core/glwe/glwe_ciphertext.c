@@ -1,6 +1,7 @@
 #include "glwe_ciphertext.h"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,13 +50,10 @@ void glwe_copy(GLWECiphertext* dst, const GLWECiphertext* src)
 {
 	size_t src_size = glwe_coef_number(src->params) * sizeof(int64_t);
 	size_t dst_size = glwe_coef_number(dst->params) * sizeof(int64_t);
-	if (dst_size <= src_size)
-		memcpy(dst->vec, src->vec, dst_size);
-	else
-	{
-		memcpy(dst->vec, src->vec, src_size);
-		memset(((uint8_t*)dst->vec) + src_size, 0, dst_size - src_size);
-	}
+	size_t copied   = dst_size <= src_size ? dst_size : src_size;
+	// glwe_copy(x, x) is allowed: memcpy on overlapping memory is undefined, so skip it
+	if (dst->vec != src->vec) memcpy(dst->vec, src->vec, copied);
+	if (dst_size > copied) memset(((uint8_t*)dst->vec) + copied, 0, dst_size - copied);
 }
 
 PolyBiv glwe_extract_poly_view(const GLWECiphertext* glwe_ct, uint64_t pos)
@@ -343,10 +341,10 @@ int glwe_print_coefs(const PvdaBackend* module, const GLWECiphertext* glwe, cons
 		if (shft)
 		{
 			uint64_t rval = ((uint64_t)result_tnx[i] + (1ull << (shft - 1))) >> shft;
-			printf("%lx (%ld)  ", result_tnx[i], rval);
+			printf("%" PRIx64 " (%" PRIu64 ")  ", result_tnx[i], rval);
 		}
 		else
-			printf("%lx (%ld) ", result_tnx[i], result_tnx[i]);
+			printf("%" PRIx64 " (%" PRId64 ") ", result_tnx[i], (int64_t)result_tnx[i]);
 	}
 	status = 0;
 

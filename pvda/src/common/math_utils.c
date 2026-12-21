@@ -3,6 +3,8 @@
 #include <math.h>
 #include <stdint.h>
 
+#include "compat.h"
+
 uint64_t mod_inv(int64_t x, int64_t mod)
 {
 	// Extended Euclidean algorithm
@@ -58,4 +60,4 @@ int32_t i32_round_up_div(int32_t num, int32_t div)
 	if (num % div != 0 && ((num < 0) == (div < 0))) ++q;
 	return q;
 }
-uint64_t next_pow2_log(uint64_t num) { return num <= 1 ? 0 : 64 - __builtin_clzll(num - 1); }
+uint64_t next_pow2_log(uint64_t num) { return num <= 1 ? 0 : 64 - pvda_clz64(num - 1); }

@@ -18,6 +18,7 @@ add_library(PVDA_GGSW ${GGSW_SRCS})
 
 # Set the output library name explicitly
 set_target_properties(PVDA_GGSW PROPERTIES OUTPUT_NAME pvdaggsw)
+pvda_set_strict(PVDA_GGSW)
 
 # Link dependencies: bivGGSW depends on GLWE, COMMON and BACKEND
 target_link_libraries(PVDA_GGSW PRIVATE PVDA_GLWE PVDA_COMMON PVDA_ADAPTER)

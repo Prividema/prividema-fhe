@@ -1,6 +1,7 @@
 #ifndef PVDA_BACKEND_PRIVATE_H
 #define PVDA_BACKEND_PRIVATE_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "backend.h"
@@ -23,48 +24,55 @@
 
 typedef struct module_info_t SPQLIOS_MODULE;
 
-typedef typeof(pvda_new_univ_znx_dft) PVDA_NEW_UNIV_ZNX_DFT_F;
-typedef typeof(pvda_delete_univ_znx_dft) PVDA_DELETE_UNIV_ZNX_DFT_F;
-typedef typeof(pvda_univ_znx_to_dft) PVDA_UNIV_ZNX_TO_DFT_F;
-typedef typeof(pvda_univ_znx_idft) PVDA_UNIV_ZNX_IDFT_F;
+typedef BE_PolyUnivZnxDFT* PVDA_NEW_UNIV_ZNX_DFT_F(const PvdaBackend*);
+typedef void PVDA_DELETE_UNIV_ZNX_DFT_F(const PvdaBackend*, BE_PolyUnivZnxDFT*);
+typedef int PVDA_UNIV_ZNX_TO_DFT_F(const PvdaBackend*, BE_PolyUnivZnxDFT*, const PolyUnivZnx*);
+typedef int PVDA_UNIV_ZNX_IDFT_F(const PvdaBackend*, PolyUnivZnx*, const BE_PolyUnivZnxDFT*);
 
-typedef typeof(pvda_new_univ_svp_prep) PVDA_NEW_UNIV_SVP_PREP_F;
-typedef typeof(pvda_delete_univ_svp_prep) PVDA_DELETE_UNIV_SVP_PREP_F;
-typedef typeof(pvda_univ_znx_to_svp_prep) PVDA_UNIV_ZNX_TO_SVP_PREP_F;
+typedef BE_PolyUnivSvpPrep* PVDA_NEW_UNIV_SVP_PREP_F(const PvdaBackend*);
+typedef void PVDA_DELETE_UNIV_SVP_PREP_F(const PvdaBackend*, BE_PolyUnivSvpPrep*);
+typedef int PVDA_UNIV_ZNX_TO_SVP_PREP_F(const PvdaBackend*, BE_PolyUnivSvpPrep*, const PolyUnivZnx*);
 
-typedef typeof(pvda_new_biv_dft) PVDA_NEW_BIV_DFT_F;
-typedef typeof(pvda_delete_biv_dft) PVDA_DELETE_BIV_DFT_F;
-typedef typeof(pvda_biv_to_dft) PVDA_BIV_TO_DFT_F;
-typedef typeof(pvda_biv_idft) PVDA_BIV_IDFT_F;
-typedef typeof(pvda_biv_dft_at_const) PVDA_BIV_DFT_AT_F;
-typedef typeof(pvda_univ_dft_as_biv_dft_const) PVDA_UNIV_DFT_AS_BIV_DFT_F;
+typedef BE_PolyBivDFT* PVDA_NEW_BIV_DFT_F(const PvdaBackend*, uint64_t);
+typedef void PVDA_DELETE_BIV_DFT_F(const PvdaBackend*, BE_PolyBivDFT*);
+typedef int PVDA_BIV_TO_DFT_F(const PvdaBackend*, BE_PolyBivDFT*, uint64_t, const PolyBiv*);
+typedef int PVDA_BIV_IDFT_F(const PvdaBackend*, PolyBiv*, const BE_PolyBivDFT*, uint64_t);
+typedef const BE_PolyBivDFT* PVDA_BIV_DFT_AT_F(const PvdaBackend*, const BE_PolyBivDFT*, uint64_t);
+typedef const BE_PolyBivDFT* PVDA_UNIV_DFT_AS_BIV_DFT_F(const PvdaBackend*, const BE_PolyUnivZnxDFT*);
 
-typedef typeof(pvda_svp_apply_dft) PVDA_SVP_APPLY_DFT_F;
-typedef typeof(pvda_svp_apply_dft_to_dft) PVDA_SVP_APPLY_DFT_TO_DFT_F;
+typedef int PVDA_SVP_APPLY_DFT_F(const PvdaBackend*, BE_PolyBivDFT*, uint64_t, const BE_PolyUnivSvpPrep*,
+                                 const PolyBiv*);
+typedef int PVDA_SVP_APPLY_DFT_TO_DFT_F(const PvdaBackend*, BE_PolyBivDFT*, uint64_t, const BE_PolyUnivSvpPrep*,
+                                        const BE_PolyBivDFT*, uint64_t);
 
-typedef typeof(pvda_new_biv_vmp_prep) PVDA_NEW_BIV_VMP_PREP_F;
-typedef typeof(pvda_delete_biv_vmp_prep) PVDA_DELETE_BIV_VMP_PREP_F;
-typedef typeof(pvda_biv_to_vmp_prep) PVDA_BIV_TO_VMP_PREP_F;
+typedef BE_PolyBivVmpPrep* PVDA_NEW_BIV_VMP_PREP_F(const PvdaBackend*, uint64_t);
+typedef void PVDA_DELETE_BIV_VMP_PREP_F(const PvdaBackend*, BE_PolyBivVmpPrep*);
+typedef int PVDA_BIV_TO_VMP_PREP_F(const PvdaBackend*, BE_PolyBivVmpPrep*, uint64_t, const PolyBiv*);
 
-typedef typeof(pvda_new_vmp_pmat) PVDA_NEW_VMP_PMAT_F;
-typedef typeof(pvda_biv_to_vmp_pmat) PVDA_BIV_TO_VMP_PMAT_F;
-typedef typeof(pvda_delete_vmp_pmat) PVDA_DELETE_VMP_PMAT_F;
+typedef BE_PolyMatVmpPrep* PVDA_NEW_VMP_PMAT_F(const PvdaBackend*, uint64_t, uint64_t);
+typedef int PVDA_BIV_TO_VMP_PMAT_F(const PvdaBackend*, BE_PolyMatVmpPrep*, const PolyBiv*, uint64_t, uint64_t);
+typedef void PVDA_DELETE_VMP_PMAT_F(const PvdaBackend*, BE_PolyMatVmpPrep*);
 
-typedef typeof(pvda_vmp_apply_dft) PVDA_VMP_APPLY_DFT_F;
-typedef typeof(pvda_vmp_apply_dft_to_dft) PVDA_VMP_APPLY_DFT_TO_DFT_F;
-typedef typeof(pvda_vmp_apply_prepared_to_dft) PVDA_VMP_APPLY_PREPARED_TO_DFT_F;
+typedef int PVDA_VMP_APPLY_DFT_F(const PvdaBackend*, BE_PolyBivDFT*, uint64_t, const PolyBiv*, const BE_PolyMatVmpPrep*,
+                                 uint64_t, uint64_t);
+typedef int PVDA_VMP_APPLY_DFT_TO_DFT_F(const PvdaBackend*, BE_PolyBivDFT*, const uint64_t, const BE_PolyBivDFT*,
+                                        uint64_t, const BE_PolyMatVmpPrep*, const uint64_t, const uint64_t);
+typedef int PVDA_VMP_APPLY_PREPARED_TO_DFT_F(const PvdaBackend*, BE_PolyBivDFT*, const uint64_t,
+                                             const BE_PolyBivVmpPrep*, uint64_t, const BE_PolyMatVmpPrep*,
+                                             const uint64_t, const uint64_t);
 
-typedef typeof(pvda_biv_normalize_base2k) PVDA_BIV_NORMALIZE_BASE2K_F;
-typedef typeof(pvda_univ_znx_small_product) PVDA_UNIV_ZNX_SMALL_PRODUCT_F;
-typedef typeof(pvda_biv_negate) PVDA_BIV_NEGATE_F;
-typedef typeof(pvda_biv_add) PVDA_BIV_ADD_F;
-typedef typeof(pvda_biv_sub) PVDA_BIV_SUB_F;
-typedef typeof(pvda_univ_znx_automorphism) PVDA_UNIV_ZNX_AUTOMORPHISM_F;
-typedef typeof(pvda_biv_automorphism) PVDA_BIV_AUTOMORPHISM_F;
-typedef typeof(pvda_biv_rotate) PVDA_BIV_ROTATE_F;
-typedef typeof(pvda_module_extract_nn) PVDA_MODULE_EXTRACT_NN_F;
-typedef typeof(pvda_ring_2nth_root) PVDA_RING_2NTH_ROOT_F;
-typedef typeof(pvda_biv_dft_add) PVDA_BIV_DFT_ADD_F;
+typedef int PVDA_BIV_NORMALIZE_BASE2K_F(const PvdaBackend*, uint64_t, PolyBiv*, const PolyBiv*);
+typedef int PVDA_UNIV_ZNX_SMALL_PRODUCT_F(const PvdaBackend*, PolyUnivZnx*, const PolyUnivZnx*, const PolyUnivZnx*);
+typedef int PVDA_BIV_NEGATE_F(const PvdaBackend*, PolyBiv*, const PolyBiv*);
+typedef int PVDA_BIV_ADD_F(const PvdaBackend*, PolyBiv*, const PolyBiv*, const PolyBiv*);
+typedef int PVDA_BIV_SUB_F(const PvdaBackend*, PolyBiv*, const PolyBiv*, const PolyBiv*);
+typedef int PVDA_UNIV_ZNX_AUTOMORPHISM_F(const PvdaBackend*, const int64_t, PolyUnivZnx*, const PolyUnivZnx*);
+typedef int PVDA_BIV_AUTOMORPHISM_F(const PvdaBackend*, const int64_t, PolyBiv*, const PolyBiv*);
+typedef int PVDA_BIV_ROTATE_F(const PvdaBackend*, const int64_t, PolyBiv*, const PolyBiv*);
+typedef uint64_t PVDA_MODULE_EXTRACT_NN_F(const PvdaBackend*);
+typedef uint64_t PVDA_RING_2NTH_ROOT_F(const PvdaBackend*, uint64_t);
+typedef int PVDA_BIV_DFT_ADD_F(const PvdaBackend*, BE_PolyBivDFT*, uint64_t, const BE_PolyBivDFT*, uint64_t,
+                               const BE_PolyBivDFT*, uint64_t);
 
 typedef struct pvda_virtual_table
 {
@@ -109,15 +117,15 @@ typedef struct pvda_virtual_table
 	PVDA_BIV_ROTATE_F* pvda_biv_rotate;
 	PVDA_MODULE_EXTRACT_NN_F* pvda_module_extract_nn;
 	PVDA_RING_2NTH_ROOT_F* pvda_ring_2nth_root;
-	PVDA_BIV_DFT_ADD_F *pvda_biv_dft_add;
+	PVDA_BIV_DFT_ADD_F* pvda_biv_dft_add;
 } PvdaVirtualTable;
 
-typedef typeof(pvda_rng_bytes) PVDA_RNG_BYTES_F;
-typedef typeof(pvda_rng_uniform_pow2_vec) PVDA_RNG_UNIFORM_POW2_VEC_F;
-typedef typeof(pvda_rng_uniform_range_vec) PVDA_RNG_UNIFORM_RANGE_VEC_F;
-typedef typeof(pvda_rng_binary_vec) PVDA_RNG_BINARY_VEC_F;
-typedef typeof(pvda_rng_centered_binomial_vec) PVDA_RNG_CENTERED_BINOMIAL_VEC_F;
-typedef typeof(pvda_rng_normal_vec) PVDA_RNG_NORMAL_VEC_F;
+typedef int PVDA_RNG_BYTES_F(const PvdaBackend*, void*, size_t);
+typedef int PVDA_RNG_UNIFORM_POW2_VEC_F(const PvdaBackend*, int64_t*, uint64_t, uint64_t);
+typedef int PVDA_RNG_UNIFORM_RANGE_VEC_F(const PvdaBackend*, int64_t*, uint64_t, int64_t, int64_t);
+typedef int PVDA_RNG_BINARY_VEC_F(const PvdaBackend*, int64_t*, uint64_t);
+typedef int PVDA_RNG_CENTERED_BINOMIAL_VEC_F(const PvdaBackend*, int64_t*, uint64_t, uint64_t);
+typedef int PVDA_RNG_NORMAL_VEC_F(const PvdaBackend*, double*, uint64_t, double, double);
 
 /**
  * @brief RNG virtual table.

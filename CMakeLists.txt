@@ -1,23 +1,18 @@
-cmake_minimum_required(VERSION 3.10)
-project(prividema-fhe)
+cmake_minimum_required(VERSION 3.21)
+project(prividema-fhe VERSION 0.1.0 LANGUAGES C)
+
+# compile_commands.json for tooling (clangd, clang-tidy); it is generated, never committed
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # ----------------------------------------
-# Include FetchContent for external dependencies
-# Enable testing framework
+# Build type: Debug unless asked otherwise.
+# Must be set before add_subdirectory(backends): spqlios forces Release when it is unset.
 # ----------------------------------------
-include(FetchContent)
-include(CTest)
-enable_testing()
+get_property(PVDA_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT PVDA_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type: Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
+endif()
 
-# ----------------------------------------
-# Set C standard
-# ----------------------------------------
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-
-# ----------------------------------------
-# Build options
-# ----------------------------------------
 # ----------------------------------------
 # Build Options
 # ----------------------------------------
@@ -40,22 +35,21 @@ option(BUILD_EXAMPLES "Build the examples" ON)
 option(BUILD_BENCHMARKS "Build the benchmarks" OFF)
 option(PROFILING_OPTIONS "Add options to allow for proper profiling even in release-like builds" OFF)
 option(BUILD_NATIVE "Enable march=native optimisations" OFF)
-option(ENABLE_DEBUG "Enable additional prints for debugging purpose" OFF)
+option(ENABLE_ASAN "Build with AddressSanitizer" OFF)
 option(BUILD_DOCS "Build the documentation using Doxygen" OFF)
 option(OPENSSL_BACKEND "Allow using OpenSSL for some backend mathematics (for now RNG)" OFF)
 
 # ----------------------------------------
-# Debug print configuration
+# Options that apply to every target, spqlios included
 # ----------------------------------------
-if(ENABLE_DEBUG)
+if(ENABLE_ASAN)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address)
+    message(STATUS "AddressSanitizer enabled")
+  else()
+    message(WARNING "ENABLE_ASAN is only supported with GCC and Clang")
   endif()
-  message(STATUS "Debug Prints Enabled")
-  add_compile_definitions(DEBUG=1)
-else()
-  add_compile_definitions(DEBUG=0)
 endif()
 
 if(PROFILING_OPTIONS)
@@ -63,9 +57,9 @@ if(PROFILING_OPTIONS)
 endif()
 
 if(BUILD_NATIVE)
-  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|IntelLLVM")
-    include(CheckCXXCompilerFlag)
-    check_cxx_compiler_flag("-march=native" COMPILER_SUPPORTS_MARCH_NATIVE)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|IntelLLVM")
+    include(CheckCCompilerFlag)
+    check_c_compiler_flag("-march=native" COMPILER_SUPPORTS_MARCH_NATIVE)
 
     if(COMPILER_SUPPORTS_MARCH_NATIVE)
       add_compile_options(-march=native)
@@ -80,18 +74,11 @@ if(BUILD_NATIVE)
 
 endif()
 
-include(CheckIPOSupported)
-check_ipo_supported(RESULT lto_supported OUTPUT lto_error)
+# ----------------------------------------
+# Options for our own targets only (strict C17, LTO in Release): see cmake/PvdaTarget.cmake
+# ----------------------------------------
+include(${PROJECT_SOURCE_DIR}/cmake/PvdaTarget.cmake)
 
-if(lto_supported)
-  message(STATUS "LTO/IPO enabled for optimized builds")
-  # This sets the global default for all targets defined after this point
-  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-  add_compile_options(-flto)
-  add_link_options(-flto)
-else()
-  message(STATUS "LTO not supported: ${lto_error}")
-endif()
 # ----------------------------------------
 # Project layout
 #
@@ -108,6 +95,7 @@ set(ADAPTER_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/adapter/include)
 # ----------------------------------------
 if(BUILD_TESTS)
   message(STATUS "Building Test Files")
+  enable_testing()
   if (CMAKE_BUILD_TYPE STREQUAL "Release")
     message(WARNING
     "Upstream Criterion 2.4.3 (and possibly older versions) have a bug where Release (optimized) builds"

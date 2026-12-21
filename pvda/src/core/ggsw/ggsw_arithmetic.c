@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/types.h>
 
 #include "backend_arithmetic.h"
 #include "bivariate_polynomial.h"
@@ -174,9 +173,9 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
 	assert(ggsw_params_l_tilde_a(results[0]->params) == l_tilde);
 	assert(ggsw_params_l_tilde_b(results[0]->params) == l_tilde);
 	int status = -1;
-	GLWECiphertext* results_glwe[res_size * l_tilde];
-	memset((uint8_t*)results_glwe, 0, sizeof(results_glwe));
-	int64_t k_tilde = (int64_t)results[0]->params->k_tilde;
+	GLWECiphertext** results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(GLWECiphertext*));
+	int64_t k_tilde               = (int64_t)results[0]->params->k_tilde;
+	CHECK_ALLOC(results_glwe, "Allocation failed in GGSW trace expansion");
 
 	/*
 	 * Create dummy GLWECiphertext views for the k_tilde'th GLWE in each GGSW,
@@ -220,8 +219,10 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
 
 	status = 0;
 cleanup:
-	for (uint64_t i = 0; i < res_size; ++i)
-		for (uint64_t j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
+	if (results_glwe)
+		for (uint64_t i = 0; i < res_size; ++i)
+			for (uint64_t j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
+	free(results_glwe);
 
 	return status;
 }

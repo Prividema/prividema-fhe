@@ -115,6 +115,10 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 {
 	int status = -1;
 
+	// Every pointer released at cleanup is set before the first jump to it
+	GLWEGadgetCiphertext* glwegad_tmp = NULL;
+	PolyUnivZnx* auto_sk_tmp          = NULL;
+
 	if (!(automorphism_p & 1))
 	{  //If automorphism_p is even
 		RAISE_ERROR("Cannot prepare automorphism key for even p, operation is not well-defined");
@@ -123,8 +127,8 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 	uint64_t k  = sk_prep->k;
 	uint64_t nn = sk_prep->nn;
 
-	GLWEGadgetCiphertext* glwegad_tmp = new_glwegadget(automorphism_key->glwe_ksk->params);
-	PolyUnivZnx* auto_sk_tmp             = new_univ_znx(automorphism_key->glwe_ksk->params->params_glwe);
+	glwegad_tmp = new_glwegadget(automorphism_key->glwe_ksk->params);
+	auto_sk_tmp = new_univ_znx(automorphism_key->glwe_ksk->params->params_glwe);
 
 	CHECK_ALLOC(glwegad_tmp, "GLWEGadget allocation failed in automorphism key computation");
 	CHECK_ALLOC(auto_sk_tmp, "Allocation failed in automorphism key computation");
@@ -138,9 +142,9 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 		//sigma_p (sk_i)
 		pvda_univ_znx_automorphism(module, automorphism_p, auto_sk_tmp, glwe_sk_prepared_extract_poly_coefs(sk_prep, i));
 
-		for (int i = 0; i < nn; ++i)
+		for (uint64_t j = 0; j < nn; ++j)
 		{
-			auto_sk_tmp[i] = -auto_sk_tmp[i];
+			auto_sk_tmp[j] = -auto_sk_tmp[j];
 		}
 
 		//GLWEGadget(sigma_p(sk_i))
@@ -437,9 +441,9 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
 {
 	int status = -1;
 	// TODO: add assertion/case to check if result has l_tilde less than l_tilde itself
-	GLWECiphertext* results_glwe[res_size * l_tilde];
-	memset((uint8_t*)results_glwe, 0, sizeof(results_glwe));
-	int64_t k = (int64_t)packed_glwegadget->params->k;
+	GLWECiphertext** results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(GLWECiphertext*));
+	int64_t k                     = (int64_t)packed_glwegadget->params->k;
+	CHECK_ALLOC(results_glwe, "Allocation failed in GLWEGadget trace expansion");
 
 	/*
 	 * Create dummy GLWECiphertext for the k'th GLWEs in each GGSW, that is, the ones that contain a
@@ -467,8 +471,10 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
 
 	status = 0;
 cleanup:
-	for (uint64_t i = 0; i < res_size; ++i)
-		for (uint64_t j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
+	if (results_glwe)
+		for (uint64_t i = 0; i < res_size; ++i)
+			for (uint64_t j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
+	free(results_glwe);
 
 	return status;
 }
@@ -480,9 +486,11 @@ int packed_glwegadget_trace_expand_prepared_single(const PvdaBackend* module, GL
 {
 	int status = -1;
 
-	GLWEGadgetCiphertext gadgets[res_size];
-	GLWEGadgetCiphertext* gptrs[res_size];
+	GLWEGadgetCiphertext* gadgets        = calloc((size_t)res_size, sizeof(GLWEGadgetCiphertext));
+	GLWEGadgetCiphertext** gptrs         = calloc((size_t)res_size, sizeof(GLWEGadgetCiphertext*));
 	GLWEGadgetCiphertext* results_unprep = new_glwegadget(results->params);
+	CHECK_ALLOC(gadgets, "gadget views allocation failed in prepared glwegadget trace expansion");
+	CHECK_ALLOC(gptrs, "gadget pointers allocation failed in prepared glwegadget trace expansion");
 	CHECK_ALLOC(results_unprep, "unprepared gadget allocation failed in prepared glwegadget trace expansion");
 	assert(results->params->l_tilde == res_size * params_glwegadget->l_tilde);
 	for (int r = 0; r < res_size; ++r)
@@ -501,6 +509,8 @@ int packed_glwegadget_trace_expand_prepared_single(const PvdaBackend* module, GL
 	status = 0;
 cleanup:
 	delete_glwegadget(results_unprep);
+	free(gptrs);
+	free(gadgets);
 	return status;
 }
 

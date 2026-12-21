@@ -46,7 +46,7 @@ uint64_t glwegadget_coef_number(const GLWEGadgetParams* params_glwegadget)
 	return params_glwegadget->l_tilde * glwe_coef_number(params_glwegadget->params_glwe);
 }
 
-uint64_t ggsw_num_rows(const GGSWParams* params_ggsw) { return params_ggsw->ciphertext_nb_limbs_tilde; };
+uint64_t ggsw_num_rows(const GGSWParams* params_ggsw) { return params_ggsw->ciphertext_nb_limbs_tilde; }
 
 uint64_t ggsw_params_l_tilde_a(const GGSWParams* params_ggsw)
 {

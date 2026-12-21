@@ -13,6 +13,7 @@ pvda_ffts.c)
 
 # Set the output library name explicitly
 set_target_properties(PVDA_ADAPTER PROPERTIES OUTPUT_NAME pvdaadapter)
+pvda_set_strict(PVDA_ADAPTER)
 
 # The adapter API is expressed with prividema types
 target_link_libraries(PVDA_ADAPTER PUBLIC PVDA_TYPES PRIVATE PVDA_COMMON)

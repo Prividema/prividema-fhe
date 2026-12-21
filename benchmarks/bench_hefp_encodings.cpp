@@ -29,7 +29,7 @@ void bench_hefp_encoding(benchmark::State& state)
 
 	for (auto _ : state)
 	{
-		hefp_encode(module, params_glwe, interm_vec, nn / 2, 0, (_Complex double*)initial_vec);
+		hefp_encode(module, params_glwe, interm_vec, nn / 2, 0, (PvdaComplex*)initial_vec);
 		benchmark::DoNotOptimize(interm_vec);
 	}
 
@@ -57,7 +57,7 @@ void bench_hefp_decoding(benchmark::State& state)
 
 	for (auto _ : state)
 	{
-		hefp_decode(module, params_glwe, (_Complex double*)final_vec, nn / 2, 0, interm_vec);
+		hefp_decode(module, params_glwe, (PvdaComplex*)final_vec, nn / 2, 0, interm_vec);
 		benchmark::DoNotOptimize(final_vec);
 	}
 
@@ -84,7 +84,7 @@ void bench_hefp_decoding_fft(benchmark::State& state)
 
 	for (auto _ : state)
 	{
-		hefp_decode_fft(module, (_Complex double*)final_vec, nn / 2);
+		hefp_decode_fft(module, (PvdaComplex*)final_vec, nn / 2);
 		benchmark::DoNotOptimize(final_vec);
 	}
 
@@ -110,7 +110,7 @@ void bench_hefp_decoding_fft_slow(benchmark::State& state)
 
 	for (auto _ : state)
 	{
-		hefp_decode_slow_internal((_Complex double*)final_vec, nn / 2, initial_vec);
+		hefp_decode_slow_internal((PvdaComplex*)final_vec, nn / 2, initial_vec);
 		benchmark::DoNotOptimize(final_vec);
 	}
 

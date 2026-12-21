@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- CMake version 3.10
+- CMake version 3.21
 - [Criterion](https://github.com/Snaipe/Criterion) optional, only for running the unit tests.
 In this case make sure that pkg-config is also installed for portability between different OS.
 - For Windows users, also make sure that [Cryptography API: Next Generation](https://learn.microsoft.com/en-us/windows/win32/seccng/cng-portal) is installed, as it is required for the random number generator.
@@ -32,10 +32,12 @@ ctest --test-dir build --output-on-failure
 
 ### CMake options
 
+The build type defaults to `Debug`; pass `-DCMAKE_BUILD_TYPE=Release` for an optimized build (with link-time optimization when the compiler supports it). Our code is compiled as strict ISO C17.
+
 ON/OFF options:
 
 - `BUILD_TESTS`: Build the test files.
-- `ENABLE_DEBUG` : Enables additional debug prints and enables sanitizers.
+- `ENABLE_ASAN` : Builds everything with AddressSanitizer.
 - `BUILD_DOCS` : Build the Documentation.
 - `BUILD_EXAMPLES`: Build the example executables
 - `BUILD_BENCHMARKS`: Build the benchmarks (requires C++ compiler)

@@ -3,7 +3,7 @@
 
 ## Requirements
 
-- CMake version 3.14+
+- CMake version 3.21
 - [Criterion](https://github.com/Snaipe/Criterion) optionally to run the unit tests. In this case make sure that pkg-config is also installed for portability between different OS.
 - [spqlios-arithmetic](https://github.com/tfhe/spqlios-arithmetic) is bundled as a submodule in `backends/spqlios-arithmetic`. One should:
   - Either have cloned this repository recursively with `git clone --recurse-submodules`
@@ -30,10 +30,12 @@ ctest --test-dir build --output-on-failure
 
 ### CMake options
 
+The build type defaults to `Debug`; pass `-DCMAKE_BUILD_TYPE=Release` for an optimized build (with link-time optimization when the compiler supports it). Our code is compiled as strict ISO C17.
+
 ON/OFF options:
 
 - `BUILD_TESTS`: Build the test files.
-- `ENABLE_DEBUG` : Enables additional debug prints and enables sanitizers.
+- `ENABLE_ASAN` : Builds everything with AddressSanitizer.
 - `BUILD_DOCS` : Build the Documentation.
 - `BUILD_EXAMPLES`: Build the example executables (TODO)
 - `BUILD_BENCHMARKS`: Build the benchmarks (requires C++ compiler)

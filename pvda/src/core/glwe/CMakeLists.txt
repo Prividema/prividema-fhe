@@ -18,6 +18,7 @@ add_library(PVDA_GLWE ${GLWE_SRCS})
 
 # Set the output library name explicitly
 set_target_properties(PVDA_GLWE PROPERTIES OUTPUT_NAME pvdaglwe)
+pvda_set_strict(PVDA_GLWE)
 
 # Link dependencies
 target_link_libraries(PVDA_GLWE PUBLIC PVDA_TYPES PRIVATE PVDA_COMMON PVDA_ADAPTER)

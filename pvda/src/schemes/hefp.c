@@ -12,7 +12,7 @@
 #include "utils.h"
 
 int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBiv* out, uint64_t n_slots,
-                int64_t scale_bits, double _Complex* in)
+                int64_t scale_bits, PvdaComplex* in)
 {
 	int status = -1;
 
@@ -29,7 +29,7 @@ cleanup:
 	return status;
 }
 
-int hefp_decode(const PvdaBackend* module, const GLWEParams* params_glwe, double _Complex* out, uint64_t n_slots,
+int hefp_decode(const PvdaBackend* module, const GLWEParams* params_glwe, PvdaComplex* out, uint64_t n_slots,
                 int64_t scale_bits, PolyBiv* in)
 
 {

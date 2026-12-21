@@ -27,6 +27,7 @@ function(BuildUnitTests testfiles libname)
     get_filename_component(test_name ${test_file} NAME_WE)
 
     add_executable(${test_name} ${test_file})
+    pvda_set_strict(${test_name})
 
     # Project includes only
     target_include_directories(${test_name} PRIVATE

@@ -8,6 +8,7 @@
 
 #include "backend.h"
 #include "backend_arithmetic.h"
+#include "compat.h"
 
 // =============================================
 // |                                           |
@@ -17,14 +18,11 @@
 
 PolyUnivZnx* new_univ_znx(const GLWEParams* params_glwe)
 {
-	// aligned_alloc guarantees the address to be a multiple of 64. This alignment matters for some backends.
-	// C11 requires the size to be a multiple of the alignment: round it up (it matters when nn < 8).
-	// ! WARNING : On Windows we use _aligned_malloc(size, 64) and free with _aligned free.
-	uint64_t bytes = univ_znx_bytes(params_glwe);
-	return aligned_alloc(64, (bytes + 63) / 64 * 64);
+	// The address is a multiple of 64: this alignment matters for some backends.
+	return pvda_aligned_alloc(64, univ_znx_bytes(params_glwe));
 }
 
-void delete_univ_znx(PolyUnivZnx* pol) { free(pol); }
+void delete_univ_znx(PolyUnivZnx* pol) { pvda_aligned_free(pol); }
 
 // =============================================
 // |                                           |

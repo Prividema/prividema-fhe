@@ -2,8 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "logger.h"
 #include "backend_private.h"
+#include "compat.h"
+#include "logger.h"
+#include "math_utils.h"
 
 /**
  * @file rng_generic.c
@@ -12,10 +14,6 @@
  * that does not provide its own version of a distribution.
  */
 
-// On some distros math.h doesn't define M_PI so we define it here just in case.
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 // Number of 64-bit words drawn at once from the backend by the samplers below.
 #define RNG_CHUNK_WORDS 512
@@ -98,7 +96,7 @@ static int generic_uniform_range_vec(const PvdaBackend* module, int64_t* res, ui
 	if (delta == UINT64_MAX) return module->rng_vt.pvda_rng_bytes(module, res, n * sizeof(int64_t));
 
 	// Rejection sampling on the smallest power of 2 covering [0, delta]: acceptance probability > 1/2
-	int bits      = delta == 0 ? 0 : 64 - __builtin_clzll(delta);
+	int bits      = delta == 0 ? 0 : 64 - pvda_clz64(delta);
 	uint64_t mask = bits == 64 ? UINT64_MAX : (1ULL << bits) - 1;
 
 	WordStream s;
@@ -144,13 +142,13 @@ static inline int popcount_bits(WordStream* s, uint64_t k, uint64_t words_hint, 
 	while (k >= 64)
 	{
 		if (word_stream_next(s, words_hint, &w) < 0) return -1;
-		acc += (uint64_t)__builtin_popcountll(w);
+		acc += (uint64_t)pvda_popcount64(w);
 		k -= 64;
 	}
 	if (k)
 	{
 		if (word_stream_next(s, words_hint, &w) < 0) return -1;
-		acc += (uint64_t)__builtin_popcountll(w & ((1ULL << k) - 1));
+		acc += (uint64_t)pvda_popcount64(w & ((1ULL << k) - 1));
 	}
 	*out = acc;
 	return 0;
@@ -211,7 +209,7 @@ static int generic_normal_vec(const PvdaBackend* module, double* res, uint64_t n
 		double u2 = (double)(w2 >> 11) * 0x1p-53;        // [0, 1)
 
 		double r     = sqrt(-2.0 * log(u1));
-		double theta = 2.0 * M_PI * u2;
+		double theta = 2.0 * PVDA_PI * u2;
 
 		res[i] = mu + sigma * r * cos(theta);
 		if (i + 1 < n) res[i + 1] = mu + sigma * r * sin(theta);

@@ -1,20 +1,11 @@
 #include "impls/rng_cpu.h"
 
-#ifdef _WIN32
-#include <bcrypt.h>
-#include <windows.h>
-#pragma comment(lib, "bcrypt.lib")
-#endif
-#ifdef __linux__
-#include <errno.h>
-#include <sys/random.h>
-#endif
-
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "compat.h"
 #include "logger.h"
 
 // =============================================
@@ -23,54 +14,11 @@
 // |                                           |
 // =============================================
 
-/*
-    Read random bytes depending on the OS :
-    - On Windows : Uses Windows' Cryptographic API called CNG.
-    - On MACOS/FreeBSD : Call to arc4random_buf.
-                        According to arc4random's doc, the whole program crashes
-                        if an error occurs during the generation.
-    - On Linux : Call to getrandom().
-    - On other systems : read /dev/urandom (slow fallback).
-*/
+// The system source lives in compat.c, with every other OS-specific piece of code.
 int cpu_os_random_bytes(void* buf, size_t n)
 {
-#ifdef _WIN32
-	NTSTATUS status = BCryptGenRandom(NULL, (PUCHAR)buf, (ULONG)n, BCRYPT_USE_SYSTEM_PREFERRED_RNG);
-	if (status != STATUS_SUCCESS) return log_message(LOG_ERROR, "BCryptGenRandom() Failed");
+	if (pvda_os_random_bytes(buf, n) != 0) return log_message(LOG_ERROR, "the operating system's random source failed");
 	return 0;
-
-#elif defined(__APPLE__) || defined(__FreeBSD__)
-	// "Cryptographic randomness is considered fundamental — if it’s broken, continuing execution is unsafe."
-	arc4random_buf(buf, n);
-	return 0;
-
-#elif defined(__linux__)
-	// getrandom can return fewer bytes than requested (large requests, signals): loop until done.
-	uint8_t* p = buf;
-	while (n > 0)
-	{
-		ssize_t r = getrandom(p, n, 0);
-		if (r < 0)
-		{
-			if (errno == EINTR) continue;
-			log_perror("getrandom");
-			return -1;
-		}
-		p += r;
-		n -= (size_t)r;
-	}
-	return 0;
-
-#else
-	// Fallback for unknown systems
-	// THIS IS VERY SLOW!
-	FILE* f = fopen("/dev/urandom", "rb");
-	if (!f) return log_perror("fopen");
-	size_t r = fread(buf, 1, n, f);
-	fclose(f);
-	if (r != n) return log_perror("fread");
-	return 0;
-#endif
 }
 
 static int cpu_system_bytes(const PvdaBackend* module, void* buf, size_t n)
@@ -178,8 +126,7 @@ static void cpu_chacha_delete(void* state)
 {
 	if (!state) return;
 	// Do not leave the key in freed memory
-	volatile uint8_t* p = state;
-	for (size_t i = 0; i < sizeof(ChaChaState); ++i) p[i] = 0;
+	pvda_secure_zero(state, sizeof(ChaChaState));
 	free(state);
 }
 

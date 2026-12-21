@@ -6,16 +6,17 @@
 #include "backend.h"
 #include "backend_nt.h"
 #include "backend_private.h"
+#include "math_utils.h"
 #include "utils.h"
 
-static inline void init_roots(double complex* vec, int nn)
+static inline void init_roots(PvdaComplex* vec, int nn)
 {
-	double complex r = cexp(M_PI * I / nn);
-	double complex v = 1;
+	PvdaComplex r = pvda_complex_expi(PVDA_PI / nn);
+	PvdaComplex v = pvda_complex(1, 0);
 	for (int i = 0; i < 2 * nn + 1; ++i)
 	{
 		vec[i] = v;
-		v *= r;
+		v      = pvda_complex_mul(v, r);
 	}
 }
 
@@ -42,7 +43,7 @@ struct pvda_fft_data_t* new_fft_data(uint64_t nn)
 	CHECK_ALLOC(ans, "failed allocation of Prividema FFT data");
 
 	ans->nn             = nn;
-	ans->roots          = calloc(2 * nn + 1, sizeof(double complex));
+	ans->roots          = calloc(2 * nn + 1, sizeof(PvdaComplex));
 	ans->rotation_group = calloc(nn, sizeof(int32_t));
 	ans->num_ntt_tables = num_ntt_tables;
 	ans->ntt_tables     = calloc(num_ntt_tables, sizeof(struct ntt_root_table_t));

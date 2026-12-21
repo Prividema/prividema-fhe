@@ -16,28 +16,28 @@
 #include <stdint.h>
 typedef enum {
 	/// Detailed diagnostic information for developers.
-	LOG_DEBUG = 0b1,
+	LOG_DEBUG = 1u << 0,
 
 	/// General operational events showing that the system is functioning normally.
-	LOG_INFO = 0b10,
+	LOG_INFO = 1u << 1,
 
 	/// Something unexpected happened or might become a problem, but the system can continue running.
-	LOG_WARN = 0b100,
+	LOG_WARN = 1u << 2,
 
 	/// A failure occurred that prevented part of the system from functioning correctly.
-	LOG_ERROR = 0b1000,
+	LOG_ERROR = 1u << 3,
 
 	/// User-defined flag 1
-	LOG_USR1 = 0b10000,
-	
+	LOG_USR1 = 1u << 4,
+
 	/// User-defined flag 2
-	LOG_USR2 = 0b100000,
+	LOG_USR2 = 1u << 5,
 
 	/// User-defined flag 3
-	LOG_USR3 = 0b1000000,
+	LOG_USR3 = 1u << 6,
 
 	/// User-defined flag 4
-	LOG_USR4 = 0b10000000,
+	LOG_USR4 = 1u << 7,
 } LogLevel;
 
 /**
@@ -45,7 +45,7 @@ typedef enum {
  *
  * This global variable contains the log levels the user wants to display.
  * The value is set by ORing the chosen flags in `LogLevel`.
- * Its default value is 0b1111 which covers all the non user-defined messages.
+ * Its default value is 0xF which covers all the non user-defined messages.
  */
 extern uint8_t LOG_FLAG;
 
