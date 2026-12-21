@@ -187,10 +187,10 @@ PVDA_TEST_P(hefp_encoding, forth_and_back_not_all_slots, PvdaTstParams, default_
 /** @brief Runs hefp_decode_fft on the coefficients in (packed as re = in[i], im = in[i + N/2]) for ring size nn. */
 static void decode_fft_vs_slow(uint64_t nn, const double* in)
 {
-	PvdaBackend* module   = pvda_test_backend(nn);
-	uint64_t slots        = nn / 2;
-	PvdaComplex* fast     = malloc(slots * sizeof(PvdaComplex));
-	PvdaComplex* slow     = malloc(slots * sizeof(PvdaComplex));
+	PvdaBackend* module = pvda_test_backend(nn);
+	uint64_t slots      = nn / 2;
+	PvdaComplex* fast   = malloc(slots * sizeof(PvdaComplex));
+	PvdaComplex* slow   = malloc(slots * sizeof(PvdaComplex));
 	for (uint64_t i = 0; i < slots; ++i) fast[i] = pvda_complex(in[i], in[i + slots]);
 
 	PVDA_ASSERT(PVDA_EQ(int, hefp_decode_fft(module, fast, slots), 0));
@@ -220,7 +220,7 @@ PVDA_TEST(hefp_decode_fft, matches_slow_decoding)
 
 PVDA_TEST(hefp_decode_fft, known_polynomials)
 {
-	const uint64_t nn   = 16, slots = nn / 2;
+	const uint64_t nn = 16, slots = nn / 2;
 	PvdaBackend* module = pvda_test_backend(nn);
 	PvdaComplex v[8];
 

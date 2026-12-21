@@ -28,29 +28,29 @@ PvdaTestParamTable trace_params_fn(void)
 {
 	static PvdaTstParams default_params[] = {
 	    {.nn                        = 1024,
-	     .k                         = 1,
-	     .kappa                     = 4,
-	     .ciphertext_nb_limbs       = 8l * 2,
-	     .ciphertext_nb_limbs_tilde = 8l * 2,
-	     .sigma                     = 0},  // toy params, let default sigma
+		 .k                         = 1,
+		 .kappa                     = 4,
+		 .ciphertext_nb_limbs       = 8l * 2,
+		 .ciphertext_nb_limbs_tilde = 8l * 2,
+		 .sigma                     = 0},  // toy params, let default sigma
 	    {.nn                        = 1024,
-	     .k                         = 4,
-	     .kappa                     = 8,
-	     .ciphertext_nb_limbs       = 9l * 5,
-	     .ciphertext_nb_limbs_tilde = 9l * 5,
-	     .sigma                     = 0},  // k > 1 params
+		 .k                         = 4,
+		 .kappa                     = 8,
+		 .ciphertext_nb_limbs       = 9l * 5,
+		 .ciphertext_nb_limbs_tilde = 9l * 5,
+		 .sigma                     = 0},  // k > 1 params
 	    {.nn                        = 1024,
-	     .k                         = 4,
-	     .kappa                     = 8,
-	     .ciphertext_nb_limbs       = 9l * 5 - 1,
-	     .ciphertext_nb_limbs_tilde = 9l * 5 - 1,
-	     .sigma                     = 0},  // k > 1 l_a != l_b params
+		 .k                         = 4,
+		 .kappa                     = 8,
+		 .ciphertext_nb_limbs       = 9l * 5 - 1,
+		 .ciphertext_nb_limbs_tilde = 9l * 5 - 1,
+		 .sigma                     = 0},  // k > 1 l_a != l_b params
 	    {.nn                        = 1024,
-	     .k                         = 4,
-	     .kappa                     = 8,
-	     .ciphertext_nb_limbs       = 12l * 5,
-	     .ciphertext_nb_limbs_tilde = 12l * 5,
-	     .sigma                     = 0},  // k > 1 l_a != l_b params
+		 .k                         = 4,
+		 .kappa                     = 8,
+		 .ciphertext_nb_limbs       = 12l * 5,
+		 .ciphertext_nb_limbs_tilde = 12l * 5,
+		 .sigma                     = 0},  // k > 1 l_a != l_b params
 
 	};
 
@@ -83,7 +83,7 @@ PVDA_TEST_P(trace_expand, no_noise, PvdaTstParams, trace_params_fn)
 
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
@@ -166,7 +166,7 @@ PVDA_TEST_P(hom_expand, no_noise, PvdaTstParams, trace_params_fn)
 
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
@@ -228,30 +228,30 @@ PvdaTestParamTable trace_params2_fn(void)
 {
 	static PvdaTstParams default_params[] = {
 	    {.nn                        = 1024,
-	     .k                         = 1,
-	     .kappa                     = 4,
-	     .ciphertext_nb_limbs       = 8l * 2,
-	     .ciphertext_nb_limbs_tilde = 8l * 2,
-	     .sigma                     = 0},  // toy params, let default sigma
+		 .k                         = 1,
+		 .kappa                     = 4,
+		 .ciphertext_nb_limbs       = 8l * 2,
+		 .ciphertext_nb_limbs_tilde = 8l * 2,
+		 .sigma                     = 0},  // toy params, let default sigma
 	    {.nn                        = 1024,
-	     .k                         = 4,
-	     .kappa                     = 8,
-	     .ciphertext_nb_limbs       = 9l * 5,
-	     .ciphertext_nb_limbs_tilde = 9l * 5,
-	     .sigma                     = 0},  // k > 1 params
+		 .k                         = 4,
+		 .kappa                     = 8,
+		 .ciphertext_nb_limbs       = 9l * 5,
+		 .ciphertext_nb_limbs_tilde = 9l * 5,
+		 .sigma                     = 0},  // k > 1 params
 	    {.nn                        = 256,
-	     .k                         = 1,
-	     .kappa                     = 19,
-	     .ciphertext_nb_limbs       = 15l * 2,
-	     .ciphertext_nb_limbs_tilde = 15l * 2,
-	     .sigma                     = 0},  // k > 1 params
+		 .k                         = 1,
+		 .kappa                     = 19,
+		 .ciphertext_nb_limbs       = 15l * 2,
+		 .ciphertext_nb_limbs_tilde = 15l * 2,
+		 .sigma                     = 0},  // k > 1 params
 
 	    {.nn                        = 1024,
-	     .k                         = 4,
-	     .kappa                     = 8,
-	     .ciphertext_nb_limbs       = 9l * 5 - 1,
-	     .ciphertext_nb_limbs_tilde = 9l * 5,
-	     .sigma                     = 0},  // k > 1 l_a != l_b params
+		 .k                         = 4,
+		 .kappa                     = 8,
+		 .ciphertext_nb_limbs       = 9l * 5 - 1,
+		 .ciphertext_nb_limbs_tilde = 9l * 5,
+		 .sigma                     = 0},  // k > 1 l_a != l_b params
 
 	};
 
@@ -273,7 +273,7 @@ PVDA_TEST_P(ggsw_trace_expand, no_noise, PvdaTstParams, trace_params2_fn)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivZnx* m_univ        = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ     = new_univ_znx(params_glwe);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -285,7 +285,7 @@ PVDA_TEST_P(ggsw_trace_expand, no_noise, PvdaTstParams, trace_params2_fn)
 
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
@@ -293,7 +293,7 @@ PVDA_TEST_P(ggsw_trace_expand, no_noise, PvdaTstParams, trace_params2_fn)
 
 	GGSWCiphertextPrep** ggsw_ksks = calloc(k, sizeof(GGSWCiphertext*));
 	GGSWCiphertext* ggsw_tmp       = new_ggsw(params_ggsw);
-	PolyUnivZnx* neg_sk_i             = new_univ_znx(params_glwe);
+	PolyUnivZnx* neg_sk_i          = new_univ_znx(params_glwe);
 	for (uint64_t i = 0; i < k; ++i)
 	{
 		ggsw_ksks[i] = new_ggsw_prep(module, params_ggsw);
@@ -365,7 +365,7 @@ PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, trace_params_fn)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivZnx* m_univ        = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ     = new_univ_znx(params_glwe);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -377,14 +377,14 @@ PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, trace_params_fn)
 
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
 	}
 
 	GGSWCiphertext** ggsw_ksks = calloc(k, sizeof(GGSWCiphertext*));
-	PolyUnivZnx* neg_sk_i         = new_univ_znx(params_glwe);
+	PolyUnivZnx* neg_sk_i      = new_univ_znx(params_glwe);
 	for (uint64_t i = 0; i < k; ++i)
 	{
 		ggsw_ksks[i] = new_ggsw(params_ggsw);
@@ -465,18 +465,14 @@ static int failing_vmp_prepare_contiguous(const PvdaBackend* module, BE_PolyMatV
 
 static void install_failing_vmp_prepare(PvdaBackend* module)
 {
-	real_vmp_prepare_contiguous            = module->vt.pvda_biv_to_vmp_pmat;
-	module->vt.pvda_biv_to_vmp_pmat        = failing_vmp_prepare_contiguous;
+	real_vmp_prepare_contiguous     = module->vt.pvda_biv_to_vmp_pmat;
+	module->vt.pvda_biv_to_vmp_pmat = failing_vmp_prepare_contiguous;
 }
 
 static void restore_vmp_prepare(PvdaBackend* module) { module->vt.pvda_biv_to_vmp_pmat = real_vmp_prepare_contiguous; }
 
-static PvdaTstParams error_path_params = {.nn                        = 256,
-                                          .k                         = 1,
-                                          .kappa                     = 19,
-                                          .ciphertext_nb_limbs       = 15l * 2,
-                                          .ciphertext_nb_limbs_tilde = 15l * 2,
-                                          .sigma                     = 0};
+static PvdaTstParams error_path_params = {
+    .nn = 256, .k = 1, .kappa = 19, .ciphertext_nb_limbs = 15l * 2, .ciphertext_nb_limbs_tilde = 15l * 2, .sigma = 0};
 
 #define ERROR_PATH_BUND 3
 
@@ -502,7 +498,7 @@ PVDA_TEST(glwegad_trace_expand_prepared, prepare_failure_no_double_free)
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m_univ               = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ            = new_univ_znx(params_glwe);
 	GLWECiphertext* glwe_ct        = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -515,7 +511,7 @@ PVDA_TEST(glwegad_trace_expand_prepared, prepare_failure_no_double_free)
 
 	// results[0] must be pre-allocated (see the header), the others are allocated by the function
 	GLWEGadgetCiphertextPrep* results[ERROR_PATH_BUND] = {0};
-	results[0] = new_glwegadget_prep(module, params_glwegadget);
+	results[0]                                         = new_glwegadget_prep(module, params_glwegadget);
 
 	install_failing_vmp_prepare(module);
 
@@ -558,7 +554,7 @@ PVDA_TEST(ggsw_trace_expand_prepared, prepare_failure_no_double_free)
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m_univ               = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ            = new_univ_znx(params_glwe);
 	GLWECiphertext* glwe_ct        = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -568,7 +564,7 @@ PVDA_TEST(ggsw_trace_expand_prepared, prepare_failure_no_double_free)
 	// GGSW encryptions of -sk_i, prepared
 	GGSWCiphertextPrep** ggsw_ksks = calloc(k, sizeof(GGSWCiphertextPrep*));
 	GGSWCiphertext* ggsw_tmp       = new_ggsw(params_ggsw);
-	PolyUnivZnx* neg_sk_i             = new_univ_znx(params_glwe);
+	PolyUnivZnx* neg_sk_i          = new_univ_znx(params_glwe);
 	for (uint64_t i = 0; i < k; ++i)
 	{
 		ggsw_ksks[i] = new_ggsw_prep(module, params_ggsw);

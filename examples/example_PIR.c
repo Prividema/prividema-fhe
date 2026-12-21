@@ -180,7 +180,7 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 	// Custom-depth bivariate polynomials, since each "bivariate polynomial" actually corresponds
 	// to the concatenation of all the bivariate polynomials in the column
 	BE_PolyBivVmpPrep* pos_biv_prep = new_biv_prep_custom_params(module, total_depth);
-	PolyBiv* pos_biv         = new_biv_custom_params(db_params->nn, total_depth);
+	PolyBiv* pos_biv                = new_biv_custom_params(db_params->nn, total_depth);
 	CHECK_ALLOC(pos_biv_prep, "column 'bivariate' polynomial (prepared) allocation failed");
 	CHECK_ALLOC(pos_biv, "column 'bivariate' polynomial allocation failed");
 
@@ -200,8 +200,7 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 	                           .ciphertext_nb_limbs = MATRIX_ROWS * db_params->ciphertext_nb_limbs};
 
 	//Prepare the column
-	CHECK_CALL(biv_to_prep(module, &total_params, pos_biv_prep, pos_biv),
-	           "Column preparation (preprocessing) failed");
+	CHECK_CALL(biv_to_prep(module, &total_params, pos_biv_prep, pos_biv), "Column preparation (preprocessing) failed");
 	status = 0;
 cleanup:
 	delete_biv(pos_biv);
@@ -302,8 +301,8 @@ int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params
 
 	// CMux selection tree (that is, arbitrary-size CMux)
 	// This function can deallocate its input, which we do for memory efficiency reasons
-	st = hebits_cmux_tree(module, res, glwe_tree_first_level, MATRIX_COLS,
-	                      (const GGSWCiphertextPrep**)ggsw_trace, LOG2_COLS, 1);
+	st = hebits_cmux_tree(module, res, glwe_tree_first_level, MATRIX_COLS, (const GGSWCiphertextPrep**)ggsw_trace,
+	                      LOG2_COLS, 1);
 	CHECK_CALL_LABEL(st, "CMux tree failed in onionpir server", cleanup3);
 
 	status = 0;
@@ -351,7 +350,7 @@ int onionpir_client_phase0(PvdaBackend* module, GLWESecretKeyPrepared** sk_prep_
 	// Automorphism-expand keys
 	for (uint64_t i = 1; (1ULL << i) <= NBASE; ++i)
 	{
-		int64_t p                     = (int64_t)NBASE / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)NBASE / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, auto_ksk_params);
 		CHECK_ALLOC(automorphism_key, "Automorphism key allocation failed in onionpir phase 0");
 
@@ -379,9 +378,9 @@ int onionpir_client_phase1(const PvdaBackend* module, GLWECiphertext** row_query
                            const GLWEParams* params_row_query, const GLWEParams* params_col_query,
                            const GLWEGadgetParams* row_query_gad_params, const GLWEGadgetParams* col_query_gad_params)
 {
-	int status        = -1;
-	*row_query        = new_glwe(params_row_query);
-	*col_query        = new_glwe(params_col_query);
+	int status           = -1;
+	*row_query           = new_glwe(params_row_query);
+	*col_query           = new_glwe(params_col_query);
 	PolyUnivZnx* sel_row = new_univ_znx(params_row_query);
 	PolyUnivZnx* sel_col = new_univ_znx(params_col_query);
 

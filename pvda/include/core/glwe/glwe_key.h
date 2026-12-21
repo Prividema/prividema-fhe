@@ -2,8 +2,8 @@
 #define GLWE_KEY_H
 
 #include "backend.h"
-#include "pvda_types.h"
 #include "glwe_params.h"
+#include "pvda_types.h"
 #include "univariate_polynomial.h"
 
 /**
@@ -99,20 +99,20 @@ PolyUnivZnx* glwe_sk_extract_poly(GLWESecretKey* sk, uint64_t pos);
 
 /**
  * @brief Structure that represents a prepared GLWE secret key.
- * 
+ *
  * We differentiate "prepared" and "in DFT" as in spqlios
  * "DFT" is a general-purpose representation while
  * "prepared" is an operand reshaped for one operation (SVP or VMP).
- * 
+ *
  * Here the key is prepared for SVP.
  */
 typedef struct glwe_secret_key_prepared
 {
-	const PvdaBackend* module; 		///< The backend instance
-	uint64_t nn;           	   		///< Ring dimension
-	uint64_t k;            	   		///< Number of polynomials in the key
-	PolyUnivZnx* values_coef;         	///< The k key polynomials in coefficient space, contiguous (k * nn coefficients)
-	BE_PolyUnivSvpPrep** values_prep;  	///< The k key polynomials as SVP operands (k separate backend objects)
+	const PvdaBackend* module;         ///< The backend instance
+	uint64_t nn;                       ///< Ring dimension
+	uint64_t k;                        ///< Number of polynomials in the key
+	PolyUnivZnx* values_coef;          ///< The k key polynomials in coefficient space, contiguous (k * nn coefficients)
+	BE_PolyUnivSvpPrep** values_prep;  ///< The k key polynomials as SVP operands (k separate backend objects)
 } GLWESecretKeyPrepared;
 
 /**
@@ -152,7 +152,6 @@ BE_PolyUnivSvpPrep* glwe_prepared_sk_extract_poly_prep(const GLWESecretKeyPrepar
  * @return A pointer to the beginning of the pos-th polynomial in the key, in coefficient form.
  */
 PolyUnivZnx* glwe_sk_prepared_extract_poly_coefs(const GLWESecretKeyPrepared* sk_prep, uint64_t pos);
-
 
 // =============================================
 // |                                           |

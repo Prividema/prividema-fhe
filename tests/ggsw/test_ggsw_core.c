@@ -28,9 +28,9 @@
 // Parameters: N = 256, k = 2, K = 12, l_a = l_b = 4; GGSW with k_tilde = 2, kappa_tilde = 12, 12 rows
 // (l_tilde_a = l_tilde_b = 4). Normal noise of stdev 2^-40.
 
-#define CN 256
-#define CK 2
-#define CKAPPA 12
+#define CN      256
+#define CK      2
+#define CKAPPA  12
 #define C_LIMBS 12
 
 typedef struct
@@ -340,8 +340,8 @@ PVDA_TEST(glwegadget_trace_expand, prepared_single_matches_separate_gadgets)
 	}
 
 	enum { BUND = 3 };
-	PolyUnivZnx* m      = new_univ_znx(params_glwe);
-	GLWECiphertext* ct  = new_glwe(params_glwe);
+	PolyUnivZnx* m     = new_univ_znx(params_glwe);
+	GLWECiphertext* ct = new_glwe(params_glwe);
 	memset(m, 0, univ_znx_bytes(params_glwe));
 	m[0] = 1, m[1] = -1, m[2] = 1;
 	PVDA_ASSERT(glwegadget_packed_secret_encrypt(module, ct, g, sk_prep, m, BUND) == 0);
@@ -350,15 +350,15 @@ PVDA_TEST(glwegadget_trace_expand, prepared_single_matches_separate_gadgets)
 	GLWEGadgetCiphertextPrep* sep[BUND] = {0};
 	sep[0]                              = new_glwegadget_prep(module, g);
 	PVDA_ASSERT(PVDA_EQ(int, packed_glwegadget_trace_expand_prepared(module, sep, BUND, 2, ct, keys), 0));
-	GLWEGadgetParams* big_params    = new_glwegadget_params(params_glwe, 19, BUND * 2);
+	GLWEGadgetParams* big_params     = new_glwegadget_params(params_glwe, 19, BUND * 2);
 	GLWEGadgetCiphertextPrep* single = new_glwegadget_prep(module, big_params);
 	PVDA_ASSERT(PVDA_EQ(int, packed_glwegadget_trace_expand_prepared_single(module, single, g, BUND, 2, ct, keys), 0));
 
 	// Half product with a vector that is non-zero only on block r selects gadget r
-	PolyBiv* a_small    = new_biv_custom_params(256, 2);
-	PolyBiv* a_big      = new_biv_custom_params(256, BUND * 2);
-	GLWECiphertext* r1  = new_glwe(params_glwe);
-	GLWECiphertext* r2  = new_glwe(params_glwe);
+	PolyBiv* a_small   = new_biv_custom_params(256, 2);
+	PolyBiv* a_big     = new_biv_custom_params(256, BUND * 2);
+	GLWECiphertext* r1 = new_glwe(params_glwe);
+	GLWECiphertext* r2 = new_glwe(params_glwe);
 	PVDA_ASSERT(biv_random_uniform_pow2(module, a_small, 19) == 0);
 	for (int r = 0; r < BUND; ++r)
 	{

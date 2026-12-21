@@ -35,11 +35,12 @@ int glwe_normalize(const PvdaBackend* module, GLWECiphertext* res, const GLWECip
  * @param res      The result GLWE ciphertext.
  * @param glwe_lhs The left-hand side GLWE ciphertext.
  * @param glwe_rhs The right-hand side GLWE ciphertext.
- * 
+ *
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int glwe_add(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe_lhs, const GLWECiphertext* glwe_rhs);
+int glwe_add(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe_lhs,
+             const GLWECiphertext* glwe_rhs);
 
 /**
  * @brief Subtracts two bivariate GLWE ciphertexts.
@@ -48,11 +49,12 @@ int glwe_add(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertex
  * @param res The result GLWE ciphertext.
  * @param glwe_lhs The left-hand side GLWE ciphertext.
  * @param glwe_rhs The right-hand side GLWE ciphertext.
- * 
+ *
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int glwe_sub(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe_lhs, const GLWECiphertext* glwe_rhs);
+int glwe_sub(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe_lhs,
+             const GLWECiphertext* glwe_rhs);
 
 /**
  * @brief Negates (inverts the sign of) a GLWE
@@ -60,7 +62,7 @@ int glwe_sub(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertex
  * @param module Additional information for backend.
  * @param res The result GLWE ciphertext (can be the same as the input for in-place negation).
  * @param glwe The GLWE ciphertext to invert.
- * 
+ *
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
@@ -77,7 +79,8 @@ int glwe_negate(const PvdaBackend* module, GLWECiphertext* res, const GLWECipher
  * @retval -1 if an error occurs
  * @retval 0 otherwise.
  */
-int glwe_mult_const(const PvdaBackend* module, GLWECiphertext* res, const BE_PolyUnivSvpPrep* u, const GLWECiphertext* glwe);
+int glwe_mult_const(const PvdaBackend* module, GLWECiphertext* res, const BE_PolyUnivSvpPrep* u,
+                    const GLWECiphertext* glwe);
 
 // =============================================
 // |                                           |
@@ -92,7 +95,8 @@ int glwe_mult_const(const PvdaBackend* module, GLWECiphertext* res, const BE_Pol
  * @param glwe_lhs_dft The left-hand side bivGLWE ciphertext in the DFT domain.
  * @param glwe_rhs_dft The right-hand side bivGLWE ciphertext in the DFT domain.
  */
-int glwe_dft_add(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const GLWECiphertextDFT* glwe_lhs_dft, const GLWECiphertextDFT* glwe_rhs_dft);
+int glwe_dft_add(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const GLWECiphertextDFT* glwe_lhs_dft,
+                 const GLWECiphertextDFT* glwe_rhs_dft);
 
 /**
  * @brief Multiply a bivGLWE ciphertext by a \ZnX polynomial in the DFT domain.
@@ -105,6 +109,7 @@ int glwe_dft_add(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const GL
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int glwe_dft_mult_const(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const BE_PolyUnivSvpPrep* u, const GLWECiphertextDFT* glwe_dft);
+int glwe_dft_mult_const(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const BE_PolyUnivSvpPrep* u,
+                        const GLWECiphertextDFT* glwe_dft);
 
-#endif // GLWE_ARITHMETIC_H
+#endif  // GLWE_ARITHMETIC_H

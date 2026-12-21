@@ -38,12 +38,12 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 	GGSWCiphertext* ggsw                = new_ggsw(params_ggsw);
 	GLWECiphertext* glwe_tilde          = new_glwe(params_glwe);
 	GLWECiphertext* ext_prod_observed   = new_glwe(params_glwe);
-	PolyUnivZnx* u_univ                    = new_univ_znx(params_glwe);
+	PolyUnivZnx* u_univ                 = new_univ_znx(params_glwe);
 	PolyBiv* m                          = new_biv(params_glwe);
 
 	PolyBiv* phase_observed           = new_biv(params_glwe);
 	PolyUnivRnX* um_observed_univ_rnx = new_univ_rnx(params_glwe);
-	BE_PolyUnivSvpPrep* u_univ_prep       = new_univ_svp_prep(module);
+	BE_PolyUnivSvpPrep* u_univ_prep   = new_univ_svp_prep(module);
 	BE_PolyBivDFT* um_dft             = new_biv_dft(module, params_glwe);
 	PolyBiv* um                       = new_biv(params_glwe);
 	PolyUnivRnX* um_univ_rnx          = new_univ_rnx(params_glwe);

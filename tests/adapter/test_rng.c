@@ -62,10 +62,9 @@ static PvdaBackend* new_config_module(RngConfig c)
 	return new_rng_module(c.type, c.seeded ? &seed : NULL);
 }
 
-#define FOR_EACH_RNG(rng)                                                   \
-	for (size_t cfg_i = 0; cfg_i < NB_CONFIGS; ++cfg_i)                     \
-		for (PvdaBackend* rng = new_config_module(all_configs[cfg_i]); rng; \
-		     pvda_delete_backend(rng), rng = NULL)
+#define FOR_EACH_RNG(rng)                               \
+	for (size_t cfg_i = 0; cfg_i < NB_CONFIGS; ++cfg_i) \
+		for (PvdaBackend* rng = new_config_module(all_configs[cfg_i]); rng; pvda_delete_backend(rng), rng = NULL)
 
 static void mean_var_i64(const int64_t* x, uint64_t n, double* mean, double* var)
 {
@@ -90,10 +89,10 @@ PVDA_TEST(rng_backend, set_rng_matches_availability)
 	PvdaBackend* module = pvda_new_spqlios_backend(16);
 	for (size_t i = 0; i < NB_CONFIGS; ++i)
 	{
-		RngConfig c         = all_configs[i];
-		PvdaRngType before  = pvda_backend_rng_type(module);
-		int before_seeded   = pvda_backend_rng_is_seeded(module);
-		int status          = pvda_backend_set_rng(module, c.type, c.seeded ? &seed : NULL);
+		RngConfig c        = all_configs[i];
+		PvdaRngType before = pvda_backend_rng_type(module);
+		int before_seeded  = pvda_backend_rng_is_seeded(module);
+		int status         = pvda_backend_set_rng(module, c.type, c.seeded ? &seed : NULL);
 		if (pvda_rng_type_available(c.type))
 		{
 			PVDA_ASSERT(PVDA_EQ(int, status, 0));
@@ -190,12 +189,13 @@ PVDA_TEST(rng_cpu, seeded_stream_is_chacha20_keystream)
 
 PVDA_TEST(rng_cpu, seed_is_little_endian_key)
 {
-	PvdaSeed seed = fixed_seed(0);  // bytes 0, 1, ..., 31
+	PvdaSeed seed    = fixed_seed(0);  // bytes 0, 1, ..., 31
 	PvdaBackend* rng = new_rng_module(PVDA_RNG_CPU, &seed);
 
 	uint32_t key[8];
 	for (int i = 0; i < 8; ++i)
-		key[i] = (uint32_t)(4 * i) | (uint32_t)(4 * i + 1) << 8 | (uint32_t)(4 * i + 2) << 16 | (uint32_t)(4 * i + 3) << 24;
+		key[i] =
+		    (uint32_t)(4 * i) | (uint32_t)(4 * i + 1) << 8 | (uint32_t)(4 * i + 2) << 16 | (uint32_t)(4 * i + 3) << 24;
 	uint8_t expected[64], out[64];
 	pvda_chacha20_block(key, 0, 0, expected);
 	PVDA_ASSERT(pvda_rng_bytes(rng, out, sizeof(out)) == 0);
@@ -235,7 +235,7 @@ PVDA_TEST(rng_seeded, same_seed_same_stream_whatever_the_split)
 		PvdaRngType type = t ? PVDA_RNG_OPENSSL : PVDA_RNG_CPU;
 		if (!pvda_rng_type_available(type)) continue;
 
-		PvdaSeed seed = fixed_seed(42);
+		PvdaSeed seed  = fixed_seed(42);
 		PvdaBackend* a = new_rng_module(type, &seed);
 		PvdaBackend* b = new_rng_module(type, &seed);
 
@@ -260,7 +260,7 @@ PVDA_TEST(rng_seeded, same_seed_same_distribution_samples)
 		PvdaRngType type = t ? PVDA_RNG_OPENSSL : PVDA_RNG_CPU;
 		if (!pvda_rng_type_available(type)) continue;
 
-		PvdaSeed seed = fixed_seed(3);
+		PvdaSeed seed  = fixed_seed(3);
 		PvdaBackend* a = new_rng_module(type, &seed);
 		PvdaBackend* b = new_rng_module(type, &seed);
 
@@ -419,7 +419,7 @@ PVDA_TEST(rng_distributions, binary)
 
 PVDA_TEST(rng_distributions, centered_binomial)
 {
-	int64_t* x                  = malloc(NB_SAMPLES * sizeof(int64_t));
+	int64_t* x                   = malloc(NB_SAMPLES * sizeof(int64_t));
 	static const uint64_t etas[] = {1, 2, 5, 64, 70};  // 70: more than one word per half-sample
 	FOR_EACH_RNG(rng)
 	{

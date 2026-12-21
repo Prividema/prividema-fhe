@@ -43,7 +43,7 @@ static int openssl_ctr_bytes(const PvdaBackend* module, void* buf, size_t n)
 	memset(p, 0, n);
 	while (n > 0)
 	{
-		int len = n > (INT_MAX / 2) ? (INT_MAX / 2) : (int)n;
+		int len  = n > (INT_MAX / 2) ? (INT_MAX / 2) : (int)n;
 		int outl = 0;
 		if (EVP_EncryptUpdate(ctx, p, &outl, p, len) != 1 || outl != len)
 			return log_message(LOG_ERROR, "OpenSSL AES-256-CTR keystream generation failed");

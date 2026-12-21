@@ -17,8 +17,8 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 	const uint64_t nn   = params_glwe->nn;
 	const uint64_t size = 3;
 
-	int64_t* in  = malloc(size * nn * sizeof(int64_t));
-	int64_t* out = malloc(size * nn * sizeof(int64_t));
+	int64_t* in            = malloc(size * nn * sizeof(int64_t));
+	int64_t* out           = malloc(size * nn * sizeof(int64_t));
 	BE_PolyBivDFT* vec_dft = pvda_new_biv_dft(module, size);
 	PVDA_ASSERT(in != NULL && out != NULL && vec_dft != NULL);
 

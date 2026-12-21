@@ -91,7 +91,10 @@ int pvda_seed_generate(PvdaSeed* seed) { return cpu_os_random_bytes(seed->bytes,
 // |                                           |
 // =============================================
 
-int pvda_rng_bytes(const PvdaBackend* module, void* buf, size_t n) { return module->rng_vt.pvda_rng_bytes(module, buf, n); }
+int pvda_rng_bytes(const PvdaBackend* module, void* buf, size_t n)
+{
+	return module->rng_vt.pvda_rng_bytes(module, buf, n);
+}
 
 int pvda_rng_uniform_pow2_vec(const PvdaBackend* module, int64_t* res, uint64_t n, uint64_t nb_bits)
 {
@@ -103,7 +106,10 @@ int pvda_rng_uniform_range_vec(const PvdaBackend* module, int64_t* res, uint64_t
 	return module->rng_vt.pvda_rng_uniform_range_vec(module, res, n, low, high);
 }
 
-int pvda_rng_binary_vec(const PvdaBackend* module, int64_t* res, uint64_t n) { return module->rng_vt.pvda_rng_binary_vec(module, res, n); }
+int pvda_rng_binary_vec(const PvdaBackend* module, int64_t* res, uint64_t n)
+{
+	return module->rng_vt.pvda_rng_binary_vec(module, res, n);
+}
 
 int pvda_rng_centered_binomial_vec(const PvdaBackend* module, int64_t* res, uint64_t n, uint64_t eta)
 {

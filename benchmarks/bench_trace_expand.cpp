@@ -13,8 +13,8 @@ extern "C" {
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
-#include "glwe_params.h"
 #include "glwe_key.h"
+#include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_key.h"
 #include "random_polynomial.h"
@@ -46,7 +46,7 @@ void test_expand_trace(benchmark::State& state)
 	GLWEAutomorphismKeyCollection* auto_key_collection = new_automorphism_key_collection(2 * params_glwe->nn);
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
@@ -113,7 +113,7 @@ void test_hom_trace(benchmark::State& state)
 	GLWEAutomorphismKeyCollection* auto_key_collection = new_automorphism_key_collection(2 * params_glwe->nn);
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
@@ -167,7 +167,7 @@ void test_expand_compressed_trace(benchmark::State& state)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivZnx* m_univ        = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ     = new_univ_znx(params_glwe);
 	PolyBiv* biv_tmp        = new_biv(params_glwe);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
@@ -178,7 +178,7 @@ void test_expand_compressed_trace(benchmark::State& state)
 
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(automorphism_keys, automorphism_key, p);
@@ -186,7 +186,7 @@ void test_expand_compressed_trace(benchmark::State& state)
 
 	GGSWCiphertextPrep** ggsw_ksks = (GGSWCiphertextPrep**)calloc(k, sizeof(GGSWCiphertextPrep*));
 	GGSWCiphertext* ggsw_tmp       = new_ggsw(params_ggsw);
-	PolyUnivZnx* neg_sk_i             = new_univ_znx(params_glwe);
+	PolyUnivZnx* neg_sk_i          = new_univ_znx(params_glwe);
 	for (uint64_t i = 0; i < k; ++i)
 	{
 		ggsw_ksks[i] = new_ggsw_prep(module, params_ggsw);
@@ -252,7 +252,7 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivZnx* m_univ        = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ     = new_univ_znx(params_glwe);
 	PolyBiv* biv_tmp        = new_biv(params_glwe);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
@@ -263,14 +263,14 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
-		int64_t p                     = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
+		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
 	}
 
 	GGSWCiphertext** ggsw_ksks = (GGSWCiphertext**)calloc(k, sizeof(GGSWCiphertext*));
-	PolyUnivZnx* neg_sk_i         = new_univ_znx(params_glwe);
+	PolyUnivZnx* neg_sk_i      = new_univ_znx(params_glwe);
 	for (uint64_t i = 0; i < k; ++i)
 	{
 		ggsw_ksks[i] = new_ggsw(params_ggsw);

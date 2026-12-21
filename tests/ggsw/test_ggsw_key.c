@@ -18,9 +18,9 @@
 // Tests of ggsw_key.h. Parameters: N = 256, k = 2, K = 12, l_a = l_b = 4; GGSW with k_tilde = 2, kappa_tilde = 12,
 // 12 rows. Normal noise of stdev 2^-40.
 
-#define CN 256
-#define CK 2
-#define CKAPPA 12
+#define CN      256
+#define CK      2
+#define CKAPPA  12
 #define C_LIMBS 12
 
 typedef struct
@@ -74,7 +74,7 @@ static void decrypt_tnx(Ctx* c, const GLWECiphertext* ct, PolyUnivTnX* out)
 
 PVDA_TEST(ggsw_key, ksk_encrypts_minus_each_key_component)
 {
-	Ctx c                     = ctx_new();
+	Ctx c                       = ctx_new();
 	GGSWCiphertextPrep* ksk[CK] = {0};
 	// One pre-allocated, the other allocated by the function
 	ksk[1] = new_ggsw_prep(c.module, c.params_ggsw);
@@ -83,7 +83,7 @@ PVDA_TEST(ggsw_key, ksk_encrypts_minus_each_key_component)
 	// GLWE(1/4) times ksk[i] decrypts to -s_i / 4
 	GLWECiphertext* ct  = new_glwe(c.params_glwe);
 	GLWECiphertext* res = new_glwe(c.params_glwe);
-	PolyUnivTnX m[CN] = {UINT64_C(1) << 62}, got[CN];
+	PolyUnivTnX m[CN]   = {UINT64_C(1) << 62}, got[CN];
 	PVDA_ASSERT(glwe_secret_encrypt_tnx(c.module, ct, c.sk_prep, m) == 0);
 	for (int i = 0; i < CK; ++i)
 	{
@@ -102,4 +102,3 @@ PVDA_TEST(ggsw_key, ksk_encrypts_minus_each_key_component)
 	for (int i = 0; i < CK; ++i) delete_ggsw_prep(ksk[i]);
 	ctx_delete(&c);
 }
-

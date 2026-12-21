@@ -20,9 +20,9 @@
 // Tests of glwe_ciphertext.h (views, encryption, DFT conversions, print) and glwe_arithmetic.h, checked on
 // decrypted values. Parameters: N = 256, k = 2, K = 12, l_a = l_b = 4 (48 bits), normal noise of stdev 2^-40.
 
-#define GN 256
-#define GK 2
-#define GKAPPA 12
+#define GN      256
+#define GK      2
+#define GKAPPA  12
 #define G_LIMBS 12
 
 // Decryption error bound: far above the noise (2^-40 per encryption, a few encryptions summed) and far below the
@@ -159,8 +159,8 @@ PVDA_TEST(glwe_encrypt, tnx_and_rnx_messages)
 
 PVDA_TEST(glwe_encrypt, zero_ciphertext_decrypts_to_zero)
 {
-	Ctx c                 = ctx_new();
-	GLWECiphertext* ct    = new_glwe(c.params);
+	Ctx c                = ctx_new();
+	GLWECiphertext* ct   = new_glwe(c.params);
 	PolyUnivTnX zero[GN] = {0};
 	assert_decrypts_to(&c, ct, zero);
 	delete_glwe(ct);
@@ -231,8 +231,8 @@ PVDA_TEST(glwe_arith, mult_const_by_monomial_and_dft_paths)
 {
 	Ctx c = ctx_new();
 	PolyUnivTnX m[GN], expected[GN];
-	GLWECiphertext* ct  = encrypt_random(&c, m);
-	GLWECiphertext* res = new_glwe(c.params);
+	GLWECiphertext* ct   = encrypt_random(&c, m);
+	GLWECiphertext* res  = new_glwe(c.params);
 	GLWECiphertext* res2 = new_glwe(c.params);
 
 	// u = -X^3: m * u is a negacyclic rotation with a sign change

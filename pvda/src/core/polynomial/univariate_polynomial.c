@@ -30,15 +30,9 @@ void delete_univ_znx(PolyUnivZnx* pol) { pvda_aligned_free(pol); }
 // |                                           |
 // =============================================
 
-BE_PolyUnivZnxDFT* new_univ_znx_dft(const PvdaBackend* module)
-{
-	return pvda_new_univ_znx_dft(module);
-}
+BE_PolyUnivZnxDFT* new_univ_znx_dft(const PvdaBackend* module) { return pvda_new_univ_znx_dft(module); }
 
-void delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol)
-{
-	pvda_delete_univ_znx_dft(module, pol);
-}
+void delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol) { pvda_delete_univ_znx_dft(module, pol); }
 
 int univ_znx_to_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* res_dft, const PolyUnivZnx* a)
 {
@@ -56,17 +50,14 @@ int univ_dft_to_znx(const PvdaBackend* module, PolyUnivZnx* res, const BE_PolyUn
 // |                                           |
 // =============================================
 
-BE_PolyUnivSvpPrep* new_univ_svp_prep(const PvdaBackend* module)
-{
-	return pvda_new_univ_svp_prep(module);
-}
+BE_PolyUnivSvpPrep* new_univ_svp_prep(const PvdaBackend* module) { return pvda_new_univ_svp_prep(module); }
 
 void delete_univ_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* pol)
 {
 	pvda_delete_univ_svp_prep(module, pol);
 }
 
-int univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res_prep, const PolyUnivZnx *a)
+int univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res_prep, const PolyUnivZnx* a)
 {
 	return pvda_univ_znx_to_svp_prep(module, res_prep, a);
 }
@@ -185,7 +176,7 @@ int univ_tnx_to_rnx(const GLWEParams* params_glwe, PolyUnivRnX* res, PolyUnivTnX
 // |                                           |
 // =============================================
 
-uint64_t univ_znx_bytes(const GLWEParams* params_glwe) { return params_glwe->nn * sizeof(PolyUnivZnx);}
+uint64_t univ_znx_bytes(const GLWEParams* params_glwe) { return params_glwe->nn * sizeof(PolyUnivZnx); }
 
 uint64_t univ_rnx_bytes(const GLWEParams* params_glwe) { return params_glwe->nn * sizeof(PolyUnivRnX); }
 
@@ -202,8 +193,10 @@ void print_poly_univ_ZnX(PolyUnivZnx* pol, int64_t nn)
 	printf("%" PRId64, pol[0]);
 	for (int64_t p = 1; p < nn; p++)
 	{
-		if (pol[p] < 0) printf(" - %" PRIu64 " X^%" PRId64, -(uint64_t)pol[p], p);
-		else            printf(" + %" PRId64 " X^%" PRId64, pol[p], p);
+		if (pol[p] < 0)
+			printf(" - %" PRIu64 " X^%" PRId64, -(uint64_t)pol[p], p);
+		else
+			printf(" + %" PRId64 " X^%" PRId64, pol[p], p);
 	}
 	putchar('\n');
 }
@@ -213,8 +206,10 @@ void print_poly_univ_RnX(PolyUnivRnX* pol, int64_t nn)
 	printf("%g", pol[0]);
 	for (int64_t p = 1; p < nn; p++)
 	{
-		if (pol[p] < 0) printf(" - %g X^%" PRId64, -pol[p], p);
-		else            printf(" + %g X^%" PRId64, pol[p], p);
+		if (pol[p] < 0)
+			printf(" - %g X^%" PRId64, -pol[p], p);
+		else
+			printf(" + %g X^%" PRId64, pol[p], p);
 	}
 	putchar('\n');
 }
@@ -222,8 +217,7 @@ void print_poly_univ_RnX(PolyUnivRnX* pol, int64_t nn)
 void print_poly_univ_TnX(PolyUnivTnX* pol, int64_t nn)
 {
 	printf("%" PRIu64, pol[0]);
-	for (int64_t p = 1; p < nn; p++)
-		printf(" + %" PRIu64 " X^%" PRId64, pol[p], p);
+	for (int64_t p = 1; p < nn; p++) printf(" + %" PRIu64 " X^%" PRId64, pol[p], p);
 	putchar('\n');
 }
 

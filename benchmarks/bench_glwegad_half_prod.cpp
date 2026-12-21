@@ -6,8 +6,8 @@ extern "C" {
 #include "bivariate_polynomial.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_params.h"
-#include "glwe_params.h"
 #include "glwe_key.h"
+#include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_ciphertext.h"
 #include "random_polynomial.h"
@@ -31,7 +31,7 @@ void bench_glwegad_half_prod(benchmark::State& state)
 	GLWECiphertext* glwe                   = new_glwe(params_glwe);
 	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
-	PolyUnivZnx* u_univ                       = new_univ_znx(params_glwe);
+	PolyUnivZnx* u_univ                    = new_univ_znx(params_glwe);
 	PolyUnivTnX* m_univ_tnx                = new_univ_tnx(params_glwe);
 	PolyBiv* m                             = new_biv(params_glwe);
 
@@ -80,12 +80,12 @@ void bench_glwegad_half_prod_dft(benchmark::State& state)
 	GLWESecretKeyPrepared* sk_prep         = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWECiphertext* glwe                   = new_glwe(params_glwe);
 	GLWECiphertextDFT* glwe_dft            = new_glwe_dft(module, params_glwe);
-	GLWEGadgetCiphertext* glwegadget_ct       = new_glwegadget(params_glwegadget);
+	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
-	PolyUnivZnx* u_univ                       = new_univ_znx(params_glwe);
+	PolyUnivZnx* u_univ                    = new_univ_znx(params_glwe);
 	PolyUnivTnX* m_univ_tnx                = new_univ_tnx(params_glwe);
 	PolyBiv* m                             = new_biv(params_glwe);
-	BE_PolyBivDFT* m_dft                      = new_biv_dft(module, params_glwe);
+	BE_PolyBivDFT* m_dft                   = new_biv_dft(module, params_glwe);
 
 	glwe_sk_random_uniform(module, sk, SKBITS);
 	glwe_sk_prepare(module, sk_prep, sk);
@@ -137,7 +137,7 @@ void bench_glwegad_half_prod_prep(benchmark::State& state)
 	GLWECiphertextDFT* glwe_dft            = new_glwe_dft(module, params_glwe);
 	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
-	PolyUnivZnx* u_univ                       = new_univ_znx(params_glwe);
+	PolyUnivZnx* u_univ                    = new_univ_znx(params_glwe);
 	PolyUnivTnX* m_univ_tnx                = new_univ_tnx(params_glwe);
 	PolyBiv* m                             = new_biv(params_glwe);
 	BE_PolyBivVmpPrep* m_prep              = new_biv_prep(module, params_glwe);

@@ -24,7 +24,7 @@ GLWECiphertext* new_glwe(const GLWEParams* params_glwe)
 {
 	GLWECiphertext* glwe = malloc(sizeof(GLWECiphertext));
 	CHECK_ALLOC(glwe, "glwe's malloc failed in new_glwe");
-	
+
 	// The GLWE does not own the GLWEParams
 	glwe->params = params_glwe;
 
@@ -91,7 +91,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 	// In other words, acc is <A, SK>
 	PolyBiv* acc            = new_biv(params_glwe);
 	BE_PolyBivDFT* as_j_dft = new_biv_dft(module, params_glwe);  // DFT(sk_j) * DFT(a_j)
-	PolyBiv* as_j        = NULL;
+	PolyBiv* as_j           = NULL;
 
 	CHECK_ALLOC(acc, "acc's calloc failed in glwe_secret_masking");
 	CHECK_ALLOC(as_j_dft, "as_j_dft's calloc failed in glwe_secret_masking");
@@ -99,8 +99,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 	// Draws uniformly in Zn[X,Y] the ajs'
 	// The k polynomials a_j of limb i are contiguous (k * nn coefficients), and limbs are (k + 1) * nn apart
 	PolyBiv a_limbs = biv_view(k * nn, l_a, (int64_t)((k + 1) * nn), glwe->vec);
-	CHECK_CALL(biv_random_uniform_pow2(module, &a_limbs, kappa),
-	           "A generation failed in glwe_secret_masking_dft");
+	CHECK_CALL(biv_random_uniform_pow2(module, &a_limbs, kappa), "A generation failed in glwe_secret_masking_dft");
 
 	// Computes Sum_j{0,k-1}[sk_j * a_j]
 	if (k > 1)
@@ -114,7 +113,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 			BE_PolyUnivSvpPrep* sk_j_univ_dft = glwe_prepared_sk_extract_poly_prep(sk_prep, j);
 
 			// Computes DFT(sk_j) * DFT(a_j)
-			PolyBiv a_j    = glwe_extract_poly_view(glwe, j);
+			PolyBiv a_j = glwe_extract_poly_view(glwe, j);
 			pvda_svp_apply_dft(module, as_j_dft, l_a, sk_j_univ_dft, &a_j);
 
 			// Undo DFT to retrieve sk_j * a_j
@@ -128,7 +127,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 	{
 		BE_PolyUnivSvpPrep* sk_j_univ_dft = glwe_prepared_sk_extract_poly_prep(sk_prep, 0);
 
-		PolyBiv a_0    = glwe_extract_poly_view(glwe, 0);
+		PolyBiv a_0 = glwe_extract_poly_view(glwe, 0);
 		pvda_svp_apply_dft(module, as_j_dft, l_a, sk_j_univ_dft, &a_0);
 
 		CHECK_CALL(biv_from_dft(module, params_glwe, acc, as_j_dft),
@@ -141,8 +140,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 	PolyBiv b = glwe_extract_poly_view(glwe, k);
 
 	// Normalize acc (B) and put it in the result variable
-	CHECK_CALL(biv_normalize(module, kappa, &b, acc),
-	           "vec_znx_normalize_base2k_p failed in glwe_secret_encrypt_phase");
+	CHECK_CALL(biv_normalize(module, kappa, &b, acc), "vec_znx_normalize_base2k_p failed in glwe_secret_encrypt_phase");
 
 	status = 0;
 
@@ -212,9 +210,9 @@ int glwe_secret_decrypt(const PvdaBackend* module, PolyBiv* res, const GLWESecre
 	uint64_t l_a = glwe_params_l_a(params_glwe);
 
 	// Variables
-	PolyBiv* acc            = new_biv(params_glwe);      // -Sum_j{0,k-1}[sk_j * a_j]
+	PolyBiv* acc            = new_biv(params_glwe);              // -Sum_j{0,k-1}[sk_j * a_j]
 	BE_PolyBivDFT* as_j_dft = new_biv_dft(module, params_glwe);  // DFT(sk_j * a_j)
-	PolyBiv* as_j           = new_biv(params_glwe);      // sk_j * a_j
+	PolyBiv* as_j           = new_biv(params_glwe);              // sk_j * a_j
 
 	CHECK_ALLOC(acc, "acc's calloc failed in glwe_secret_demasking_ggsw_lib");
 	CHECK_ALLOC(as_j_dft, "as_j_dft's calloc failed in glwe_secret_demasking_ggsw_lib");
@@ -227,7 +225,7 @@ int glwe_secret_decrypt(const PvdaBackend* module, PolyBiv* res, const GLWESecre
 		BE_PolyUnivSvpPrep* sk_j_univ_dft = glwe_prepared_sk_extract_poly_prep(sk_prep, j);
 		//const PolyUnivZnx* a_j        = glwe_extract_start_poly(glwe, j);
 
-		PolyBiv a_j    = glwe_extract_poly_view(glwe, j);
+		PolyBiv a_j = glwe_extract_poly_view(glwe, j);
 		pvda_svp_apply_dft(module, as_j_dft, l_a, sk_j_univ_dft, &a_j);
 
 		// Computes sk_j * a_j by inverting the DFT

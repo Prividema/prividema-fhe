@@ -257,9 +257,9 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_random_ternary(module, sk), 0));
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_prepare(module, sk_prep, sk), 0));
 
-	int64_t one[KN] = {1}, got[KN];  // the constant polynomial 1
-	PolyBiv one_biv = biv_view(KN, 1, KN, one);
-	PolyBiv got_biv = biv_view(KN, 1, KN, got);
+	int64_t one[KN]    = {1}, got[KN];  // the constant polynomial 1
+	PolyBiv one_biv    = biv_view(KN, 1, KN, one);
+	PolyBiv got_biv    = biv_view(KN, 1, KN, got);
 	BE_PolyBivDFT* dft = pvda_new_biv_dft(module, 1);
 	for (uint64_t j = 0; j < KK; ++j)
 	{

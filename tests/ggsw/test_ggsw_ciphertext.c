@@ -81,8 +81,8 @@ PVDA_TEST_P(ggsw_Sj_Yti, basic, PvdaTstParams, default_params_fn)
 	// asserts ggsw_Sj_Yti returns the right pointer
 	for (uint64_t ij = 0; ij < ggsw_num_rows(params_ggsw); ++ij)
 	{
-		uint64_t j        = (ij % (params_ggsw->k_tilde + 1));
-		uint64_t i        = ij / (params_ggsw->k_tilde + 1) + 1;
+		uint64_t j         = (ij % (params_ggsw->k_tilde + 1));
+		uint64_t i         = ij / (params_ggsw->k_tilde + 1) + 1;
 		int64_t* ct_mat_ij = ggsw_glwe_view(ggsw, j, i).vec;
 
 		// Modify the two firsts coefficients of biGLWE(-m * sk_j / 2^{kappa_tilde * i}).
@@ -136,8 +136,14 @@ PVDA_TEST_P(ggsw_add, basic, PvdaTstParams, default_params_fn)
 	GGSWCiphertext* sum_computed = new_ggsw(params_ggsw);
 
 	// Draws uniformly the bivGGSW ciphertexts
-	biv_random_uniform_pow2(module, &(PolyBiv){params_glwe->nn, ggsw_total_n_glwe_limbs(params_ggsw), (int64_t)(params_glwe->nn), ggsw_lhs->mat}, params_glwe->kappa - 1);
-	biv_random_uniform_pow2(module, &(PolyBiv){params_glwe->nn, ggsw_total_n_glwe_limbs(params_ggsw), (int64_t)(params_glwe->nn), ggsw_rhs->mat}, params_glwe->kappa - 1);
+	biv_random_uniform_pow2(
+	    module,
+	    &(PolyBiv){params_glwe->nn, ggsw_total_n_glwe_limbs(params_ggsw), (int64_t)(params_glwe->nn), ggsw_lhs->mat},
+	    params_glwe->kappa - 1);
+	biv_random_uniform_pow2(
+	    module,
+	    &(PolyBiv){params_glwe->nn, ggsw_total_n_glwe_limbs(params_ggsw), (int64_t)(params_glwe->nn), ggsw_rhs->mat},
+	    params_glwe->kappa - 1);
 
 	// Computes ggsw_lhs + ggsw_rhs
 	ggsw_add(module, sum_computed, ggsw_lhs, ggsw_rhs);
@@ -166,17 +172,20 @@ PVDA_TEST_P(ggsw_mult_const, without_normalization, PvdaTstParams, default_param
 	INIT_PVDA_PARAMS_GGSW(param);
 
 	// Variables
-	PolyUnivZnx* u                      = new_univ_znx(params_glwe);
-	BE_PolyUnivSvpPrep* u_prep           = new_univ_svp_prep(module);
+	PolyUnivZnx* u                   = new_univ_znx(params_glwe);
+	BE_PolyUnivSvpPrep* u_prep       = new_univ_svp_prep(module);
 	GGSWCiphertext* ggsw             = new_ggsw(params_ggsw);
 	GGSWCiphertext* product_computed = new_ggsw(params_ggsw);
-	PolyUnivZnx* prod_expected          = new_univ_znx(params_glwe);
+	PolyUnivZnx* prod_expected       = new_univ_znx(params_glwe);
 
 	// Draws uniformly the Zn[X] constant
 	univ_znx_random_uniform_pow2(module, u, params_glwe->nn, params_glwe->kappa - 1);
 
 	// Draws uniformly the bivGGSW ciphertext
-	biv_random_uniform_pow2(module, &(PolyBiv){params_glwe->nn, ggsw_total_n_glwe_limbs(params_ggsw), (int64_t)(params_glwe->nn), ggsw->mat}, params_glwe->kappa - 1);
+	biv_random_uniform_pow2(
+	    module,
+	    &(PolyBiv){params_glwe->nn, ggsw_total_n_glwe_limbs(params_ggsw), (int64_t)(params_glwe->nn), ggsw->mat},
+	    params_glwe->kappa - 1);
 
 	// Computes u in the DFT domain
 	univ_znx_to_svp_prep(module, u_prep, u);
@@ -187,14 +196,14 @@ PVDA_TEST_P(ggsw_mult_const, without_normalization, PvdaTstParams, default_param
 	// Asserts product_computed = u * ggsw
 	for (uint64_t iijj = 0; iijj < ggsw_num_rows(params_ggsw); ++iijj)
 	{
-		uint64_t jj           = (iijj % (params_ggsw->k_tilde + 1));
-		uint64_t ii           = iijj / (params_ggsw->k_tilde + 1) + 1;
+		uint64_t jj            = (iijj % (params_ggsw->k_tilde + 1));
+		uint64_t ii            = iijj / (params_ggsw->k_tilde + 1) + 1;
 		int64_t* ct_mat_ii_jj  = ggsw_glwe_view(ggsw, jj, ii).vec;
 		int64_t* res_mat_ii_jj = ggsw_glwe_view(product_computed, jj, ii).vec;
 		for (uint64_t ij = 0; ij < glwe_params_n_limbs(params_glwe); ++ij)
 		{
-			uint64_t j      = (ij % (params_glwe->k + 1));
-			uint64_t i      = ij / (params_glwe->k + 1) + 1;
+			uint64_t j         = (ij % (params_glwe->k + 1));
+			uint64_t i         = ij / (params_glwe->k + 1) + 1;
 			PolyUnivZnx* ct_ij = ct_mat_ii_jj + (i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn;
 			pvda_univ_znx_small_product(module, prod_expected, u, ct_ij);
 			for (uint64_t p = 0; p < params_glwe->nn; p++)

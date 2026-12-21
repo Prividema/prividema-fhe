@@ -4,9 +4,9 @@
 #include <stdint.h>
 
 #include "backend.h"
+#include "bivariate_polynomial.h"
 #include "glwe_params.h"
 #include "univariate_polynomial.h"
-#include "bivariate_polynomial.h"
 
 /**
  * @brief Encodes "n_slots" integer slots in Z_t into the coefficient bivariate representation needed

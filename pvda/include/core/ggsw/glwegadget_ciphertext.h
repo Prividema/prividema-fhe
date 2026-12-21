@@ -36,7 +36,7 @@
  */
 typedef struct glwegadget_ciphertext
 {
-	const GLWEGadgetParams* params; ///< Parameters
+	const GLWEGadgetParams* params;  ///< Parameters
 
 	/// @brief internal GLWEGadget data
 	/// GLWEGadget data stored as a flattened row-major
@@ -115,7 +115,6 @@ int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* 
  */
 GLWECiphertext glwegadget_glwe_view(const GLWEGadgetCiphertext* glwegadget_ct, uint64_t i);
 
-
 // =============================================
 // |                                           |
 // |      Prepared GLWEGadget Ciphertext	   |
@@ -127,9 +126,9 @@ GLWECiphertext glwegadget_glwe_view(const GLWEGadgetCiphertext* glwegadget_ct, u
  */
 typedef struct glwegadget_ciphertext_prepared
 {
-	const PvdaBackend* module;		///< Backend instance
-	const GLWEGadgetParams* params; ///< Parameters
-	BE_PolyMatVmpPrep* mat;  		///< Prepared GLWEGadgetCiphertext matrix.
+	const PvdaBackend* module;       ///< Backend instance
+	const GLWEGadgetParams* params;  ///< Parameters
+	BE_PolyMatVmpPrep* mat;          ///< Prepared GLWEGadgetCiphertext matrix.
 } GLWEGadgetCiphertextPrep;
 
 /**

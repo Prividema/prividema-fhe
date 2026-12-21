@@ -14,14 +14,14 @@
 static inline uint64_t spqlios_nn(const PvdaBackend* module) { return module_get_n(module->spqlios_module); }
 
 // Rejects polynomials whose ring dimension does not match the module.
-#define SPQLIOS_CHECK_NN(module, biv)                                                                    \
-	do                                                                                                   \
-	{                                                                                                    \
-		if ((biv)->nn != spqlios_nn(module))                                                             \
-		{                                                                                                \
+#define SPQLIOS_CHECK_NN(module, biv)                                                                         \
+	do                                                                                                        \
+	{                                                                                                         \
+		if ((biv)->nn != spqlios_nn(module))                                                                  \
+		{                                                                                                     \
 			log_message(LOG_ERROR, "spqlios adapter: ring dimension of the input does not match the module"); \
-			return -1;                                                                                   \
-		}                                                                                                \
+			return -1;                                                                                        \
+		}                                                                                                     \
 	} while (0)
 
 SPQLIOS_MODULE* spqlios_new_module_info(uint64_t nn) { return new_module_info(nn, FFT64); }
@@ -40,7 +40,7 @@ void spqlios_delete_module_info(PvdaBackend* module)
 
 BE_PolyUnivZnxDFT* spqlios_new_univ_znx_dft(const PvdaBackend* module)
 {
-	return (BE_PolyUnivZnxDFT*)new_vec_znx_dft(module->spqlios_module, 1); 
+	return (BE_PolyUnivZnxDFT*)new_vec_znx_dft(module->spqlios_module, 1);
 }
 
 void spqlios_delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol)
@@ -114,7 +114,7 @@ int spqlios_univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* 
 
 BE_PolyBivDFT* spqlios_new_biv_dft(const PvdaBackend* module, uint64_t size)
 {
-	return (BE_PolyBivDFT*)new_vec_znx_dft(module->spqlios_module, size); 
+	return (BE_PolyBivDFT*)new_vec_znx_dft(module->spqlios_module, size);
 }
 
 void spqlios_delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* pol)
@@ -181,7 +181,7 @@ int spqlios_svp_apply_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_
 }
 
 int spqlios_svp_apply_dft_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size,
-                              const BE_PolyUnivSvpPrep* ppol, const BE_PolyBivDFT* a, uint64_t a_size)
+                                 const BE_PolyUnivSvpPrep* ppol, const BE_PolyBivDFT* a, uint64_t a_size)
 {
 	svp_apply_dft_to_dft(module->spqlios_module, (VEC_ZNX_DFT*)res, res_size, (SVP_PPOL*)ppol, (VEC_ZNX_DFT*)a, a_size);
 	return 0;
@@ -196,7 +196,7 @@ int spqlios_svp_apply_dft_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, 
 BE_PolyBivVmpPrep* spqlios_new_biv_vmp_prep(const PvdaBackend* module, uint64_t nrows)
 {
 	uint64_t bytes = module_get_n(module->spqlios_module) * nrows * sizeof(double);
-	void* res = spqlios_alloc(bytes);
+	void* res      = spqlios_alloc(bytes);
 	if (res) memset(res, 0, bytes);
 	return (BE_PolyBivVmpPrep*)res;
 }
@@ -284,8 +284,8 @@ int spqlios_vmp_apply_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_
 	uint8_t* tmp_space = malloc(vmp_apply_dft_tmp_bytes(module->spqlios_module, res_size, v.size, nrows, ncols));
 	CHECK_ALLOC(tmp_space, "tmp_space's malloc failed in vmp_apply_dft_p");
 
-	vmp_apply_dft(module->spqlios_module, (VEC_ZNX_DFT*)res, res_size, v.ptr, v.size, v.stride, (VMP_PMAT*)pmat,
-	              nrows, ncols, tmp_space);
+	vmp_apply_dft(module->spqlios_module, (VEC_ZNX_DFT*)res, res_size, v.ptr, v.size, v.stride, (VMP_PMAT*)pmat, nrows,
+	              ncols, tmp_space);
 
 	status = 0;
 cleanup:
@@ -294,8 +294,8 @@ cleanup:
 }
 
 int spqlios_vmp_apply_dft_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, const uint64_t res_size,
-                              	 const BE_PolyBivDFT* a_dft, uint64_t a_size, const BE_PolyMatVmpPrep* pmat,
-                              	 const uint64_t nrows, const uint64_t ncols)
+                                 const BE_PolyBivDFT* a_dft, uint64_t a_size, const BE_PolyMatVmpPrep* pmat,
+                                 const uint64_t nrows, const uint64_t ncols)
 {
 	int status         = -1;
 	uint8_t* tmp_space = malloc(vmp_apply_dft_to_dft_tmp_bytes(module->spqlios_module, res_size, a_size, nrows, ncols));
@@ -311,8 +311,8 @@ cleanup:
 }
 
 int spqlios_vmp_apply_prepared_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, const uint64_t res_size,
-                                   	  const BE_PolyBivVmpPrep* a_prep, uint64_t a_size,
-                                   	  const BE_PolyMatVmpPrep* pmat, const uint64_t nrows, const uint64_t ncols)
+                                      const BE_PolyBivVmpPrep* a_prep, uint64_t a_size, const BE_PolyMatVmpPrep* pmat,
+                                      const uint64_t nrows, const uint64_t ncols)
 {
 	int status = -1;
 	uint8_t* tmp_space =
@@ -466,45 +466,45 @@ void pvda_fill_spqlios(struct pvda_virtual_table* vt)
 {
 	vt->pvda_new_univ_znx_dft    = spqlios_new_univ_znx_dft;
 	vt->pvda_delete_univ_znx_dft = spqlios_delete_univ_znx_dft;
-	vt->pvda_univ_znx_to_dft    = spqlios_univ_znx_to_dft;
-	vt->pvda_univ_znx_idft      = spqlios_univ_znx_idft;
+	vt->pvda_univ_znx_to_dft     = spqlios_univ_znx_to_dft;
+	vt->pvda_univ_znx_idft       = spqlios_univ_znx_idft;
 	vt->pvda_univ_dft_as_biv_dft = spqlios_univ_dft_as_biv_dft;
 
-	vt->pvda_new_univ_svp_prep     = spqlios_new_univ_svp_prep;
-	vt->pvda_delete_univ_svp_prep  = spqlios_delete_univ_svp_prep;
+	vt->pvda_new_univ_svp_prep    = spqlios_new_univ_svp_prep;
+	vt->pvda_delete_univ_svp_prep = spqlios_delete_univ_svp_prep;
 	vt->pvda_univ_znx_to_svp_prep = spqlios_univ_znx_to_svp_prep;
 
-	vt->pvda_new_biv_dft     = spqlios_new_biv_dft;
-	vt->pvda_delete_biv_dft  = spqlios_delete_biv_dft;
-	vt->pvda_biv_to_dft = spqlios_biv_to_dft;
-	vt->pvda_biv_idft   = spqlios_biv_idft;
-	vt->pvda_biv_dft_at      = spqlios_biv_dft_at;
+	vt->pvda_new_biv_dft    = spqlios_new_biv_dft;
+	vt->pvda_delete_biv_dft = spqlios_delete_biv_dft;
+	vt->pvda_biv_to_dft     = spqlios_biv_to_dft;
+	vt->pvda_biv_idft       = spqlios_biv_idft;
+	vt->pvda_biv_dft_at     = spqlios_biv_dft_at;
 
 	vt->pvda_svp_apply_dft        = spqlios_svp_apply_dft;
 	vt->pvda_svp_apply_dft_to_dft = spqlios_svp_apply_dft_to_dft;
 
-	vt->pvda_new_biv_vmp_prep     = spqlios_new_biv_vmp_prep;
-	vt->pvda_delete_biv_vmp_prep  = spqlios_delete_biv_vmp_prep;
-	vt->pvda_biv_to_vmp_prep = spqlios_biv_to_vmp_prep;
+	vt->pvda_new_biv_vmp_prep    = spqlios_new_biv_vmp_prep;
+	vt->pvda_delete_biv_vmp_prep = spqlios_delete_biv_vmp_prep;
+	vt->pvda_biv_to_vmp_prep     = spqlios_biv_to_vmp_prep;
 
-	vt->pvda_new_vmp_pmat 			= spqlios_new_vmp_pmat;
+	vt->pvda_new_vmp_pmat    = spqlios_new_vmp_pmat;
 	vt->pvda_biv_to_vmp_pmat = spqlios_biv_to_vmp_pmat;
-	vt->pvda_delete_vmp_pmat        = spqlios_delete_vmp_pmat;
+	vt->pvda_delete_vmp_pmat = spqlios_delete_vmp_pmat;
 
 	vt->pvda_vmp_apply_dft             = spqlios_vmp_apply_dft;
 	vt->pvda_vmp_apply_dft_to_dft      = spqlios_vmp_apply_dft_to_dft;
 	vt->pvda_vmp_apply_prepared_to_dft = spqlios_vmp_apply_prepared_to_dft;
 
-	vt->pvda_biv_normalize_base2k  = spqlios_biv_normalize_base2k;
-	vt->pvda_univ_znx_small_product         = spqlios_univ_znx_small_product;
-	vt->pvda_biv_negate            = spqlios_biv_negate;
-	vt->pvda_biv_add               = spqlios_biv_add;
-	vt->pvda_biv_sub               = spqlios_biv_sub;
-	vt->pvda_univ_znx_automorphism          = spqlios_univ_znx_automorphism;
-	vt->pvda_biv_automorphism      = spqlios_biv_automorphism;
-	vt->pvda_biv_rotate            = spqlios_biv_rotate;
-	vt->pvda_module_extract_nn         = spqlios_module_extract_nn;
-	vt->pvda_biv_dft_add           = spqlios_biv_dft_add;
+	vt->pvda_biv_normalize_base2k   = spqlios_biv_normalize_base2k;
+	vt->pvda_univ_znx_small_product = spqlios_univ_znx_small_product;
+	vt->pvda_biv_negate             = spqlios_biv_negate;
+	vt->pvda_biv_add                = spqlios_biv_add;
+	vt->pvda_biv_sub                = spqlios_biv_sub;
+	vt->pvda_univ_znx_automorphism  = spqlios_univ_znx_automorphism;
+	vt->pvda_biv_automorphism       = spqlios_biv_automorphism;
+	vt->pvda_biv_rotate             = spqlios_biv_rotate;
+	vt->pvda_module_extract_nn      = spqlios_module_extract_nn;
+	vt->pvda_biv_dft_add            = spqlios_biv_dft_add;
 
 	// ! NOTE : pvda_ring_2nth_root is filled elsewhere (cpu_nt.c).
 	// Randomness is not part of this vtable: it comes from the RNG backend of the module (see backend_rng.h).

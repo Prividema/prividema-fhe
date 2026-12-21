@@ -39,8 +39,7 @@
  */
 
 /** @brief The available RNG implementations */
-typedef enum pvda_rng_type_t
-{
+typedef enum pvda_rng_type_t {
 	PVDA_RNG_CPU,      ///< System randomness of the OS, ChaCha20 when seeded
 	PVDA_RNG_OPENSSL,  ///< OpenSSL RAND_bytes, AES-256-CTR when seeded
 } PvdaRngType;

@@ -14,7 +14,6 @@
  * that does not provide its own version of a distribution.
  */
 
-
 // Number of 64-bit words drawn at once from the backend by the samplers below.
 #define RNG_CHUNK_WORDS 512
 
@@ -36,8 +35,8 @@ typedef struct
 static inline void word_stream_init(WordStream* s, const PvdaBackend* module)
 {
 	s->module = module;
-	s->pos = 0;
-	s->len = 0;
+	s->pos    = 0;
+	s->len    = 0;
 }
 
 /**

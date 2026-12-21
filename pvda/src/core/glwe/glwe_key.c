@@ -43,7 +43,6 @@ void delete_glwe_secret_key(GLWESecretKey* sk)
 	free(sk);
 }
 
-
 int glwe_sk_random_uniform(const PvdaBackend* module, GLWESecretKey* sk, uint64_t nb_bits)
 {
 	uint64_t nn = sk->nn;  // the key size, whatever the ring dimension of the module
@@ -135,9 +134,8 @@ void delete_glwe_secret_key_prepared(GLWESecretKeyPrepared* sk_prep)
 	if (!sk_prep) return;
 
 	if (sk_prep->values_prep)
-		for (uint64_t j = 0; j < sk_prep->k; ++j)
-			pvda_delete_univ_svp_prep(sk_prep->module, sk_prep->values_prep[j]);
-			
+		for (uint64_t j = 0; j < sk_prep->k; ++j) pvda_delete_univ_svp_prep(sk_prep->module, sk_prep->values_prep[j]);
+
 	free((void*)sk_prep->values_prep);
 	free(sk_prep->values_coef);
 	free(sk_prep);

@@ -10,9 +10,9 @@
  * @file bivariate_polynomial.h
  *
  * @brief Operations on bivariate polynomials.
- * 
+ *
  * This file contains everything on library side bivariate polynomials.
- * 
+ *
  * We have a single type PolyBiv that is always a \Znx bivariate polynomial.
  * We convert Univariate polynomials over \ZnX, \RnX and \Tnx to PolyBiv with precision bounds.
  */
@@ -52,7 +52,7 @@ void delete_biv(PolyBiv* biv);
 // |                                           |
 // =============================================
 /**
- * @brief Creates a new bivariate polynomial view, that is, 
+ * @brief Creates a new bivariate polynomial view, that is,
  *        a PolyBiv that does NOT own the memory it refers to.
  *
  * @param nn     The ring dimension.
@@ -66,7 +66,6 @@ void delete_biv(PolyBiv* biv);
  *
  */
 PolyBiv biv_view(uint64_t nn, uint64_t l, int64_t stride, int64_t* ptr);
-
 
 // =============================================
 // |                                           |
@@ -304,7 +303,7 @@ int biv_from_dft(const PvdaBackend* module, const GLWEParams* params_glwe, PolyB
  * @retval 0  Otherwise.
  */
 int biv_to_prep(const PvdaBackend* module, const GLWEParams* params_glwe, BE_PolyBivVmpPrep* res_prep,
-                      const PolyBiv* a);
+                const PolyBiv* a);
 
 // =============================================
 // |                                           |
@@ -364,6 +363,5 @@ void printf_poly_biv(PolyBiv* pol);
  * @param max_l   The number of limbs to print
  */
 void print_coefs_biv(const PolyBiv* biv, int max_n, int max_l);
-
 
 #endif  // BIVARIATE_POLYNOMIAL_H

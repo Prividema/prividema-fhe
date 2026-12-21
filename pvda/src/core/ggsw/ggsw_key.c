@@ -15,7 +15,7 @@ int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPre
 	uint64_t nn = params_ggsw->params_glwe->nn;
 	uint64_t k  = params_ggsw->params_glwe->k;
 
-	PolyUnivZnx* neg_sk_i       = NULL;
+	PolyUnivZnx* neg_sk_i    = NULL;
 	GGSWCiphertext* tmp_ggsw = NULL;
 	neg_sk_i                 = new_univ_znx(params_ggsw->params_glwe);
 	CHECK_ALLOC(neg_sk_i, "allocation failed in ggsw ksk generation");

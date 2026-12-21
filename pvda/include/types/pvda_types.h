@@ -80,9 +80,9 @@ typedef struct poly_biv_t
 {
 	uint64_t nn;        ///< Ring dimension (also number of coefficients in one polynomial)
 	uint64_t nb_limbs;  ///< The number of limbs (base-2^K digits) of the polynomial
-	int64_t stride;     ///< Stride (distance) between consecutive limbs of the bivariate polynomial, in elements.
-	                    ///< For a contiguous layout, this will be nn. For a GLWE with k=2, for example, it would be 2*nn
-	int64_t* ptr;       ///< Pointer to the underlying data
+	/** Distance between consecutive limbs, in elements: nn for a contiguous layout, 2*nn for a GLWE with k = 2. */
+	int64_t stride;
+	int64_t* ptr;  ///< Pointer to the underlying data
 } PolyBiv;
 
 // =============================================

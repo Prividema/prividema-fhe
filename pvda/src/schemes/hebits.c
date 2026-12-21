@@ -52,7 +52,7 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
                      const GGSWCiphertextPrep** selectors, int sel_size, int delete_src)
 {
 	const GLWEParams* aggregation_params = res->params;
-	int64_t log_inp_cols           = next_pow2_log(inp_cols);
+	int64_t log_inp_cols                 = next_pow2_log(inp_cols);
 
 	// glwe_tree[l * inp_cols + c] is column c of level l: inefficient, suffices for now
 	GLWECiphertext** glwe_tree = calloc((size_t)(log_inp_cols + 1) * (size_t)inp_cols, sizeof(GLWECiphertext*));

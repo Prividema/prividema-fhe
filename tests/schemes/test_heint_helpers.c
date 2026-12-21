@@ -11,8 +11,8 @@
 
 PVDA_TEST(heint_helpers, inverse_via_euclid)
 {
-	PvdaBackend* module      = pvda_test_backend(4);
-	uint64_t primes[]        = {3, 5, 7, 13, 6701, 7793, 2147483647};
+	PvdaBackend* module = pvda_test_backend(4);
+	uint64_t primes[]   = {3, 5, 7, 13, 6701, 7793, 2147483647};
 
 	for (size_t i = 0; i < sizeof(primes) / sizeof(primes[0]); ++i)
 	{
@@ -34,8 +34,8 @@ PVDA_TEST(heint_helpers, inverse_via_euclid)
 
 PVDA_TEST(heint_helpers, mont_mult)
 {
-	PvdaBackend* module      = pvda_test_backend(4);
-	uint64_t primes[]        = {3, 5, 7, 13, 6701, 7793, 2147483647};
+	PvdaBackend* module = pvda_test_backend(4);
+	uint64_t primes[]   = {3, 5, 7, 13, 6701, 7793, 2147483647};
 
 	for (size_t i = 0; i < sizeof(primes) / sizeof(primes[0]); ++i)
 	{
@@ -67,8 +67,8 @@ PVDA_TEST(heint_helpers, mont_mult)
 
 PVDA_TEST(heint_helpers, mont_pow)
 {
-	PvdaBackend* module      = pvda_test_backend(4);
-	uint64_t primes[]        = {3, 5, 7, 13, 6701, 7793, 2147483647};
+	PvdaBackend* module = pvda_test_backend(4);
+	uint64_t primes[]   = {3, 5, 7, 13, 6701, 7793, 2147483647};
 
 	for (size_t i = 0; i < sizeof(primes) / sizeof(primes[0]); ++i)
 	{

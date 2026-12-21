@@ -11,17 +11,17 @@
  * @file univariate_polynomial.h
  *
  * @brief Operations on univariate polynomials.
- * 
+ *
  * This file contains everything on library side univariate polynomials.
  * We have three types  of univariate polynomial depending on the plaintext space:
  * - PolyUnivZnx for coefficients in Z. We use signed 64-bits integers for the data.
  * - PolyUnivRnX for coefficients in R. We use double to approximate them;
  * - PolyUnivTnX for coefficients in T we scale from real in [0,1) to integers in [0, 2^64).
- * 
- * Only functions that prepares PolyUnivZnx are implemented, as both 
+ *
+ * Only functions that prepares PolyUnivZnx are implemented, as both
  * RnX and TnX univariate polynomial are converted to bivariate ZnX polynomial
  * before any operation.
- * 
+ *
  * For SVP-prepared univariate polynomials, it is used for the secret key which is
  * either a binary or a ternary key (-1,0,1), so we consider it to be a ZnX polynomial.
  *
@@ -134,7 +134,7 @@ void delete_univ_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* pol);
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res_prep, const PolyUnivZnx *a);
+int univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res_prep, const PolyUnivZnx* a);
 
 //* NOTE : We could have had a univ_prep_to_znx() function, but it is not mandatory.
 

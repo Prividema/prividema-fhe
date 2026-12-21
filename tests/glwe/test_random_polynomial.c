@@ -88,7 +88,7 @@ PVDA_TEST(random_polynomial, znx_small_supports)
 PVDA_TEST(random_polynomial, znx_normal_is_rounded_gaussian)
 {
 	PvdaBackend* module = new_test_module(1024);
-	int64_t* x   = malloc(16 * N * sizeof(int64_t));  // more than one internal chunk
+	int64_t* x          = malloc(16 * N * sizeof(int64_t));  // more than one internal chunk
 
 	const double sigma = 40.0;
 	PVDA_ASSERT(univ_znx_random_normal(module, x, 16 * N, sigma) == 0);
@@ -166,7 +166,7 @@ PVDA_TEST(random_polynomial, tnx_normal_wraps_on_the_torus)
 PVDA_TEST(random_polynomial, znx_mp_uniform_fills_every_word)
 {
 	PvdaBackend* module = new_test_module(1024);
-	PolyUnivZnxMP* mp = new_univ_znx_mp(64, 5);
+	PolyUnivZnxMP* mp   = new_univ_znx_mp(64, 5);
 	PVDA_ASSERT(univ_znx_mp_random_uniform(module, mp) == 0);
 
 	// Every word position has its top bit set for some coefficient (probability of failure 2^-64 per word)
@@ -189,7 +189,7 @@ PVDA_TEST(random_polynomial, znx_mp_uniform_fills_every_word)
 
 PVDA_TEST(random_polynomial, biv_uniform_and_binomial)
 {
-	PvdaBackend* module = new_test_module(1024);
+	PvdaBackend* module     = new_test_module(1024);
 	GLWEParams* params_glwe = new_glwe_params(64, 1, 8, 4 * 2, 0, NOISE_UNIFORM_POWER_OF_TWO);
 	uint64_t l_a            = glwe_params_l_a(params_glwe);
 	PolyBiv* pol            = new_biv(params_glwe);
@@ -353,7 +353,8 @@ PVDA_TEST(noise, strided_and_invalid_outputs)
 				PVDA_ASSERT(PVDA_EQ(i64, v, 1000));
 			else if (l + 1 < l_a)
 				PVDA_ASSERT(PVDA_EQ(i64, v, 0));
-			else nonzero += v != 0;
+			else
+				nonzero += v != 0;
 		}
 	PVDA_ASSERT(nonzero > 0);
 
@@ -462,9 +463,9 @@ PVDA_TEST(rng_in_module, same_seed_same_key_and_ciphertext)
 		PVDA_ASSERT(pvda_seed_generate(&seed) == 0);
 		PVDA_ASSERT(pvda_seed_generate(&other) == 0);
 
-		int64_t* sk_a = malloc(sk_len * sizeof(int64_t));
-		int64_t* sk_b = malloc(sk_len * sizeof(int64_t));
-		int64_t* sk_c = malloc(sk_len * sizeof(int64_t));
+		int64_t* sk_a        = malloc(sk_len * sizeof(int64_t));
+		int64_t* sk_b        = malloc(sk_len * sizeof(int64_t));
+		int64_t* sk_c        = malloc(sk_len * sizeof(int64_t));
 		GLWECiphertext* ct_a = new_glwe(params_glwe);
 		GLWECiphertext* ct_b = new_glwe(params_glwe);
 		GLWECiphertext* ct_c = new_glwe(params_glwe);

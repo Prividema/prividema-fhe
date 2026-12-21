@@ -54,7 +54,7 @@ int glwe_sub(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertex
 int glwe_negate(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe)
 {
 	PolyBiv glwe_flattened = glwe_as_biv(glwe);
-	PolyBiv res_flattened = glwe_as_biv(res);
+	PolyBiv res_flattened  = glwe_as_biv(res);
 	return pvda_biv_negate(module, &res_flattened, &glwe_flattened);
 }
 
@@ -84,8 +84,8 @@ int glwe_dft_add(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const GL
 {
 	// Computes result = lhs + rhs in the DFT domain, one polynomial per limb
 	return pvda_biv_dft_add(module, res_dft->vec, glwe_params_n_limbs(res_dft->params), glwe_lhs_dft->vec,
-	                            glwe_params_n_limbs(glwe_lhs_dft->params), glwe_rhs_dft->vec,
-	                            glwe_params_n_limbs(glwe_rhs_dft->params));
+	                        glwe_params_n_limbs(glwe_lhs_dft->params), glwe_rhs_dft->vec,
+	                        glwe_params_n_limbs(glwe_rhs_dft->params));
 }
 
 int glwe_dft_mult_const(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const BE_PolyUnivSvpPrep* u_dft,
@@ -93,6 +93,5 @@ int glwe_dft_mult_const(const PvdaBackend* module, GLWECiphertextDFT* res_dft, c
 {
 	// Computes DFT(u * glwe)
 	return pvda_svp_apply_dft_to_dft(module, res_dft->vec, glwe_params_n_limbs(res_dft->params), u_dft, glwe_dft->vec,
-	                          glwe_params_n_limbs(glwe_dft->params));
+	                                 glwe_params_n_limbs(glwe_dft->params));
 }
-

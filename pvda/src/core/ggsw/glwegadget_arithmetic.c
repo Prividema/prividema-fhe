@@ -84,7 +84,7 @@ int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const GLWESe
 {
 	int status = -1;
 
-	uint64_t k  = new_key->k;
+	uint64_t k = new_key->k;
 
 	GLWEGadgetCiphertext* glwegad_tmp = new_glwegadget(glwe_ksk->params);
 
@@ -138,7 +138,8 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 		GLWEGadgetCiphertextPrep* gadget_ciph = automorphism_key->glwe_ksk->enc_s[i];
 
 		//sigma_p (sk_i)
-		pvda_univ_znx_automorphism(module, automorphism_p, auto_sk_tmp, glwe_sk_prepared_extract_poly_coefs(sk_prep, i));
+		pvda_univ_znx_automorphism(module, automorphism_p, auto_sk_tmp,
+		                           glwe_sk_prepared_extract_poly_coefs(sk_prep, i));
 
 		for (uint64_t j = 0; j < nn; ++j)
 		{
@@ -408,7 +409,7 @@ int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size,
 	// Rest of the steps
 	for (uint64_t p = 2; p < (uint64_t)enc_size; p *= 2)
 	{
-		int64_t auto_p                = (int64_t)nn / p + 1;
+		int64_t auto_p                        = (int64_t)nn / p + 1;
 		GLWEAutomorphismKey* automorphism_key = glwegadget_key_collection_get_key(auto_key_collection, auto_p);
 		CHECK_ALLOC(automorphism_key, "KSK retrieval failed in trace expand");
 		glwegadget_automorphism(module, tmp_glwe, automorphism_key, res);
@@ -499,8 +500,7 @@ int packed_glwegadget_trace_expand_prepared_single(const PvdaBackend* module, GL
 	CHECK_CALL(packed_glwegadget_trace_expand(module, gptrs, res_size, l_tilde, packed_glwegadget, auto_key_collection),
 	           "GLWEGadget trace expansion failed");
 
-	CHECK_CALL(glwegadget_prepare(module, results, results_unprep),
-	           "GLWEGadget preparation failed in trace expansion");
+	CHECK_CALL(glwegadget_prepare(module, results, results_unprep), "GLWEGadget preparation failed in trace expansion");
 
 	status = 0;
 cleanup:

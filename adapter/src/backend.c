@@ -5,8 +5,8 @@
 #include "backend_private.h"
 #include "impls/cpu_nt.h"
 #include "impls/spqlios_alias.h"
-#include "pvda_ffts.h"
 #include "logger.h"
+#include "pvda_ffts.h"
 
 PvdaBackend* pvda_new_spqlios_backend(int nn)
 {
@@ -48,10 +48,7 @@ void pvda_delete_backend(PvdaBackend* module)
 // |                                           |
 // =============================================
 
-BE_PolyUnivZnxDFT* pvda_new_univ_znx_dft(const PvdaBackend* module)
-{
-	return module->vt.pvda_new_univ_znx_dft(module);
-}
+BE_PolyUnivZnxDFT* pvda_new_univ_znx_dft(const PvdaBackend* module) { return module->vt.pvda_new_univ_znx_dft(module); }
 
 void pvda_delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol)
 {
@@ -110,10 +107,7 @@ BE_PolyBivDFT* pvda_new_biv_dft(const PvdaBackend* module, uint64_t size)
 {
 	return module->vt.pvda_new_biv_dft(module, size);
 }
-void pvda_delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* res)
-{
-	module->vt.pvda_delete_biv_dft(module, res);
-}
+void pvda_delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* res) { module->vt.pvda_delete_biv_dft(module, res); }
 
 int pvda_biv_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const PolyBiv* a)
 {
@@ -234,8 +228,7 @@ int pvda_biv_normalize_base2k(const PvdaBackend* module, uint64_t log2_base2k, P
 	return module->vt.pvda_biv_normalize_base2k(module, log2_base2k, res, a);
 }
 
-int pvda_univ_znx_small_product(const PvdaBackend* module, PolyUnivZnx* res, const PolyUnivZnx* a,
-                                const PolyUnivZnx* b)
+int pvda_univ_znx_small_product(const PvdaBackend* module, PolyUnivZnx* res, const PolyUnivZnx* a, const PolyUnivZnx* b)
 {
 	return module->vt.pvda_univ_znx_small_product(module, res, a, b);
 }
@@ -270,10 +263,7 @@ int pvda_biv_rotate(const PvdaBackend* module, const int64_t p, PolyBiv* res, co
 	return module->vt.pvda_biv_rotate(module, p, res, a);
 }
 
-uint64_t pvda_module_extract_nn(const PvdaBackend* module)
-{
-	return module->vt.pvda_module_extract_nn(module);
-}
+uint64_t pvda_module_extract_nn(const PvdaBackend* module) { return module->vt.pvda_module_extract_nn(module); }
 
 uint64_t pvda_ring_2nth_root(const PvdaBackend* module, uint64_t t)
 {

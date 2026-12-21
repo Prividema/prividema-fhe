@@ -23,7 +23,7 @@ void bench_unprepared_ggsw_ext_prod(benchmark::State& state)
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m                    = new_univ_znx(params_glwe);
+	PolyUnivZnx* m                 = new_univ_znx(params_glwe);
 	GLWECiphertext* glwe_input     = new_glwe(params_glwe);
 	GLWECiphertext* glwe_computed  = new_glwe(params_glwe);
 	GGSWCiphertext* ggsw           = new_ggsw(params_ggsw);
@@ -70,16 +70,16 @@ void bench_ggsw_prepared_prod(benchmark::State& state)
 	GLWEParams* params_glwe = new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, sigma, NOISE_UNIFORM_POWER_OF_TWO);
 	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
 
-	GLWESecretKey* sk                 = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep    = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m                       = new_univ_znx(params_glwe);
-	GLWECiphertext* glwe_input        = new_glwe(params_glwe);
-	GLWECiphertext* glwe_computed     = new_glwe(params_glwe);
-	GGSWCiphertext* ggsw              = new_ggsw(params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep     = new_ggsw_prep(module, params_ggsw);
-	PolyBiv* result_biv               = new_biv(params_glwe);
-	PolyUnivRnX* result_univ          = new_univ_rnx(params_glwe);
-	PolyUnivRnX* m_glwe               = new_univ_rnx(params_glwe);
+	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
+	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	PolyUnivZnx* m                 = new_univ_znx(params_glwe);
+	GLWECiphertext* glwe_input     = new_glwe(params_glwe);
+	GLWECiphertext* glwe_computed  = new_glwe(params_glwe);
+	GGSWCiphertext* ggsw           = new_ggsw(params_ggsw);
+	GGSWCiphertextPrep* ggsw_prep  = new_ggsw_prep(module, params_ggsw);
+	PolyBiv* result_biv            = new_biv(params_glwe);
+	PolyUnivRnX* result_univ       = new_univ_rnx(params_glwe);
+	PolyUnivRnX* m_glwe            = new_univ_rnx(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 3);
 	glwe_sk_prepare(module, sk_prep, sk);
@@ -122,13 +122,13 @@ void bench_ggsw_prepare(benchmark::State& state)
 	GLWEParams* params_glwe = new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, sigma, NOISE_UNIFORM_POWER_OF_TWO);
 	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
 
-	GLWESecretKey* sk                 = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep    = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m                       = new_univ_znx(params_glwe);
-	GGSWCiphertext* ggsw              = new_ggsw(params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep     = new_ggsw_prep(module, params_ggsw);
-	PolyBiv* result_biv               = new_biv(params_glwe);
-	PolyUnivRnX* result_univ          = new_univ_rnx(params_glwe);
+	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
+	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	PolyUnivZnx* m                 = new_univ_znx(params_glwe);
+	GGSWCiphertext* ggsw           = new_ggsw(params_ggsw);
+	GGSWCiphertextPrep* ggsw_prep  = new_ggsw_prep(module, params_ggsw);
+	PolyBiv* result_biv            = new_biv(params_glwe);
+	PolyUnivRnX* result_univ       = new_univ_rnx(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 3);
 	glwe_sk_prepare(module, sk_prep, sk);

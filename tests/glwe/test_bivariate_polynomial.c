@@ -385,7 +385,6 @@ PVDA_TEST_P(biv_coef_number, classic_params, PvdaTstParams, default_params_fn)
 	DELETE_PVDA_PARAMS_GLWE;
 }
 
-
 /**
  * @brief Test biv_add correctness with random normal polynomials
  */
@@ -555,8 +554,10 @@ static void naive_automorphism(int64_t* res, const int64_t* a, int64_t p, uint64
 		int64_t pr = p % (int64_t)two_n;
 		if (pr < 0) pr += (int64_t)two_n;
 		uint64_t e = pvda_test_mulmod(i, (uint64_t)pr, two_n);
-		if (e < n) res[e] += a[i];
-		else res[e - n] -= a[i];
+		if (e < n)
+			res[e] += a[i];
+		else
+			res[e - n] -= a[i];
 	}
 }
 
@@ -659,10 +660,19 @@ PVDA_TEST(univ_rnx_to_biv, edge_values)
 {
 	GLWEParams* params_glwe = small_params();
 	PolyBiv* res            = new_biv(params_glwe);
-	PolyUnivRnX r[SN] = {0.0, -0.0, 3.0, -2.0, -0.25, 0.5, -0.5, 0x1p-48, -0x1p-48, 0x1p-60, 0.75, 1.25};
+	PolyUnivRnX r[SN]       = {0.0, -0.0, 3.0, -2.0, -0.25, 0.5, -0.5, 0x1p-48, -0x1p-48, 0x1p-60, 0.75, 1.25};
 	// Expected torus values (truncated to 48 bits)
-	const PolyUnivTnX expected[12] = {0, 0, 0, 0, UINT64_C(3) << 62, UINT64_C(1) << 63, UINT64_C(1) << 63,
-	                                  UINT64_C(1) << 16, (uint64_t)-(INT64_C(1) << 16), 0, UINT64_C(3) << 62,
+	const PolyUnivTnX expected[12] = {0,
+	                                  0,
+	                                  0,
+	                                  0,
+	                                  UINT64_C(3) << 62,
+	                                  UINT64_C(1) << 63,
+	                                  UINT64_C(1) << 63,
+	                                  UINT64_C(1) << 16,
+	                                  (uint64_t)-(INT64_C(1) << 16),
+	                                  0,
+	                                  UINT64_C(3) << 62,
 	                                  UINT64_C(1) << 62};
 	PolyUnivTnX t[SN];
 
@@ -769,15 +779,15 @@ PVDA_TEST(biv_prep, prepared_vector_gives_the_same_vmp)
 	GLWEParams* params_glwe = small_params();
 	const uint64_t nrows = glwe_params_l_a(params_glwe), ncols = 2;
 
-	PolyBiv* a               = new_biv(params_glwe);
-	PolyBiv* mat             = new_biv_custom_params(SN, nrows * ncols);
-	BE_PolyMatVmpPrep* pmat  = pvda_new_vmp_pmat(module, nrows, ncols);
+	PolyBiv* a                = new_biv(params_glwe);
+	PolyBiv* mat              = new_biv_custom_params(SN, nrows * ncols);
+	BE_PolyMatVmpPrep* pmat   = pvda_new_vmp_pmat(module, nrows, ncols);
 	BE_PolyBivVmpPrep* a_prep = new_biv_prep(module, params_glwe);
 	BE_PolyBivVmpPrep* other  = new_biv_prep_custom_params(module, 3);
-	BE_PolyBivDFT* r1        = pvda_new_biv_dft(module, ncols);
-	BE_PolyBivDFT* r2        = pvda_new_biv_dft(module, ncols);
-	PolyBiv* c1              = new_biv_custom_params(SN, ncols);
-	PolyBiv* c2              = new_biv_custom_params(SN, ncols);
+	BE_PolyBivDFT* r1         = pvda_new_biv_dft(module, ncols);
+	BE_PolyBivDFT* r2         = pvda_new_biv_dft(module, ncols);
+	PolyBiv* c1               = new_biv_custom_params(SN, ncols);
+	PolyBiv* c2               = new_biv_custom_params(SN, ncols);
 	PVDA_ASSERT((a_prep) != NULL);
 	PVDA_ASSERT((other) != NULL);
 

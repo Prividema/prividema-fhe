@@ -143,8 +143,7 @@ int biv_random_binomial(const PvdaBackend* module, const GLWEParams* params_glwe
  * @brief Generates size uniform \ZnX polynomials (coefficients in [-2^(nb_bits-1), 2^(nb_bits-1))) directly in the
  * DFT domain.
  */
-int biv_dft_random_uniform_pow2(const PvdaBackend* module, BE_PolyBivDFT* res_dft, uint64_t size,
-                                uint64_t nb_bits);
+int biv_dft_random_uniform_pow2(const PvdaBackend* module, BE_PolyBivDFT* res_dft, uint64_t size, uint64_t nb_bits);
 
 // =============================================
 // |                                           |

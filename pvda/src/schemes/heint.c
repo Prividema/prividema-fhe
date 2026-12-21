@@ -148,12 +148,10 @@ int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyB
 	CHECK_ALLOC(out_tnx, "malloc failed in heint encoding");
 	CHECK_ALLOC(out_rnx, "failed malloc in heint encoding");
 
-	if (slots != nn)
-		RAISE_ERROR("Unsupported (for now) number of slots != N");
+	if (slots != nn) RAISE_ERROR("Unsupported (for now) number of slots != N");
 
 	// Prepare roots in montgomery form
-	for (size_t i = 0; i < 2 * nn + 1; ++i)
-		root_table_m[i] = montgomery_encode_32bit(root_table[i], t, t_tild, r2modt);
+	for (size_t i = 0; i < 2 * nn + 1; ++i) root_table_m[i] = montgomery_encode_32bit(root_table[i], t, t_tild, r2modt);
 
 	// Perform iNTT
 	CHECK_CALL(internal_slow_intt_heint(module, out_int, in, t), "internal_slow_intt_heint failed in heint_encode");

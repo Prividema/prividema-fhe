@@ -27,10 +27,10 @@ PolyBiv* new_biv(const GLWEParams* params_glwe)
 	PolyBiv* pol = malloc(sizeof(PolyBiv));
 	CHECK_ALLOC(pol, "pol's malloc failed in new_biv");
 
-	pol->nn     	= params_glwe->nn;
-	pol->nb_limbs	= glwe_params_l_a(params_glwe);
-	pol->stride 	= (int64_t)pol->nn;
-	pol->ptr    	= calloc(pol->nb_limbs * pol->nn, sizeof(int64_t));
+	pol->nn       = params_glwe->nn;
+	pol->nb_limbs = glwe_params_l_a(params_glwe);
+	pol->stride   = (int64_t)pol->nn;
+	pol->ptr      = calloc(pol->nb_limbs * pol->nn, sizeof(int64_t));
 	CHECK_ALLOC(pol->ptr, "ptr's malloc failed in new_biv");
 	return pol;
 
@@ -56,10 +56,10 @@ PolyBiv* new_biv_custom_params(uint64_t nn, uint64_t biv_l)
 	PolyBiv* pol = malloc(sizeof(PolyBiv));
 	CHECK_ALLOC(pol, "pol's malloc failed in new_biv_custom_params");
 
-	pol->nn     	= nn;
-	pol->nb_limbs	= biv_l;
-	pol->stride 	= (int64_t)nn;
-	pol->ptr    	= calloc(biv_l * nn, sizeof(int64_t));
+	pol->nn       = nn;
+	pol->nb_limbs = biv_l;
+	pol->stride   = (int64_t)nn;
+	pol->ptr      = calloc(biv_l * nn, sizeof(int64_t));
 	CHECK_ALLOC(pol->ptr, "ptr's malloc failed in new_biv_custom_params");
 	return pol;
 
@@ -724,10 +724,7 @@ cleanup:
 	return NULL;
 }
 
-void delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* biv_dft)
-{
-	pvda_delete_biv_dft(module, biv_dft);
-}
+void delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* biv_dft) { pvda_delete_biv_dft(module, biv_dft); }
 
 // =============================================
 // |                                           |
@@ -749,7 +746,6 @@ BE_PolyBivVmpPrep* new_biv_prep_custom_params(const PvdaBackend* module, uint64_
 cleanup:
 	return NULL;
 }
-
 
 void delete_biv_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* biv_prep)
 {

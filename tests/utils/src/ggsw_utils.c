@@ -18,13 +18,13 @@ void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const GLW
 {
 	const GGSWParams* params_ggsw        = ggsw->params;
 	const GLWEParams* params_glwe        = params_ggsw->params_glwe;
-	uint64_t nn 						 = params_glwe->nn;
+	uint64_t nn                          = params_glwe->nn;
 	PolyBiv* phase_computed              = new_biv(params_glwe);
 	PolyUnivRnX* phase_observed_univ_rnx = new_univ_rnx(params_glwe);
 	PolyUnivRnX* phase_expected_univ_rnx = new_univ_rnx(params_glwe);
 	BE_PolyUnivZnxDFT* m_skj_univ_dft    = new_univ_znx_dft(module);
 	BE_PolyUnivZnxDFT* m_univ_dft        = new_univ_znx_dft(module);
-	PolyUnivZnx* m_skj_univ                 = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_skj_univ              = new_univ_znx(params_glwe);
 
 	univ_znx_to_dft(module, m_univ_dft, expected);
 
@@ -59,7 +59,7 @@ void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const GLW
 		for (uint64_t p = 0; p < params_glwe->nn; p++)
 			phase_expected_univ_rnx[p] =
 			    ldexp((sk_idx == params_ggsw->k_tilde) ? (double)expected[p] : (double)m_skj_univ[p],
-			          -(params_ggsw->kappa_tilde * prec_lvl));
+				      -(params_ggsw->kappa_tilde * prec_lvl));
 
 		pvda_assert_polynomial_distance(params_glwe, phase_observed_univ_rnx, phase_expected_univ_rnx, max_err,
 		                                critical_err);

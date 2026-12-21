@@ -5,8 +5,8 @@ extern "C" {
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
-#include "glwe_params.h"
 #include "glwe_key.h"
+#include "glwe_params.h"
 #include "glwegadget_ciphertext.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
@@ -24,7 +24,7 @@ void bench_glwegad_encrypt(benchmark::State& state)
 
 	GLWESecretKey* sk                      = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep         = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m                            = new_univ_znx(params_glwe);
+	PolyUnivZnx* m                         = new_univ_znx(params_glwe);
 	GLWEGadgetCiphertext* glwegad_computed = new_glwegadget(params_glwegadget);
 	PolyBiv* result_biv                    = new_biv(params_glwe);
 	PolyUnivRnX* result_univ               = new_univ_rnx(params_glwe);

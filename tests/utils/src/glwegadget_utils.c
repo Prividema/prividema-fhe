@@ -17,9 +17,9 @@ void check_glwegadget(const PvdaBackend* module, const GLWEGadgetCiphertext* glw
 {
 	const GLWEGadgetParams* params_glwegadget = glwegadget_ct->params;
 	const GLWEParams* params_glwe             = params_glwegadget->params_glwe;
-	PolyBiv* phase_computed                = new_biv(params_glwe);
-	PolyUnivRnX* phase_observed_univ_rnx   = new_univ_rnx(params_glwe);
-	PolyUnivRnX* phase_expected_univ_rnx   = new_univ_rnx(params_glwe);
+	PolyBiv* phase_computed                   = new_biv(params_glwe);
+	PolyUnivRnX* phase_observed_univ_rnx      = new_univ_rnx(params_glwe);
+	PolyUnivRnX* phase_expected_univ_rnx      = new_univ_rnx(params_glwe);
 
 	for (uint64_t prec_lvl = 1; prec_lvl < params_glwegadget->l_tilde; ++prec_lvl)
 	{

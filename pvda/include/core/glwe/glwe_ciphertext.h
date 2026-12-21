@@ -3,11 +3,11 @@
 
 #include <stdint.h>
 
-#include "pvda_types.h"
+#include "bivariate_polynomial.h"
 #include "glwe_key.h"
 #include "glwe_params.h"
+#include "pvda_types.h"
 #include "univariate_polynomial.h"
-#include "bivariate_polynomial.h"
 
 /**
  * @file glwe_ciphertext.h
@@ -41,23 +41,23 @@ typedef struct glwe_ciphertext
 
 /**
  * @brief Creates a GLWE ciphertext, filled with 0. This function allocates the memory.
- * 
+ *
  * @param params_glwe The GLWE parameters.
- * 
+ *
  * @return The newly allocated object
  */
 GLWECiphertext* new_glwe(const GLWEParams* params_glwe);
 
 /**
  * @brief Deletes a GLWE ciphertext. This function frees the memory.
- * 
- * @param glwe The GLWE ciphertext to delete. 
+ *
+ * @param glwe The GLWE ciphertext to delete.
  */
 void delete_glwe(GLWECiphertext* glwe);
 
 /**
  * @brief Copies a GLWE ciphertext.
- * 
+ *
  * This copy function truncates if dst is smaller than src.
  * This behavior is completely intentional as it means that we drop the less significant digits.
  * If dst is larger than src, the extra (less significant) limbs of dst are set to 0.
@@ -155,9 +155,9 @@ int glwe_secret_decrypt(const PvdaBackend* module, PolyBiv* res, const GLWESecre
  */
 typedef struct glwe_ciphertext_dft
 {
-	const PvdaBackend* module;	///< Backend that owns vec
-	const GLWEParams* params;	///< GLWE parameters
-	BE_PolyBivDFT* vec;  		///< Opaque DFT-domain vector, one entry per limb of the GLWE.
+	const PvdaBackend* module;  ///< Backend that owns vec
+	const GLWEParams* params;   ///< GLWE parameters
+	BE_PolyBivDFT* vec;         ///< Opaque DFT-domain vector, one entry per limb of the GLWE.
 } GLWECiphertextDFT;
 
 /**
@@ -232,6 +232,7 @@ int glwe_dft_to_coef(const PvdaBackend* module, GLWECiphertext* res_ct, const GL
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwe_print_coefs(const PvdaBackend* module, const GLWECiphertext* glwe, const GLWESecretKeyPrepared* sk_prep, int n, int shft);
+int glwe_print_coefs(const PvdaBackend* module, const GLWECiphertext* glwe, const GLWESecretKeyPrepared* sk_prep, int n,
+                     int shft);
 
 #endif  // GLWE_CIPHERTEXT_H

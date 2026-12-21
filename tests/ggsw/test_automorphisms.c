@@ -21,8 +21,8 @@ PVDA_TEST_P(automorphism, generate_key, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	GLWESecretKey* sk                     = new_glwe_secret_key(params_glwe);
+	GLWESecretKeyPrepared* sk_prep        = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 
 	glwe_sk_random_uniform(module, sk, 3);
@@ -44,8 +44,8 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 	params_glwe->fast_uniform_nb_bits = 0;
 	sigma                             = 0;
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	GLWESecretKey* sk                     = new_glwe_secret_key(params_glwe);
+	GLWESecretKeyPrepared* sk_prep        = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 
 	PolyUnivTnX* m_univ_tnx     = new_univ_tnx(params_glwe);
@@ -103,8 +103,8 @@ PVDA_TEST_P(automorphism, noise, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	GLWESecretKey* sk                     = new_glwe_secret_key(params_glwe);
+	GLWESecretKeyPrepared* sk_prep        = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 
 	PolyUnivTnX* m_univ_tnx     = new_univ_tnx(params_glwe);

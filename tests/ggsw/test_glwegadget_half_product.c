@@ -32,7 +32,7 @@ PVDA_TEST_P(glwegadget_half_product, without_error, PvdaTstParams, default_param
 	GLWECiphertext* glwe                   = new_glwe(params_glwe);
 	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
-	PolyUnivZnx* u_univ                       = new_univ_znx(params_glwe);
+	PolyUnivZnx* u_univ                    = new_univ_znx(params_glwe);
 	PolyUnivTnX* m_univ_tnx                = new_univ_tnx(params_glwe);
 	PolyUnivRnX* m_univ_rnx                = new_univ_rnx(params_glwe);
 	PolyUnivTnX* um_expected_tnx           = new_univ_tnx(params_glwe);
@@ -111,9 +111,9 @@ PVDA_TEST_P(glwegadget_half_product_dft_to_dft, without_error, PvdaTstParams, de
 	GLWESecretKeyPrepared* sk_prep         = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWECiphertextDFT* glwe_dft            = new_glwe_dft(module, params_glwe);
 	GLWECiphertext* glwe                   = new_glwe(params_glwe);
-	GLWEGadgetCiphertext* glwegadget_ct       = new_glwegadget(params_glwegadget);
+	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
-	PolyUnivZnx* u_univ                       = new_univ_znx(params_glwe);
+	PolyUnivZnx* u_univ                    = new_univ_znx(params_glwe);
 	PolyUnivTnX* m_univ_tnx                = new_univ_tnx(params_glwe);
 	PolyUnivRnX* m_univ_rnx                = new_univ_rnx(params_glwe);
 	PolyUnivTnX* um_expected_tnx           = new_univ_tnx(params_glwe);
@@ -121,7 +121,7 @@ PVDA_TEST_P(glwegadget_half_product_dft_to_dft, without_error, PvdaTstParams, de
 	PolyBiv* um_observed                   = new_biv(params_glwe);
 	PolyUnivRnX* um_observed_rnx           = new_univ_rnx(params_glwe);
 	PolyBiv* m                             = new_biv(params_glwe);
-	BE_PolyBivDFT* m_dft                      = new_biv_dft(module, params_glwe);
+	BE_PolyBivDFT* m_dft                   = new_biv_dft(module, params_glwe);
 
 	// Generate secret key
 	glwe_sk_random_uniform(module, sk, 3);
@@ -201,7 +201,7 @@ PVDA_TEST_P(glwegadget_half_product_prepared_to_dft, without_error, PvdaTstParam
 	GLWECiphertext* glwe                   = new_glwe(params_glwe);
 	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
-	PolyUnivZnx* u_univ                       = new_univ_znx(params_glwe);
+	PolyUnivZnx* u_univ                    = new_univ_znx(params_glwe);
 	PolyUnivTnX* m_univ_tnx                = new_univ_tnx(params_glwe);
 	PolyUnivRnX* m_univ_rnx                = new_univ_rnx(params_glwe);
 	PolyUnivTnX* um_expected_tnx           = new_univ_tnx(params_glwe);

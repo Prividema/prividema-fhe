@@ -27,7 +27,10 @@ int univ_znx_random_uniform(const PvdaBackend* module, PolyUnivZnx* res, uint64_
 	return pvda_rng_uniform_range_vec(module, res, n, low, high);
 }
 
-int univ_znx_random_binary(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n) { return pvda_rng_binary_vec(module, res, n); }
+int univ_znx_random_binary(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n)
+{
+	return pvda_rng_binary_vec(module, res, n);
+}
 
 int univ_znx_random_ternary(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n)
 {
@@ -48,7 +51,8 @@ int univ_znx_random_normal(const PvdaBackend* module, PolyUnivZnx* res, uint64_t
 	for (uint64_t i = 0; i < n; i += NORMAL_CHUNK)
 	{
 		uint64_t len = n - i < NORMAL_CHUNK ? n - i : NORMAL_CHUNK;
-		CHECK_CALL(pvda_rng_normal_vec(module, tmp, len, 0.0, sigma), "normal sampling failed in univ_znx_random_normal");
+		CHECK_CALL(pvda_rng_normal_vec(module, tmp, len, 0.0, sigma),
+		           "normal sampling failed in univ_znx_random_normal");
 		for (uint64_t j = 0; j < len; ++j)
 		{
 			double r = round(tmp[j]);
@@ -112,7 +116,8 @@ int univ_tnx_random_normal(const PvdaBackend* module, PolyUnivTnX* res, uint64_t
 	for (uint64_t i = 0; i < n; i += NORMAL_CHUNK)
 	{
 		uint64_t len = n - i < NORMAL_CHUNK ? n - i : NORMAL_CHUNK;
-		CHECK_CALL(pvda_rng_normal_vec(module, tmp, len, 0.0, sigma), "normal sampling failed in univ_tnx_random_normal");
+		CHECK_CALL(pvda_rng_normal_vec(module, tmp, len, 0.0, sigma),
+		           "normal sampling failed in univ_tnx_random_normal");
 		for (uint64_t j = 0; j < len; ++j)
 		{
 			// Reduce mod 1 into [-1/2, 1/2], then scale to 2^64 and round
@@ -204,8 +209,7 @@ cleanup:
 	return -1;
 }
 
-int biv_dft_random_uniform_pow2(const PvdaBackend* module, BE_PolyBivDFT* res_dft, uint64_t size,
-                                uint64_t nb_bits)
+int biv_dft_random_uniform_pow2(const PvdaBackend* module, BE_PolyBivDFT* res_dft, uint64_t size, uint64_t nb_bits)
 {
 	int status = -1;
 
@@ -214,7 +218,8 @@ int biv_dft_random_uniform_pow2(const PvdaBackend* module, BE_PolyBivDFT* res_df
 	CHECK_ALLOC(tmp_space, "malloc in biv_dft_random_uniform_pow2");
 
 	PolyBiv tmp = biv_view(nn, size, (int64_t)nn, tmp_space);
-	CHECK_CALL(biv_random_uniform_pow2(module, &tmp, nb_bits), "uniform sampling failed in biv_dft_random_uniform_pow2");
+	CHECK_CALL(biv_random_uniform_pow2(module, &tmp, nb_bits),
+	           "uniform sampling failed in biv_dft_random_uniform_pow2");
 	CHECK_CALL(pvda_biv_to_dft(module, res_dft, size, &tmp), "DFT failed in biv_dft_random_uniform_pow2");
 
 	status = 0;
@@ -244,7 +249,8 @@ static int sample_last_limb_noise(const PvdaBackend* module, const GLWEParams* p
 		case NOISE_BINOMIAL:
 			return univ_znx_random_binomial(module, err, nn, params_glwe->binomial_n / 2);
 		case NOISE_NORMAL: {
-			double rescaled = ldexp(params_glwe->normal_sigma, (int)params_glwe->kappa * (int)glwe_params_l_a(params_glwe));
+			double rescaled =
+			    ldexp(params_glwe->normal_sigma, (int)params_glwe->kappa * (int)glwe_params_l_a(params_glwe));
 			if (rescaled == 0) break;
 			return univ_znx_random_normal(module, err, nn, rescaled);
 		}

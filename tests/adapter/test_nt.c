@@ -37,8 +37,8 @@ static inline uint64_t pow_exp_mod(uint64_t base, uint64_t exp, uint64_t m)
  */
 PVDA_TEST(twoth_root, works_16)
 {
-	uint64_t nn          = 16;
-	PvdaBackend* module  = pvda_test_backend(nn);
+	uint64_t nn         = 16;
+	PvdaBackend* module = pvda_test_backend(nn);
 
 	uint64_t ps[] = {3329, 12289, 8380417};
 

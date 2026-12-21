@@ -53,7 +53,6 @@ int glwegadget_secret_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* r
 	const GLWEGadgetParams* params_glwegadget = res->params;
 	const GLWEParams* params_glwe             = params_glwegadget->params_glwe;
 
-
 	PolyBiv* glwe_biv_msg   = new_biv(params_glwe);
 	PolyBiv* glwe_biv_noise = new_biv(params_glwe);
 
@@ -96,9 +95,9 @@ int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* 
 
 	const GLWEParams* params_glwe = res->params;
 
-	PolyBiv* glwe_biv_msg = new_biv(params_glwe);
-	PolyBiv* glwe_biv_tmp = new_biv(params_glwe);
-	PolyBiv* glwe_biv_noise = new_biv(params_glwe);
+	PolyBiv* glwe_biv_msg    = new_biv(params_glwe);
+	PolyBiv* glwe_biv_tmp    = new_biv(params_glwe);
+	PolyBiv* glwe_biv_noise  = new_biv(params_glwe);
 	PolyUnivZnx* pol_encrypt = new_univ_znx(params_glwe);
 	CHECK_ALLOC(glwe_biv_msg, "alloc failed in GLWEGadget encryption");
 	CHECK_ALLOC(glwe_biv_tmp, "alloc failed in GLWEGadget encryption");
@@ -216,4 +215,3 @@ int print_coefs_gad(const PvdaBackend* module, const GLWEGadgetCiphertext* glweg
 cleanup:
 	return -1;
 }
-

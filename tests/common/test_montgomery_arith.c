@@ -48,7 +48,7 @@ PVDA_TEST(montgomery, r2modq)
 {
 	for (size_t i = 0; i < NB_MODULI; ++i)
 	{
-		uint64_t q        = moduli[i];
+		uint64_t q = moduli[i];
 		// R^2 = 2^64 mod q
 		uint64_t r2 = pvda_test_mulmod(UINT64_C(1) << 32, UINT64_C(1) << 32, q);
 		PVDA_ASSERT_MSG(PVDA_EQ(u64, montgomery_r2modq_32bit(q), r2), "q = %" PRIu64, q);
@@ -62,7 +62,8 @@ PVDA_TEST(montgomery, red_is_division_by_R)
 		uint64_t q      = moduli[i];
 		uint64_t q_tild = montgomery_tild_32bit(q);
 		// Inputs in [0, q * R)
-		const uint64_t inputs[] = {0, 1, q - 1, q, (q << R_BITS) - 1, (q << R_BITS) / 3, UINT64_C(12345678901) % (q << R_BITS)};
+		const uint64_t inputs[] = {
+		    0, 1, q - 1, q, (q << R_BITS) - 1, (q << R_BITS) / 3, UINT64_C(12345678901) % (q << R_BITS)};
 		for (size_t j = 0; j < sizeof(inputs) / sizeof(inputs[0]); ++j)
 		{
 			uint64_t r = montgomery_red_32bit(inputs[j], q, q_tild);

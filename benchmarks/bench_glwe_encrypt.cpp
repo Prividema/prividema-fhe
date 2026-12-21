@@ -3,8 +3,8 @@
 extern "C" {
 #include "bivariate_polynomial.h"
 #include "glwe_ciphertext.h"
-#include "glwe_params.h"
 #include "glwe_key.h"
+#include "glwe_params.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
 }

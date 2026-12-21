@@ -37,8 +37,8 @@ PVDA_TEST_P(coef_dft_back_forth, basic, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GLWE(param);
 
-	PolyUnivZnx* a            = new_univ_znx(params_glwe);
-	PolyUnivZnx* a_t          = new_univ_znx(params_glwe);
+	PolyUnivZnx* a             = new_univ_znx(params_glwe);
+	PolyUnivZnx* a_t           = new_univ_znx(params_glwe);
 	BE_PolyUnivZnxDFT* res_dft = new_univ_znx_dft(module);
 
 	univ_znx_random_uniform_pow2(module, a, params_glwe->nn, 8);
@@ -204,8 +204,10 @@ static void naive_negacyclic(int64_t* res, const int64_t* a, const int64_t* b, u
 		for (uint64_t j = 0; j < n; ++j)
 		{
 			int64_t prod = a[i] * b[j];
-			if (i + j < n) res[i + j] += prod;
-			else res[i + j - n] -= prod;
+			if (i + j < n)
+				res[i + j] += prod;
+			else
+				res[i + j - n] -= prod;
 		}
 }
 
@@ -223,7 +225,9 @@ PVDA_TEST(univ_dft, round_trip_edge_values)
 	for (int c = 0; c < 3; ++c)
 	{
 		for (uint64_t i = 0; i < nn; ++i)
-			a[i] = c == 0 ? 0 : (c == 1 ? (i == nn - 1 ? -1 : 0) : ((i & 1) ? -(INT64_C(1) << 40) : (INT64_C(1) << 40) - 1));
+			a[i] = c == 0
+			         ? 0
+			         : (c == 1 ? (i == nn - 1 ? -1 : 0) : ((i & 1) ? -(INT64_C(1) << 40) : (INT64_C(1) << 40) - 1));
 		PVDA_ASSERT(PVDA_EQ(int, univ_znx_to_dft(module, dft, a), 0));
 		PVDA_ASSERT(PVDA_EQ(int, univ_dft_to_znx(module, back, dft), 0));
 		for (uint64_t i = 0; i < nn; ++i) PVDA_ASSERT_MSG(PVDA_EQ(i64, back[i], a[i]), "case %d coef %" PRIu64, c, i);

@@ -8,8 +8,8 @@ extern "C" {
 #include "ggsw_arithmetic.h"
 #include "ggsw_params.h"
 #include "glwe_arithmetic.h"
-#include "glwe_params.h"
 #include "glwe_key.h"
+#include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
@@ -25,8 +25,8 @@ void bench_glwegad_auto(benchmark::State& state)
 	GGSWParams* params_ggsw             = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	GLWESecretKey* sk                     = new_glwe_secret_key(params_glwe);
+	GLWESecretKeyPrepared* sk_prep        = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 
 	PolyUnivTnX* m_univ_tnx     = new_univ_tnx(params_glwe);
@@ -82,8 +82,8 @@ void bench_glwegad_auto_norm(benchmark::State& state)
 	GGSWParams* params_ggsw             = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	GLWESecretKey* sk                     = new_glwe_secret_key(params_glwe);
+	GLWESecretKeyPrepared* sk_prep        = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 
 	PolyUnivTnX* m_univ_tnx     = new_univ_tnx(params_glwe);

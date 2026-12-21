@@ -32,7 +32,7 @@ PVDA_TEST_P(glwegadgetsenc, works, PvdaTstParams, default_params_fn)
 	GLWESecretKey* sk                = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep   = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEGadgetCiphertext* glwegadget = new_glwegadget(params_glwegadget);
-	PolyUnivZnx* m_univ                 = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ              = new_univ_znx(params_glwe);
 
 	// Draws the message
 	glwe_sk_random_uniform(module, sk, 3);
@@ -63,7 +63,7 @@ PVDA_TEST_P(glwegadgetpacked_encrypt, works, PvdaTstParams, default_params_fn)
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m_univ               = new_univ_znx(params_glwe);
+	PolyUnivZnx* m_univ            = new_univ_znx(params_glwe);
 
 	PolyBiv* phase_computed              = new_biv(params_glwe);
 	PolyUnivRnX* phase_observed_univ_rnx = new_univ_rnx(params_glwe);
