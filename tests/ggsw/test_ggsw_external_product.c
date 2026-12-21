@@ -1,7 +1,7 @@
 #include <float.h>
 #include <math.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "core/ggsw/ggsw_arithmetic.h"
 #include "core/glwe/glwe_arithmetic.h"
@@ -68,7 +68,7 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 
 	//Computes u*m manually
 	univ_znx_to_svp_prep(module, u_univ_prep, u_univ);
-	pvda_svp_apply_dft(module, um_dft, ggsw_params_l_tilde_a(params_ggsw), u_univ_prep, m);
+	pvdai_biv_svp(module, um_dft, ggsw_params_l_tilde_a(params_ggsw), u_univ_prep, m);
 	biv_from_dft(module, params_glwe, um, um_dft);
 	biv_normalize(module, params_glwe->kappa, um, um);
 	biv_to_univ_rnx(params_glwe, um_univ_rnx, um, 0);

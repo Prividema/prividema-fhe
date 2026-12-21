@@ -1,7 +1,7 @@
 
 #include <stdint.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "core/glwe/glwe_ciphertext.h"
 #include "glwe_arithmetic.h"
 #include "glwe_params.h"
@@ -282,7 +282,7 @@ PVDA_TEST_P(glwe_mult_const, without_normalization, PvdaTstParams, default_param
 		uint64_t j           = (ij % (params_glwe->k + 1));
 		uint64_t i           = ij / (params_glwe->k + 1) + 1;
 		PolyUnivZnx* glwe_ij = glwe->vec + (i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn;
-		pvda_univ_znx_small_product(module, prod_expected, u, glwe_ij);
+		pvdai_univ_mul(module, prod_expected, u, glwe_ij, NULL);
 		for (uint64_t p = 0; p < params_glwe->nn; p++)
 		{
 			PVDA_ASSERT(PVDA_EQ(
@@ -302,19 +302,6 @@ PVDA_TEST_P(glwe_mult_const, without_normalization, PvdaTstParams, default_param
 }
 
 //! bivGLWE IN DFT PART (begin)
-
-/**
- * @brief Tests whether glwe_coef_number_dft computes the right number of coefficient in a bivGLWE ciphertext in the DFT domain.
- */
-PVDA_TEST_P(glwe_coef_number_dft, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GLWE(param);
-
-	// Asserts glwe_coef_number_dft returns NLIMBSBASE * params_glwe->nn / 2
-	PVDA_ASSERT(PVDA_EQ(i64, glwe_coef_number_dft(params_glwe), NLIMBSBASE * params_glwe->nn / 2));
-
-	DELETE_PVDA_PARAMS_GLWE;
-}
 
 /**
  * @brief Tests whether new_glwe_dft returns a non-NULL pointer.
@@ -399,7 +386,7 @@ PVDA_TEST_P(glwe_dft_mult_const, without_normalization, PvdaTstParams, default_p
 	//! Computation with functions
 	// Computes glwe_dft's vec out of the DFT domain
 	PolyBiv glwe_flattened = glwe_as_biv(glwe_ct);
-	pvda_biv_idft(module, &glwe_flattened, glwe_dft->vec, glwe_params_n_limbs(params_glwe));
+	pvdai_biv_dft_to_coef(module, &glwe_flattened, glwe_dft->vec, glwe_params_n_limbs(params_glwe), NULL);
 
 	// Computes u in the DFT domain
 	univ_znx_to_svp_prep(module, u_prep, u);
@@ -409,7 +396,7 @@ PVDA_TEST_P(glwe_dft_mult_const, without_normalization, PvdaTstParams, default_p
 
 	// Computes prod_computed_dft's vec out of the DFT domain
 	PolyBiv prod_flattened = glwe_as_biv(prod);
-	pvda_biv_idft(module, &prod_flattened, prod_computed_dft->vec, glwe_params_n_limbs(params_glwe));
+	pvdai_biv_dft_to_coef(module, &prod_flattened, prod_computed_dft->vec, glwe_params_n_limbs(params_glwe), NULL);
 
 	// Asserts prod_computed_dft = DFT(u * glwe), ie that prod_computed_vec = u * glwe
 	for (uint64_t ij = 0; ij < glwe_params_n_limbs(params_glwe); ++ij)
@@ -417,7 +404,7 @@ PVDA_TEST_P(glwe_dft_mult_const, without_normalization, PvdaTstParams, default_p
 		uint64_t j           = (ij % (params_glwe->k + 1));
 		uint64_t i           = ij / (params_glwe->k + 1) + 1;
 		PolyUnivZnx* glwe_ij = glwe_ct->vec + (i - 1) * (params_glwe->k + 1) * nn + j * nn;
-		pvda_univ_znx_small_product(module, prod_expected, u, glwe_ij);
+		pvdai_univ_mul(module, prod_expected, u, glwe_ij, NULL);
 		for (uint64_t p = 0; p < params_glwe->nn; p++)
 		{
 			PVDA_ASSERT(PVDA_EQ(i64,

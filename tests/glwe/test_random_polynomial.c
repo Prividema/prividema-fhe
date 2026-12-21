@@ -5,14 +5,14 @@
 #include <string.h>
 
 #include "backend.h"
-#include "backend_arithmetic.h"
-#include "backend_rng.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
 #include "glwe_params.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
+#include "rng.h"
 #include "test_utils.h"
 #include "univariate_polynomial.h"
 
@@ -255,12 +255,12 @@ PVDA_TEST(random_polynomial, biv_normal_needs_a_standard_deviation)
 PVDA_TEST(random_polynomial, biv_dft_uniform)
 {
 	PvdaBackend* module = new_test_module(64);
-	BE_PolyBivDFT* dft  = pvda_new_biv_dft(module, 3);
+	BE_PolyBivDFT* dft  = pvdai_biv_dft_new(module, 3);
 	int64_t back[3 * 64];
 	PolyBiv back_biv = biv_view(64, 3, 64, back);
 
 	PVDA_ASSERT(biv_dft_random_uniform_pow2(module, dft, 3, 5) == 0);
-	PVDA_ASSERT(pvda_biv_idft(module, &back_biv, dft, 3) == 0);
+	PVDA_ASSERT(pvdai_biv_dft_to_coef(module, &back_biv, dft, 3, NULL) == 0);
 	// The inverse DFT is unnormalized: coefficients are those of the sampled polynomials scaled by the backend.
 	// Here we only check that something non-trivial was transformed.
 	int nonzero = 0;
@@ -268,7 +268,7 @@ PVDA_TEST(random_polynomial, biv_dft_uniform)
 	PVDA_ASSERT(nonzero > 0);
 	PVDA_ASSERT(biv_dft_random_uniform_pow2(module, dft, 3, 0) == -1);
 
-	pvda_delete_biv_dft(module, dft);
+	pvdai_biv_dft_free(module, dft);
 	pvda_delete_backend(module);
 }
 
@@ -457,11 +457,11 @@ PVDA_TEST(rng_in_module, same_seed_same_key_and_ciphertext)
 	for (int t = 0; t < 2; ++t)
 	{
 		PvdaRngType type = t ? PVDA_RNG_OPENSSL : PVDA_RNG_CPU;
-		if (!pvda_rng_type_available(type)) continue;
+		if (!pvda_rng_is_available(type)) continue;
 
 		PvdaSeed seed, other;
-		PVDA_ASSERT(pvda_seed_generate(&seed) == 0);
-		PVDA_ASSERT(pvda_seed_generate(&other) == 0);
+		PVDA_ASSERT(pvda_seed_sample(&seed) == 0);
+		PVDA_ASSERT(pvda_seed_sample(&other) == 0);
 
 		int64_t* sk_a        = malloc(sk_len * sizeof(int64_t));
 		int64_t* sk_b        = malloc(sk_len * sizeof(int64_t));

@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
 #include "pvda_test.h"
@@ -250,19 +250,19 @@ PVDA_TEST(univ_svp_prep, prepared_product_is_negacyclic_product)
 	PolyBiv a_biv           = biv_view(nn, 1, nn, a);
 	PolyBiv got_biv         = biv_view(nn, 1, nn, got);
 	BE_PolyUnivSvpPrep* s_p = new_univ_svp_prep(module);
-	BE_PolyBivDFT* res_dft  = pvda_new_biv_dft(module, 1);
+	BE_PolyBivDFT* res_dft  = pvdai_biv_dft_new(module, 1);
 	PVDA_ASSERT((s_p) != NULL);
 
 	PVDA_ASSERT(univ_znx_random_ternary(module, s, nn) == 0);
 	PVDA_ASSERT(univ_znx_random_uniform_pow2(module, a, nn, 12) == 0);
 	PVDA_ASSERT(PVDA_EQ(int, univ_znx_to_svp_prep(module, s_p, s), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_svp_apply_dft(module, res_dft, 1, s_p, &a_biv), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_idft(module, &got_biv, res_dft, 1), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, res_dft, 1, s_p, &a_biv), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &got_biv, res_dft, 1, NULL), 0));
 
 	naive_negacyclic(expected, s, a, nn);
 	for (uint64_t i = 0; i < nn; ++i) PVDA_ASSERT_MSG(PVDA_EQ(i64, got[i], expected[i]), "coef %" PRIu64, i);
 
-	pvda_delete_biv_dft(module, res_dft);
+	pvdai_biv_dft_free(module, res_dft);
 	delete_univ_svp_prep(module, s_p);
 	delete_univ_znx(s);
 	delete_glwe_params(params_glwe);

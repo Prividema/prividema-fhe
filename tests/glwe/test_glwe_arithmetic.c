@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "glwe_arithmetic.h"
 #include "glwe_ciphertext.h"

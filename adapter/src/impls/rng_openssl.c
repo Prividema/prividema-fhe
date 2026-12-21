@@ -14,9 +14,9 @@
 // |                                           |
 // =============================================
 
-static int openssl_system_bytes(const PvdaBackend* module, void* buf, size_t n)
+static int openssl_system_bytes(PvdaRng* rng, void* buf, size_t n)
 {
-	(void)module;
+	(void)rng;
 	uint8_t* p = buf;
 	while (n > 0)
 	{
@@ -36,9 +36,9 @@ static int openssl_system_bytes(const PvdaBackend* module, void* buf, size_t n)
 
 // The keystream is the encryption of zeros: out = AES-CTR(0) = AES_key(IV), AES_key(IV + 1), ...
 // The cipher context keeps the counter and the unused part of the current block between calls.
-static int openssl_ctr_bytes(const PvdaBackend* module, void* buf, size_t n)
+static int openssl_ctr_bytes(PvdaRng* rng, void* buf, size_t n)
 {
-	EVP_CIPHER_CTX* ctx = module->rng_state;
+	EVP_CIPHER_CTX* ctx = rng->state;
 	uint8_t* p          = buf;
 	memset(p, 0, n);
 	while (n > 0)
@@ -61,11 +61,11 @@ static void openssl_ctr_delete(void* state) { EVP_CIPHER_CTX_free(state); }
 // |                                           |
 // =============================================
 
-int pvda_openssl_rng_init(PvdaRngVirtualTable* vt, void** state, const PvdaSeed* seed)
+int pvdai_rng_openssl_init(PvdaRng* rng, const PvdaSeed* seed)
 {
 	if (!seed)
 	{
-		vt->pvda_rng_bytes = openssl_system_bytes;
+		rng->vt.bytes = openssl_system_bytes;
 		return 0;
 	}
 
@@ -80,8 +80,8 @@ int pvda_openssl_rng_init(PvdaRngVirtualTable* vt, void** state, const PvdaSeed*
 		return log_message(LOG_ERROR, "OpenSSL AES-256-CTR initialization failed");
 	}
 
-	*state             = ctx;
-	vt->pvda_rng_bytes = openssl_ctr_bytes;
-	vt->delete_state   = openssl_ctr_delete;
+	rng->state         = ctx;
+	rng->vt.bytes      = openssl_ctr_bytes;
+	rng->vt.free_state = openssl_ctr_delete;
 	return 0;
 }

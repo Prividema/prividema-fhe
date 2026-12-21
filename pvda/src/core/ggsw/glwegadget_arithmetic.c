@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include "backend.h"
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "ggsw_params.h"
 #include "glwe_arithmetic.h"
@@ -30,7 +30,7 @@ int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
 	GLWECiphertextDFT* glwe_dft = new_glwe_dft(module, res->params);
 	CHECK_ALLOC(glwe_dft, "Allocation failed in half-product");
 
-	CHECK_CALL(pvda_vmp_apply_dft(module, glwe_dft->vec, ncols_out, a, glwegadget_prep_ct->mat, nrows, ncols_in),
+	CHECK_CALL(pvdai_biv_vmp(module, glwe_dft->vec, ncols_out, a, glwegadget_prep_ct->mat, nrows, ncols_in, NULL),
 	           "vmp apply failed in half product");
 
 	CHECK_CALL(glwe_dft_to_coef(module, res, glwe_dft),
@@ -51,8 +51,8 @@ int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, GLWECiphertextDFT
 	size_t ncols_in  = glwe_params_n_limbs(glwegadget_prep_ct->params->params_glwe);
 	size_t ncols_out = glwe_params_n_limbs(res_dft->params);
 
-	CHECK_CALL(pvda_vmp_apply_dft_to_dft(module, res_dft->vec, ncols_out, a_dft, nrows, glwegadget_prep_ct->mat, nrows,
-	                                     ncols_in),
+	CHECK_CALL(pvdai_biv_dft_vmp(module, res_dft->vec, ncols_out, a_dft, nrows, glwegadget_prep_ct->mat, nrows,
+	                             ncols_in, NULL),
 	           "vmp apply failed in half product");
 
 	status = 0;
@@ -70,8 +70,8 @@ int glwegadget_half_prod_prepared_to_dft(const PvdaBackend* module, GLWECipherte
 	size_t ncols_in  = glwe_params_n_limbs(glwegadget_prep_ct->params->params_glwe);
 	size_t ncols_out = glwe_params_n_limbs(res_dft->params);
 
-	CHECK_CALL(pvda_vmp_apply_prepared_to_dft(module, res_dft->vec, ncols_out, a_prep, nrows, glwegadget_prep_ct->mat,
-	                                          nrows, ncols_in),
+	CHECK_CALL(pvdai_biv_prep_vmp(module, res_dft->vec, ncols_out, a_prep, nrows, glwegadget_prep_ct->mat, nrows,
+	                              ncols_in, NULL),
 	           "vmp apply failed in half product");
 
 	status = 0;
@@ -138,8 +138,7 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 		GLWEGadgetCiphertextPrep* gadget_ciph = automorphism_key->glwe_ksk->enc_s[i];
 
 		//sigma_p (sk_i)
-		pvda_univ_znx_automorphism(module, automorphism_p, auto_sk_tmp,
-		                           glwe_sk_prepared_extract_poly_coefs(sk_prep, i));
+		pvdai_univ_automorphism(module, automorphism_p, auto_sk_tmp, glwe_sk_prepared_extract_poly_coefs(sk_prep, i));
 
 		for (uint64_t j = 0; j < nn; ++j)
 		{
@@ -333,7 +332,7 @@ int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int r
 
 	glwe_sub(module, tmp_glwe, results[0], tmp_glwe);
 	PolyBiv tmp_flattened = glwe_as_biv(tmp_glwe);
-	pvda_biv_rotate(module, -1, &tmp_flattened, &tmp_flattened);
+	pvdai_biv_rotate(module, -1, &tmp_flattened, &tmp_flattened);
 	glwe_normalize(module, results[1], tmp_glwe);
 	glwe_normalize(module, results[0], tmp_glwe2);
 
@@ -353,7 +352,7 @@ int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int r
 			glwe_add(module, tmp_glwe2, results[b], tmp_glwe);
 
 			glwe_sub(module, tmp_glwe, results[b], tmp_glwe);
-			pvda_biv_rotate(module, -(int64_t)p, &tmp_flattened, &tmp_flattened);
+			pvdai_biv_rotate(module, -(int64_t)p, &tmp_flattened, &tmp_flattened);
 			glwe_normalize(module, results[b + dist], tmp_glwe);
 			glwe_normalize(module, results[b], tmp_glwe2);
 		}
@@ -398,7 +397,7 @@ int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size,
 	if (pos & 1)
 	{
 		glwe_sub(module, tmp_glwe, res, tmp_glwe);
-		pvda_biv_rotate(module, -1, &tmp_flattened, &tmp_flattened);
+		pvdai_biv_rotate(module, -1, &tmp_flattened, &tmp_flattened);
 	}
 	else
 		glwe_add(module, tmp_glwe, res, tmp_glwe);
@@ -417,7 +416,7 @@ int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size,
 		if (pos & 1)
 		{
 			glwe_sub(module, tmp_glwe, res, tmp_glwe);
-			pvda_biv_rotate(module, -(int64_t)p, &tmp_flattened, &tmp_flattened);
+			pvdai_biv_rotate(module, -(int64_t)p, &tmp_flattened, &tmp_flattened);
 		}
 		else
 			glwe_add(module, tmp_glwe, res, tmp_glwe);

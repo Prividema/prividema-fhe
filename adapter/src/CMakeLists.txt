@@ -4,19 +4,18 @@
 
 add_library(PVDA_ADAPTER
 backend.c
+number_theory.c
 impls/spqlios_alias.c
-impls/cpu_nt.c
 rng.c
 rng_generic.c
-impls/rng_cpu.c
-pvda_ffts.c)
+impls/rng_cpu.c)
 
 # Set the output library name explicitly
 set_target_properties(PVDA_ADAPTER PROPERTIES OUTPUT_NAME pvdaadapter)
 pvda_set_strict(PVDA_ADAPTER)
 
 # The adapter API is expressed with prividema types
-target_link_libraries(PVDA_ADAPTER PUBLIC PVDA_TYPES PRIVATE PVDA_COMMON)
+target_link_libraries(PVDA_ADAPTER PUBLIC PVDA_TYPES PUBLIC PVDA_COMMON)
 
 if(BUILD_SHARED_LIBS)
   target_link_libraries(PVDA_ADAPTER PRIVATE libspqlios)

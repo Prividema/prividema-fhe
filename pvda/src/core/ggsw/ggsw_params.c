@@ -62,11 +62,6 @@ uint64_t ggsw_coef_number(const GGSWParams* params_ggsw)
 	return ggsw_num_rows(params_ggsw) * glwe_coef_number(params_ggsw->params_glwe);
 }
 
-uint64_t ggsw_coef_number_dft(const GGSWParams* params_ggsw)
-{
-	return (ggsw_num_rows(params_ggsw) * glwe_coef_number(params_ggsw->params_glwe)) / 2;
-}
-
 uint64_t ggsw_bytes(const GGSWParams* params_ggsw)
 {
 	int64_t N = params_ggsw->params_glwe->nn;

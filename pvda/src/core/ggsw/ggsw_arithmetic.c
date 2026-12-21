@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
@@ -48,7 +48,7 @@ void ggsw_add(const PvdaBackend* module, GGSWCiphertext* res, const GGSWCipherte
 	PolyBiv res_flattened = ggsw_as_biv(res);
 	PolyBiv lhs_flattened = ggsw_as_biv(ggsw_lhs);
 	PolyBiv rhs_flattened = ggsw_as_biv(ggsw_rhs);
-	pvda_biv_add(module, &res_flattened, &lhs_flattened, &rhs_flattened);
+	pvdai_biv_add(module, &res_flattened, &lhs_flattened, &rhs_flattened);
 }
 
 int ggsw_mult_const(const PvdaBackend* module, GGSWCiphertext* res, const GGSWCiphertext* ggsw,
@@ -61,22 +61,23 @@ int ggsw_mult_const(const PvdaBackend* module, GGSWCiphertext* res, const GGSWCi
 	int64_t mat_size              = ggsw_total_n_glwe_limbs(params_ggsw);
 
 	// DFT-domain scratch: one entry per polynomial in the GGSW
-	BE_PolyBivDFT* tmp_dft = pvda_new_biv_dft(module, mat_size);
+	BE_PolyBivDFT* tmp_dft = pvdai_biv_dft_new(module, mat_size);
 	CHECK_ALLOC(tmp_dft, "tmp_dft's allocation failed in ggsw_mult_const");
 
 	// Computes DFT(u * ggsw) polynomial by polynomial
 	PolyBiv ggsw_flattened = ggsw_as_biv(ggsw);
-	CHECK_CALL(pvda_svp_apply_dft(module, tmp_dft, mat_size, u_prep, &ggsw_flattened),
+	CHECK_CALL(pvdai_biv_svp(module, tmp_dft, mat_size, u_prep, &ggsw_flattened),
 	           "svp_apply_dft failed in ggsw_mult_const");
 
 	// Go back to Zn[X,Y]
 	PolyBiv result_flattened = ggsw_as_biv(res);
-	CHECK_CALL(pvda_biv_idft(module, &result_flattened, tmp_dft, mat_size), "vec_znx_idft_p failed in ggsw_mult_const");
+	CHECK_CALL(pvdai_biv_dft_to_coef(module, &result_flattened, tmp_dft, mat_size, NULL),
+	           "vec_znx_idft_p failed in ggsw_mult_const");
 
 	status = 0;
 
 cleanup:
-	pvda_delete_biv_dft(module, tmp_dft);
+	pvdai_biv_dft_free(module, tmp_dft);
 	return status;
 }
 
@@ -94,29 +95,29 @@ int ggsw_external_product_unprepared(const PvdaBackend* module,
 
 	BE_PolyMatVmpPrep* ggsw_pmat = NULL;  // Prepared bivGGSW ciphertext
 	BE_PolyBivDFT* result_dft    = NULL;  // ExternalProduct(glwe, ggsw)
-	ggsw_pmat                    = pvda_new_vmp_pmat(module, nrows, ncols_in);
-	result_dft                   = pvda_new_biv_dft(module, ncols_out);
+	ggsw_pmat                    = pvdai_mat_prep_new(module, nrows, ncols_in);
+	result_dft                   = pvdai_biv_dft_new(module, ncols_out);
 
 	CHECK_ALLOC(ggsw_pmat, "ggsw_pmat's allocation failed in ggsw_external_product_unprepared");
 	CHECK_ALLOC(result_dft, "result_dft's allocation failed in ggsw_external_product_unprepared");
 
 	PolyBiv ggsw_flattened = ggsw_as_biv(ggsw);
-	CHECK_CALL(pvda_biv_to_vmp_pmat(module, ggsw_pmat, &ggsw_flattened, nrows, ncols_in),
+	CHECK_CALL(pvdai_mat_coef_to_prep(module, ggsw_pmat, &ggsw_flattened, nrows, ncols_in, NULL),
 	           "VMP matrix preparation failed in ggsw_external_product");
 
 	PolyBiv glwe_flattened = glwe_as_biv(glwe);
-	CHECK_CALL(pvda_vmp_apply_dft(module, result_dft, ncols_out, &glwe_flattened, ggsw_pmat, nrows, ncols_in),
+	CHECK_CALL(pvdai_biv_vmp(module, result_dft, ncols_out, &glwe_flattened, ggsw_pmat, nrows, ncols_in, NULL),
 	           "vmp_apply_dft_p failed in ggsw_external_product");
 
 	PolyBiv result_flattened = glwe_as_biv(res);
-	CHECK_CALL(pvda_biv_idft(module, &result_flattened, result_dft, ncols_out),
+	CHECK_CALL(pvdai_biv_dft_to_coef(module, &result_flattened, result_dft, ncols_out, NULL),
 	           "vec_znx_idft_p failed in ggsw_external_product");
 
 	status = 0;
 
 cleanup:
-	pvda_delete_biv_dft(module, result_dft);
-	pvda_delete_vmp_pmat(module, ggsw_pmat);
+	pvdai_biv_dft_free(module, result_dft);
+	pvdai_mat_prep_free(module, ggsw_pmat);
 
 	return status;
 }
@@ -130,7 +131,7 @@ int ggsw_external_product_to_dft(const PvdaBackend* module, GLWECiphertextDFT* r
 	size_t ncols_out = glwe_params_n_limbs(res->params);
 
 	PolyBiv glwe_flattened = glwe_as_biv(glwe);
-	CHECK_CALL(pvda_vmp_apply_dft(module, res->vec, ncols_out, &glwe_flattened, ggsw_prep->mat, nrows, ncols_in),
+	CHECK_CALL(pvdai_biv_vmp(module, res->vec, ncols_out, &glwe_flattened, ggsw_prep->mat, nrows, ncols_in, NULL),
 	           "vmp_apply_dft_p failed in ggsw_external_product");
 
 	status = 0;

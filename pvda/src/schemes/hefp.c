@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include "backend.h"
-#include "backend_private.h"  //todo remove
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
 #include "hefp_private.h"

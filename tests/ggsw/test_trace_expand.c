@@ -448,28 +448,9 @@ PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, trace_params_fn)
 
 // The prepared trace expansions free each unprepared element right after preparing it. If a later preparation
 // fails, the cleanup block must not free the elements already deleted (double free).
-// Failures are injected through the backend vtable: pvda_biv_to_vmp_pmat fails on its fail_at-th call.
+// Failures are injected with fault_injection.h: pvdai_mat_coef_to_prep fails on its fail_at-th call.
 
-#include "backend_private.h"
-
-static PVDA_BIV_TO_VMP_PMAT_F* real_vmp_prepare_contiguous;
-static int vmp_prepare_calls;
-static int vmp_prepare_fail_at;  // <= 0: never fail
-
-static int failing_vmp_prepare_contiguous(const PvdaBackend* module, BE_PolyMatVmpPrep* pmat, const PolyBiv* mat,
-                                          uint64_t nrows, uint64_t ncols)
-{
-	if (++vmp_prepare_calls == vmp_prepare_fail_at) return -1;
-	return real_vmp_prepare_contiguous(module, pmat, mat, nrows, ncols);
-}
-
-static void install_failing_vmp_prepare(PvdaBackend* module)
-{
-	real_vmp_prepare_contiguous     = module->vt.pvda_biv_to_vmp_pmat;
-	module->vt.pvda_biv_to_vmp_pmat = failing_vmp_prepare_contiguous;
-}
-
-static void restore_vmp_prepare(PvdaBackend* module) { module->vt.pvda_biv_to_vmp_pmat = real_vmp_prepare_contiguous; }
+#include "fault_injection.h"
 
 static PvdaTstParams error_path_params = {
     .nn = 256, .k = 1, .kappa = 19, .ciphertext_nb_limbs = 15l * 2, .ciphertext_nb_limbs_tilde = 15l * 2, .sigma = 0};
@@ -513,26 +494,22 @@ PVDA_TEST(glwegad_trace_expand_prepared, prepare_failure_no_double_free)
 	GLWEGadgetCiphertextPrep* results[ERROR_PATH_BUND] = {0};
 	results[0]                                         = new_glwegadget_prep(module, params_glwegadget);
 
-	install_failing_vmp_prepare(module);
-
 	// Dry run: count the prepare calls, so the failure can target the second element of the preparation loop
-	vmp_prepare_calls   = 0;
-	vmp_prepare_fail_at = 0;
+	pvda_test_fault_mat_prep(module, 0);
 	PVDA_ASSERT(PVDA_EQ(i32,
 	                    packed_glwegadget_trace_expand_prepared(module, results, ERROR_PATH_BUND,
 	                                                            params_glwegadget->l_tilde, glwe_ct, auto_keys),
 	                    0));
-	int total_calls = vmp_prepare_calls;
+	int total_calls = pvda_test_fault_calls();
 	PVDA_ASSERT(PVDA_GE(i32, total_calls, ERROR_PATH_BUND));
 
-	vmp_prepare_calls   = 0;
-	vmp_prepare_fail_at = total_calls - ERROR_PATH_BUND + 2;
+	pvda_test_fault_mat_prep(module, total_calls - ERROR_PATH_BUND + 2);
 	PVDA_ASSERT(PVDA_EQ(i32,
 	                    packed_glwegadget_trace_expand_prepared(module, results, ERROR_PATH_BUND,
 	                                                            params_glwegadget->l_tilde, glwe_ct, auto_keys),
 	                    -1));
 
-	restore_vmp_prepare(module);
+	pvda_test_fault_clear(module);
 
 	for (int r = 0; r < ERROR_PATH_BUND; ++r) delete_glwegadget_prep(results[r]);
 	delete_automorphism_key_collection(auto_keys, 1);
@@ -581,28 +558,24 @@ PVDA_TEST(ggsw_trace_expand_prepared, prepare_failure_no_double_free)
 
 	GGSWCiphertextPrep* results[ERROR_PATH_BUND] = {0};
 
-	install_failing_vmp_prepare(module);
-
 	// Dry run: count the prepare calls, so the failure can target the second element of the preparation loop
-	vmp_prepare_calls   = 0;
-	vmp_prepare_fail_at = 0;
+	pvda_test_fault_mat_prep(module, 0);
 	PVDA_ASSERT(PVDA_EQ(i32,
 	                    packed_glwegadget_trace_expand_ggsw_prepared(module, results, params_ggsw, ERROR_PATH_BUND,
 	                                                                 params_glwegadget->l_tilde, glwe_ct, auto_keys,
 	                                                                 (const GGSWCiphertextPrep**)ggsw_ksks),
 	                    0));
-	int total_calls = vmp_prepare_calls;
+	int total_calls = pvda_test_fault_calls();
 	PVDA_ASSERT(PVDA_GE(i32, total_calls, ERROR_PATH_BUND));
 
-	vmp_prepare_calls   = 0;
-	vmp_prepare_fail_at = total_calls - ERROR_PATH_BUND + 2;
+	pvda_test_fault_mat_prep(module, total_calls - ERROR_PATH_BUND + 2);
 	PVDA_ASSERT(PVDA_EQ(i32,
 	                    packed_glwegadget_trace_expand_ggsw_prepared(module, results, params_ggsw, ERROR_PATH_BUND,
 	                                                                 params_glwegadget->l_tilde, glwe_ct, auto_keys,
 	                                                                 (const GGSWCiphertextPrep**)ggsw_ksks),
 	                    -1));
 
-	restore_vmp_prepare(module);
+	pvda_test_fault_clear(module);
 
 	for (int r = 0; r < ERROR_PATH_BUND; ++r) delete_ggsw_prep(results[r]);
 	for (uint64_t i = 0; i < k; ++i) delete_ggsw_prep(ggsw_ksks[i]);

@@ -1,7 +1,7 @@
 #include <benchmark/benchmark.h>
 
 extern "C" {
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
 #include "random_polynomial.h"

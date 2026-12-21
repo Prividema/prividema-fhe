@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "logger.h"
 #include "univariate_polynomial.h"
@@ -19,27 +19,27 @@
 
 int univ_znx_random_uniform_pow2(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n, uint64_t nb_bits)
 {
-	return pvda_rng_uniform_pow2_vec(module, res, n, nb_bits);
+	return pvda_rng_sample_uniform_pow2(pvdai_backend_get_rng(module), res, n, nb_bits);
 }
 
 int univ_znx_random_uniform(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n, int64_t low, int64_t high)
 {
-	return pvda_rng_uniform_range_vec(module, res, n, low, high);
+	return pvda_rng_sample_uniform(pvdai_backend_get_rng(module), res, n, low, high);
 }
 
 int univ_znx_random_binary(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n)
 {
-	return pvda_rng_binary_vec(module, res, n);
+	return pvda_rng_sample_binary(pvdai_backend_get_rng(module), res, n);
 }
 
 int univ_znx_random_ternary(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n)
 {
-	return pvda_rng_uniform_range_vec(module, res, n, -1, 1);
+	return pvda_rng_sample_uniform(pvdai_backend_get_rng(module), res, n, -1, 1);
 }
 
 int univ_znx_random_binomial(const PvdaBackend* module, PolyUnivZnx* res, uint64_t n, uint64_t eta)
 {
-	return pvda_rng_centered_binomial_vec(module, res, n, eta);
+	return pvda_rng_sample_binomial(pvdai_backend_get_rng(module), res, n, eta);
 }
 
 // Samples are drawn in chunks so that the temporary buffer stays small for large n.
@@ -51,7 +51,7 @@ int univ_znx_random_normal(const PvdaBackend* module, PolyUnivZnx* res, uint64_t
 	for (uint64_t i = 0; i < n; i += NORMAL_CHUNK)
 	{
 		uint64_t len = n - i < NORMAL_CHUNK ? n - i : NORMAL_CHUNK;
-		CHECK_CALL(pvda_rng_normal_vec(module, tmp, len, 0.0, sigma),
+		CHECK_CALL(pvda_rng_sample_normal(pvdai_backend_get_rng(module), tmp, len, 0.0, sigma),
 		           "normal sampling failed in univ_znx_random_normal");
 		for (uint64_t j = 0; j < len; ++j)
 		{
@@ -79,7 +79,8 @@ int univ_rnx_random_uniform(const PvdaBackend* module, PolyUnivRnX* res, uint64_
 		RAISE_ERROR("univ_rnx_random_uniform: low and high must be finite with low < high");
 
 	// The 53 random bits of each sample are drawn as 64-bit words in res itself, then converted in place.
-	CHECK_CALL(pvda_rng_bytes(module, res, n * sizeof(double)), "RNG failed in univ_rnx_random_uniform");
+	CHECK_CALL(pvda_rng_sample_bytes(pvdai_backend_get_rng(module), res, n * sizeof(double)),
+	           "RNG failed in univ_rnx_random_uniform");
 	for (uint64_t i = 0; i < n; ++i)
 	{
 		uint64_t w;
@@ -96,7 +97,7 @@ cleanup:
 
 int univ_rnx_random_normal(const PvdaBackend* module, PolyUnivRnX* res, uint64_t n, double mu, double sigma)
 {
-	return pvda_rng_normal_vec(module, res, n, mu, sigma);
+	return pvda_rng_sample_normal(pvdai_backend_get_rng(module), res, n, mu, sigma);
 }
 
 // =============================================
@@ -107,7 +108,7 @@ int univ_rnx_random_normal(const PvdaBackend* module, PolyUnivRnX* res, uint64_t
 
 int univ_tnx_random_uniform(const PvdaBackend* module, PolyUnivTnX* res, uint64_t n)
 {
-	return pvda_rng_bytes(module, res, n * sizeof(PolyUnivTnX));
+	return pvda_rng_sample_bytes(pvdai_backend_get_rng(module), res, n * sizeof(PolyUnivTnX));
 }
 
 int univ_tnx_random_normal(const PvdaBackend* module, PolyUnivTnX* res, uint64_t n, double sigma)
@@ -116,7 +117,7 @@ int univ_tnx_random_normal(const PvdaBackend* module, PolyUnivTnX* res, uint64_t
 	for (uint64_t i = 0; i < n; i += NORMAL_CHUNK)
 	{
 		uint64_t len = n - i < NORMAL_CHUNK ? n - i : NORMAL_CHUNK;
-		CHECK_CALL(pvda_rng_normal_vec(module, tmp, len, 0.0, sigma),
+		CHECK_CALL(pvda_rng_sample_normal(pvdai_backend_get_rng(module), tmp, len, 0.0, sigma),
 		           "normal sampling failed in univ_tnx_random_normal");
 		for (uint64_t j = 0; j < len; ++j)
 		{
@@ -141,7 +142,7 @@ cleanup:
 
 int univ_znx_mp_random_uniform(const PvdaBackend* module, PolyUnivZnxMP* res)
 {
-	return pvda_rng_bytes(module, res->ptr, univ_znx_mp_bytes(res));
+	return pvda_rng_sample_bytes(pvdai_backend_get_rng(module), res->ptr, univ_znx_mp_bytes(res));
 }
 
 // =============================================
@@ -153,8 +154,9 @@ int univ_znx_mp_random_uniform(const PvdaBackend* module, PolyUnivZnxMP* res)
 int biv_random_uniform_pow2(const PvdaBackend* module, PolyBiv* res, uint64_t nb_bits)
 {
 	for (uint64_t i = 0; i < res->nb_limbs; ++i)
-		CHECK_CALL(pvda_rng_uniform_pow2_vec(module, res->ptr + i * res->stride, res->nn, nb_bits),
-		           "uniform sampling failed in biv_random_uniform_pow2");
+		CHECK_CALL(
+		    pvda_rng_sample_uniform_pow2(pvdai_backend_get_rng(module), res->ptr + i * res->stride, res->nn, nb_bits),
+		    "uniform sampling failed in biv_random_uniform_pow2");
 	return 0;
 
 cleanup:
@@ -203,7 +205,7 @@ int biv_random_binomial(const PvdaBackend* module, const GLWEParams* params_glwe
 	if (res->nb_limbs < l_a) RAISE_ERROR("biv_random_binomial: res has fewer than l_a limbs");
 
 	for (uint64_t i = 0; i + 1 < l_a; ++i) memset(res->ptr + i * res->stride, 0, res->nn * sizeof(int64_t));
-	return pvda_rng_centered_binomial_vec(module, res->ptr + (l_a - 1) * res->stride, res->nn, eta);
+	return pvda_rng_sample_binomial(pvdai_backend_get_rng(module), res->ptr + (l_a - 1) * res->stride, res->nn, eta);
 
 cleanup:
 	return -1;
@@ -220,7 +222,7 @@ int biv_dft_random_uniform_pow2(const PvdaBackend* module, BE_PolyBivDFT* res_df
 	PolyBiv tmp = biv_view(nn, size, (int64_t)nn, tmp_space);
 	CHECK_CALL(biv_random_uniform_pow2(module, &tmp, nb_bits),
 	           "uniform sampling failed in biv_dft_random_uniform_pow2");
-	CHECK_CALL(pvda_biv_to_dft(module, res_dft, size, &tmp), "DFT failed in biv_dft_random_uniform_pow2");
+	CHECK_CALL(pvdai_biv_coef_to_dft(module, res_dft, size, &tmp), "DFT failed in biv_dft_random_uniform_pow2");
 
 	status = 0;
 

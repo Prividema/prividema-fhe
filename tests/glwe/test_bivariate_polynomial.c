@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
 #include "logger.h"
@@ -494,7 +494,6 @@ PVDA_TEST(biv_sizes, coef_numbers_and_bytes)
 	GLWEParams* params_glwe = small_params();
 	uint64_t l_a            = glwe_params_l_a(params_glwe);
 	PVDA_ASSERT(PVDA_EQ(u64, biv_coef_number(params_glwe), l_a * SN));
-	PVDA_ASSERT(PVDA_EQ(u64, biv_dft_coef_number(params_glwe), l_a * SN / 2));
 	PVDA_ASSERT(PVDA_EQ(u64, biv_bytes(params_glwe), l_a * SN * sizeof(int64_t)));
 	delete_glwe_params(params_glwe);
 }
@@ -781,11 +780,11 @@ PVDA_TEST(biv_prep, prepared_vector_gives_the_same_vmp)
 
 	PolyBiv* a                = new_biv(params_glwe);
 	PolyBiv* mat              = new_biv_custom_params(SN, nrows * ncols);
-	BE_PolyMatVmpPrep* pmat   = pvda_new_vmp_pmat(module, nrows, ncols);
+	BE_PolyMatVmpPrep* pmat   = pvdai_mat_prep_new(module, nrows, ncols);
 	BE_PolyBivVmpPrep* a_prep = new_biv_prep(module, params_glwe);
 	BE_PolyBivVmpPrep* other  = new_biv_prep_custom_params(module, 3);
-	BE_PolyBivDFT* r1         = pvda_new_biv_dft(module, ncols);
-	BE_PolyBivDFT* r2         = pvda_new_biv_dft(module, ncols);
+	BE_PolyBivDFT* r1         = pvdai_biv_dft_new(module, ncols);
+	BE_PolyBivDFT* r2         = pvdai_biv_dft_new(module, ncols);
 	PolyBiv* c1               = new_biv_custom_params(SN, ncols);
 	PolyBiv* c2               = new_biv_custom_params(SN, ncols);
 	PVDA_ASSERT((a_prep) != NULL);
@@ -793,22 +792,22 @@ PVDA_TEST(biv_prep, prepared_vector_gives_the_same_vmp)
 
 	PVDA_ASSERT(biv_random_uniform_pow2(module, a, 12) == 0);
 	PVDA_ASSERT(biv_random_uniform_pow2(module, mat, 12) == 0);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_vmp_pmat(module, pmat, mat, nrows, ncols), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_mat_coef_to_prep(module, pmat, mat, nrows, ncols, NULL), 0));
 
-	PVDA_ASSERT(PVDA_EQ(int, pvda_vmp_apply_dft(module, r1, ncols, a, pmat, nrows, ncols), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_vmp(module, r1, ncols, a, pmat, nrows, ncols, NULL), 0));
 	PVDA_ASSERT(PVDA_EQ(int, biv_to_prep(module, params_glwe, a_prep, a), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_vmp_apply_prepared_to_dft(module, r2, ncols, a_prep, nrows, pmat, nrows, ncols), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_idft(module, c1, r1, ncols), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_idft(module, c2, r2, ncols), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_prep_vmp(module, r2, ncols, a_prep, nrows, pmat, nrows, ncols, NULL), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, c1, r1, ncols, NULL), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, c2, r2, ncols, NULL), 0));
 	for (uint64_t i = 0; i < ncols * SN; ++i) PVDA_ASSERT_MSG(PVDA_EQ(i64, c1->ptr[i], c2->ptr[i]), "coef %" PRIu64, i);
 
 	delete_biv(c2);
 	delete_biv(c1);
-	pvda_delete_biv_dft(module, r2);
-	pvda_delete_biv_dft(module, r1);
+	pvdai_biv_dft_free(module, r2);
+	pvdai_biv_dft_free(module, r1);
 	delete_biv_prep(module, other);
 	delete_biv_prep(module, a_prep);
-	pvda_delete_vmp_pmat(module, pmat);
+	pvdai_mat_prep_free(module, pmat);
 	delete_biv(mat);
 	delete_biv(a);
 	delete_glwe_params(params_glwe);

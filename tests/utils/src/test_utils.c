@@ -5,11 +5,12 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include "backend_rng.h"
+#include "backend_internal.h"
 #include "glwe_params.h"
 #include "math_utils.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
+#include "rng.h"
 #include "univariate_polynomial.h"
 #include "utils.h"
 
@@ -161,7 +162,7 @@ PvdaBackend* pvda_test_backend(uint64_t nn)
 	if (!module) return NULL;
 	PvdaSeed seed;
 	pvda_test_rand_bytes(seed.bytes, PVDA_SEED_BYTES);
-	if (pvda_backend_set_rng(module, pvda_backend_rng_type(module), &seed) != 0)
+	if (pvda_backend_set_rng(module, pvda_rng_get_type(pvdai_backend_get_rng(module)), &seed) != 0)
 	{
 		pvda_delete_backend(module);
 		return NULL;

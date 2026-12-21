@@ -15,16 +15,11 @@
 // =============================================
 
 // The system source lives in compat.c, with every other OS-specific piece of code.
-int cpu_os_random_bytes(void* buf, size_t n)
+static int cpu_system_bytes(PvdaRng* rng, void* buf, size_t n)
 {
+	(void)rng;
 	if (pvda_os_random_bytes(buf, n) != 0) return log_message(LOG_ERROR, "the operating system's random source failed");
 	return 0;
-}
-
-static int cpu_system_bytes(const PvdaBackend* module, void* buf, size_t n)
-{
-	(void)module;
-	return cpu_os_random_bytes(buf, n);
 }
 
 // =============================================
@@ -48,7 +43,7 @@ static inline uint32_t rotl32(uint32_t x, int r) { return (x << r) | (x >> (32 -
 		b = rotl32(b ^ c, 7);  \
 	} while (0)
 
-void pvda_chacha20_block(const uint32_t key[8], uint64_t counter, uint64_t nonce, uint8_t out[64])
+void pvdai_chacha20_block(const uint32_t key[8], uint64_t counter, uint64_t nonce, uint8_t out[64])
 {
 	// "expand 32-byte k"
 	uint32_t in[16] = {0x61707865,
@@ -102,15 +97,15 @@ typedef struct
 	size_t pos;         ///< Bytes of block already used
 } ChaChaState;
 
-static int cpu_chacha_bytes(const PvdaBackend* module, void* buf, size_t n)
+static int cpu_chacha_bytes(PvdaRng* rng, void* buf, size_t n)
 {
-	ChaChaState* st = module->rng_state;
+	ChaChaState* st = rng->state;
 	uint8_t* out    = buf;
 	while (n > 0)
 	{
 		if (st->pos == 64)
 		{
-			pvda_chacha20_block(st->key, st->counter++, 0, st->block);
+			pvdai_chacha20_block(st->key, st->counter++, 0, st->block);
 			st->pos = 0;
 		}
 		size_t take = 64 - st->pos < n ? 64 - st->pos : n;
@@ -136,11 +131,11 @@ static void cpu_chacha_delete(void* state)
 // |                                           |
 // =============================================
 
-int pvda_cpu_rng_init(PvdaRngVirtualTable* vt, void** state, const PvdaSeed* seed)
+int pvdai_rng_cpu_init(PvdaRng* rng, const PvdaSeed* seed)
 {
 	if (!seed)
 	{
-		vt->pvda_rng_bytes = cpu_system_bytes;
+		rng->vt.bytes = cpu_system_bytes;
 		return 0;
 	}
 
@@ -156,8 +151,8 @@ int pvda_cpu_rng_init(PvdaRngVirtualTable* vt, void** state, const PvdaSeed* see
 	st->counter = 0;
 	st->pos     = 64;  // no block generated yet
 
-	*state             = st;
-	vt->pvda_rng_bytes = cpu_chacha_bytes;
-	vt->delete_state   = cpu_chacha_delete;
+	rng->state         = st;
+	rng->vt.bytes      = cpu_chacha_bytes;
+	rng->vt.free_state = cpu_chacha_delete;
 	return 0;
 }

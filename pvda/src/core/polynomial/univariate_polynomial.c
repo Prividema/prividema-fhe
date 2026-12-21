@@ -7,7 +7,7 @@
 #include <stdlib.h>
 
 #include "backend.h"
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "compat.h"
 
 // =============================================
@@ -30,18 +30,18 @@ void delete_univ_znx(PolyUnivZnx* pol) { pvda_aligned_free(pol); }
 // |                                           |
 // =============================================
 
-BE_PolyUnivZnxDFT* new_univ_znx_dft(const PvdaBackend* module) { return pvda_new_univ_znx_dft(module); }
+BE_PolyUnivZnxDFT* new_univ_znx_dft(const PvdaBackend* module) { return pvdai_univ_dft_new(module); }
 
-void delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol) { pvda_delete_univ_znx_dft(module, pol); }
+void delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol) { pvdai_univ_dft_free(module, pol); }
 
 int univ_znx_to_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* res_dft, const PolyUnivZnx* a)
 {
-	return pvda_univ_znx_to_dft(module, res_dft, a);
+	return pvdai_univ_coef_to_dft(module, res_dft, a);
 }
 
 int univ_dft_to_znx(const PvdaBackend* module, PolyUnivZnx* res, const BE_PolyUnivZnxDFT* a_dft)
 {
-	return pvda_univ_znx_idft(module, res, a_dft);
+	return pvdai_univ_dft_to_coef(module, res, a_dft, NULL);
 }
 
 // =============================================
@@ -50,16 +50,13 @@ int univ_dft_to_znx(const PvdaBackend* module, PolyUnivZnx* res, const BE_PolyUn
 // |                                           |
 // =============================================
 
-BE_PolyUnivSvpPrep* new_univ_svp_prep(const PvdaBackend* module) { return pvda_new_univ_svp_prep(module); }
+BE_PolyUnivSvpPrep* new_univ_svp_prep(const PvdaBackend* module) { return pvdai_univ_prep_new(module); }
 
-void delete_univ_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* pol)
-{
-	pvda_delete_univ_svp_prep(module, pol);
-}
+void delete_univ_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* pol) { pvdai_univ_prep_free(module, pol); }
 
 int univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res_prep, const PolyUnivZnx* a)
 {
-	return pvda_univ_znx_to_svp_prep(module, res_prep, a);
+	return pvdai_univ_coef_to_prep(module, res_prep, a);
 }
 
 // =============================================

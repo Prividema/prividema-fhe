@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
@@ -157,7 +157,7 @@ GLWEGadgetCiphertextPrep* new_glwegadget_prep(const PvdaBackend* module, const G
 	glwegad_prep->params = params_glwegadget;
 
 	glwegad_prep->mat =
-	    pvda_new_vmp_pmat(module, params_glwegadget->l_tilde, glwe_params_n_limbs(params_glwegadget->params_glwe));
+	    pvdai_mat_prep_new(module, params_glwegadget->l_tilde, glwe_params_n_limbs(params_glwegadget->params_glwe));
 	CHECK_ALLOC(glwegad_prep->mat, "prepared matrix allocation failed in new_glwegadget_prep");
 
 	return glwegad_prep;
@@ -170,7 +170,7 @@ cleanup:
 void delete_glwegadget_prep(GLWEGadgetCiphertextPrep* glwegadget_prep_ct)
 {
 	if (!glwegadget_prep_ct) return;
-	pvda_delete_vmp_pmat(glwegadget_prep_ct->module, glwegadget_prep_ct->mat);
+	pvdai_mat_prep_free(glwegadget_prep_ct->module, glwegadget_prep_ct->mat);
 	free(glwegadget_prep_ct);
 }
 
@@ -184,7 +184,7 @@ int glwegadget_prepare(const PvdaBackend* module, GLWEGadgetCiphertextPrep* glwe
 
 	uint64_t nn         = glwegadget_prep_ct->params->params_glwe->nn;
 	PolyBiv gadget_flat = biv_view(nn, nrows * ncols, (int64_t)nn, glwegadget_ct->mat);
-	CHECK_CALL(pvda_biv_to_vmp_pmat(module, glwegadget_prep_ct->mat, &gadget_flat, nrows, ncols),
+	CHECK_CALL(pvdai_mat_coef_to_prep(module, glwegadget_prep_ct->mat, &gadget_flat, nrows, ncols, NULL),
 	           "VMP prepare for GLWEGadget prepare failed");
 
 	status = 0;

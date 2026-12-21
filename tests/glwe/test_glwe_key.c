@@ -2,7 +2,7 @@
 #include <inttypes.h>
 #include <stdint.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "core/glwe/glwe_key.h"
 #include "logger.h"
@@ -260,7 +260,7 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 	int64_t one[KN]    = {1}, got[KN];  // the constant polynomial 1
 	PolyBiv one_biv    = biv_view(KN, 1, KN, one);
 	PolyBiv got_biv    = biv_view(KN, 1, KN, got);
-	BE_PolyBivDFT* dft = pvda_new_biv_dft(module, 1);
+	BE_PolyBivDFT* dft = pvdai_biv_dft_new(module, 1);
 	for (uint64_t j = 0; j < KK; ++j)
 	{
 		// Coefficient copy, as a view into the prepared key
@@ -271,13 +271,13 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 		// Prepared component j: s_j * 1 = s_j
 		BE_PolyUnivSvpPrep* s_j = glwe_prepared_sk_extract_poly_prep(sk_prep, j);
 		PVDA_ASSERT((s_j) != NULL);
-		PVDA_ASSERT(PVDA_EQ(int, pvda_svp_apply_dft(module, dft, 1, s_j, &one_biv), 0));
-		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_idft(module, &got_biv, dft, 1), 0));
+		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, dft, 1, s_j, &one_biv), 0));
+		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &got_biv, dft, 1, NULL), 0));
 		for (int p = 0; p < KN; ++p)
 			PVDA_ASSERT_MSG(PVDA_EQ(i64, got[p], sk->values[j * KN + p]), "component %" PRIu64 " coef %d", j, p);
 	}
 
-	pvda_delete_biv_dft(module, dft);
+	pvdai_biv_dft_free(module, dft);
 	delete_glwe_secret_key_prepared(sk_prep);
 	delete_glwe_secret_key_prepared(NULL);
 	delete_glwe_secret_key(sk);

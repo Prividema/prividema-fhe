@@ -116,11 +116,6 @@ uint64_t glwe_params_bytes(const GLWEParams* params_glwe)
 }
 uint64_t glwe_coef_number(const GLWEParams* params_glwe) { return glwe_params_n_limbs(params_glwe) * params_glwe->nn; }
 
-uint64_t glwe_coef_number_dft(const GLWEParams* params_glwe)
-{
-	return glwe_params_n_limbs(params_glwe) * params_glwe->nn / 2;
-}
-
 double glwe_bivariate_epsilon(const GLWEParams* params_glwe)
 {
 	return ldexp(1.0, -(int)(glwe_params_l_b(params_glwe) * params_glwe->kappa));

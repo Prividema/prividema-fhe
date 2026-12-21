@@ -44,7 +44,6 @@ PVDA_TEST(glwe_params_layout, l_a_l_b_and_sizes)
 	PVDA_ASSERT(PVDA_EQ(u64, glwe_params_l_b(eq_params), 5));
 	PVDA_ASSERT(PVDA_EQ(u64, glwe_params_n_limbs(eq_params), 15));
 	PVDA_ASSERT(PVDA_EQ(u64, glwe_coef_number(eq_params), 15 * 64));
-	PVDA_ASSERT(PVDA_EQ(u64, glwe_coef_number_dft(eq_params), 15 * 64 / 2));
 	PVDA_ASSERT(PVDA_EQ(u64, glwe_params_bytes(eq_params), 15 * 64 * sizeof(int64_t)));
 	PVDA_ASSERT(PVDA_EQ(dbl, glwe_bivariate_epsilon(eq_params), ldexp(1.0, -50)));
 

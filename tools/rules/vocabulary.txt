@@ -6,7 +6,7 @@
 # what a function acts on; a function name starts with one of these
 backend rng scratch status seed params
 poly univ biv znx tnx rnx mp
-glwe ggsw gadget lwe
+glwe ggsw gadget lwe mat ntt
 sk pk key ksk autokey
 heint hefp hebits
 complex log
@@ -21,13 +21,14 @@ encrypt decrypt keygen apply rotate automorphism decompose recompose
 encode decode sample extract expand trace
 external product cmux
 init count bytes size print
+svp vmp take release is
 
 [qualifiers]
-inplace acc
+inplace acc const
 uniform normal binomial ternary binary
 scratch
 
 [words]
 # anything else: units, connectors, adjectives
 to from of at by with
-limb limbs bits base
+limb limbs bits base pow2 type seeded default available root

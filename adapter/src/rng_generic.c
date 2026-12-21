@@ -2,10 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "backend_private.h"
 #include "compat.h"
 #include "logger.h"
 #include "math_utils.h"
+#include "rng_private.h"
 
 /**
  * @file rng_generic.c
@@ -26,17 +26,17 @@
 /** @brief Buffered stream of random 64-bit words, refilled RNG_CHUNK_WORDS at a time. */
 typedef struct
 {
-	const PvdaBackend* module;
+	PvdaRng* rng;
 	uint64_t buf[RNG_CHUNK_WORDS];
 	size_t pos;
 	size_t len;
 } WordStream;
 
-static inline void word_stream_init(WordStream* s, const PvdaBackend* module)
+static inline void word_stream_init(WordStream* s, PvdaRng* rng)
 {
-	s->module = module;
-	s->pos    = 0;
-	s->len    = 0;
+	s->rng = rng;
+	s->pos = 0;
+	s->len = 0;
 }
 
 /**
@@ -49,7 +49,7 @@ static inline int word_stream_next(WordStream* s, uint64_t remaining_hint, uint6
 	{
 		size_t len = remaining_hint < RNG_CHUNK_WORDS ? (size_t)remaining_hint : RNG_CHUNK_WORDS;
 		if (len == 0) len = 1;
-		if (s->module->rng_vt.pvda_rng_bytes(s->module, s->buf, len * sizeof(uint64_t)) < 0) return -1;
+		if (s->rng->vt.bytes(s->rng, s->buf, len * sizeof(uint64_t)) < 0) return -1;
 		s->pos = 0;
 		s->len = len;
 	}
@@ -63,7 +63,7 @@ static inline int word_stream_next(WordStream* s, uint64_t remaining_hint, uint6
 // |                                           |
 // =============================================
 
-static int generic_uniform_pow2_vec(const PvdaBackend* module, int64_t* res, uint64_t n, uint64_t nb_bits)
+static int generic_uniform_pow2_vec(PvdaRng* rng, int64_t* res, uint64_t n, uint64_t nb_bits)
 {
 	if (nb_bits == 0 || nb_bits > 64)
 	{
@@ -71,7 +71,7 @@ static int generic_uniform_pow2_vec(const PvdaBackend* module, int64_t* res, uin
 		return -1;
 	}
 	if (n == 0) return 0;
-	if (module->rng_vt.pvda_rng_bytes(module, res, n * sizeof(int64_t)) < 0) return -1;
+	if (rng->vt.bytes(rng, res, n * sizeof(int64_t)) < 0) return -1;
 
 	if (nb_bits < 64)
 	{
@@ -82,7 +82,7 @@ static int generic_uniform_pow2_vec(const PvdaBackend* module, int64_t* res, uin
 	return 0;
 }
 
-static int generic_uniform_range_vec(const PvdaBackend* module, int64_t* res, uint64_t n, int64_t low, int64_t high)
+static int generic_uniform_range_vec(PvdaRng* rng, int64_t* res, uint64_t n, int64_t low, int64_t high)
 {
 	if (low > high)
 	{
@@ -92,14 +92,14 @@ static int generic_uniform_range_vec(const PvdaBackend* module, int64_t* res, ui
 	uint64_t delta = (uint64_t)high - (uint64_t)low;  // number of values - 1
 
 	// Full range: every 64-bit word is a valid sample
-	if (delta == UINT64_MAX) return module->rng_vt.pvda_rng_bytes(module, res, n * sizeof(int64_t));
+	if (delta == UINT64_MAX) return rng->vt.bytes(rng, res, n * sizeof(int64_t));
 
 	// Rejection sampling on the smallest power of 2 covering [0, delta]: acceptance probability > 1/2
 	int bits      = delta == 0 ? 0 : 64 - pvda_clz64(delta);
 	uint64_t mask = bits == 64 ? UINT64_MAX : (1ULL << bits) - 1;
 
 	WordStream s;
-	word_stream_init(&s, module);
+	word_stream_init(&s, rng);
 	for (uint64_t i = 0; i < n; ++i)
 	{
 		uint64_t w;
@@ -113,10 +113,10 @@ static int generic_uniform_range_vec(const PvdaBackend* module, int64_t* res, ui
 	return 0;
 }
 
-static int generic_binary_vec(const PvdaBackend* module, int64_t* res, uint64_t n)
+static int generic_binary_vec(PvdaRng* rng, int64_t* res, uint64_t n)
 {
 	WordStream s;
-	word_stream_init(&s, module);
+	word_stream_init(&s, rng);
 	uint64_t w = 0;
 	for (uint64_t i = 0; i < n; ++i)
 	{
@@ -153,7 +153,7 @@ static inline int popcount_bits(WordStream* s, uint64_t k, uint64_t words_hint, 
 	return 0;
 }
 
-static int generic_centered_binomial_vec(const PvdaBackend* module, int64_t* res, uint64_t n, uint64_t eta)
+static int generic_centered_binomial_vec(PvdaRng* rng, int64_t* res, uint64_t n, uint64_t eta)
 {
 	if (eta > (uint64_t)INT64_MAX)
 	{
@@ -168,7 +168,7 @@ static int generic_centered_binomial_vec(const PvdaBackend* module, int64_t* res
 
 	uint64_t words_per_sample = 2 * ((eta + 63) / 64);
 	WordStream s;
-	word_stream_init(&s, module);
+	word_stream_init(&s, rng);
 	for (uint64_t i = 0; i < n; ++i)
 	{
 		uint64_t hint = (n - i) * words_per_sample;
@@ -186,7 +186,7 @@ static int generic_centered_binomial_vec(const PvdaBackend* module, int64_t* res
 // |                                           |
 // =============================================
 
-static int generic_normal_vec(const PvdaBackend* module, double* res, uint64_t n, double mu, double sigma)
+static int generic_normal_vec(PvdaRng* rng, double* res, uint64_t n, double mu, double sigma)
 {
 	if (!isfinite(mu) || !isfinite(sigma) || sigma < 0)
 	{
@@ -196,7 +196,7 @@ static int generic_normal_vec(const PvdaBackend* module, double* res, uint64_t n
 
 	// Box-Muller: two uniforms give two independent standard normal samples.
 	WordStream s;
-	word_stream_init(&s, module);
+	word_stream_init(&s, rng);
 	for (uint64_t i = 0; i < n; i += 2)
 	{
 		uint64_t w1, w2;
@@ -216,11 +216,11 @@ static int generic_normal_vec(const PvdaBackend* module, double* res, uint64_t n
 	return 0;
 }
 
-void pvda_rng_fill_generic(PvdaRngVirtualTable* vt)
+void pvdai_rng_init_generic(PvdaRngVirtualTable* vt)
 {
-	vt->pvda_rng_uniform_pow2_vec      = generic_uniform_pow2_vec;
-	vt->pvda_rng_uniform_range_vec     = generic_uniform_range_vec;
-	vt->pvda_rng_binary_vec            = generic_binary_vec;
-	vt->pvda_rng_centered_binomial_vec = generic_centered_binomial_vec;
-	vt->pvda_rng_normal_vec            = generic_normal_vec;
+	vt->uniform_pow2 = generic_uniform_pow2_vec;
+	vt->uniform      = generic_uniform_range_vec;
+	vt->binary       = generic_binary_vec;
+	vt->binomial     = generic_centered_binomial_vec;
+	vt->normal       = generic_normal_vec;
 }

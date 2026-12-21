@@ -11,7 +11,6 @@
 #include "glwe_key.h"
 #include "hefp.h"
 #include "heint.h"
-#include "pvda_ffts.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"
@@ -74,7 +73,6 @@ PVDA_TEST_P(heint_roundtrip, encrypted_random_slots, PvdaTstParams, default_para
 	uint64_t nn = params_glwe->nn;
 	uint64_t t  = heint_modulus(nn);
 	PVDA_ASSERT(PVDA_LE(u64, t, UINT64_C(1) << 31));
-	PVDA_ASSERT(ntt_table_generate(module, t) == 0);
 
 	Session s      = session_new(module, params_glwe);
 	uint64_t* in   = malloc(nn * sizeof(uint64_t));

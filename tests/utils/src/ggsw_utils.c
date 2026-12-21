@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
@@ -46,14 +46,14 @@ void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const GLW
 		// Computes -m * sk_j / 2^{i*kappa_tilde}
 		if (sk_idx < params_ggsw->k_tilde)
 		{
-			PVDA_ASSERT(pvda_svp_apply_dft_to_dft(module, pvda_univ_dft_as_biv_dft(module, m_skj_univ_dft), 1,
-			                                      glwe_prepared_sk_extract_poly_prep(sk_prep, sk_idx),
-			                                      pvda_univ_dft_as_biv_dft_const(module, m_univ_dft), 1) == 0);
+			PVDA_ASSERT(pvdai_biv_dft_svp(module, pvdai_univ_dft_view(module, m_skj_univ_dft), 1,
+			                              glwe_prepared_sk_extract_poly_prep(sk_prep, sk_idx),
+			                              pvdai_univ_dft_view_const(module, m_univ_dft), 1) == 0);
 
 			PolyBiv m_skj_vec = biv_view(nn, 1, nn, m_skj_univ);
 			PVDA_ASSERT(univ_dft_to_znx(module, m_skj_univ, m_skj_univ_dft) == 0);
 
-			PVDA_ASSERT(pvda_biv_negate(module, &m_skj_vec, &m_skj_vec) == 0);
+			PVDA_ASSERT(pvdai_biv_neg(module, &m_skj_vec, &m_skj_vec) == 0);
 		}
 
 		for (uint64_t p = 0; p < params_glwe->nn; p++)

@@ -3,63 +3,58 @@
 
 #include <stdint.h>
 
+#include "pvda_types.h"
+#include "rng.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
- * @brief Opaque internal type for the prividema backend object type
+ * @file backend.h
+ *
+ * @brief The backend: the implementation of the transform-domain arithmetic for one ring dimension.
+ *
+ * A backend is created by the constructor of its implementation and freed with pvda_delete_backend. Objects created
+ * with a backend are used with that backend only.
  */
+
+/** @brief Opaque backend. */
 typedef struct pvda_module_t PvdaBackend;
 
 /**
- * @brief Configuration struct for a Prividema-FHE backend
+ * @brief Creates a backend on spqlios-arithmetic (FFT64).
  *
- * Still very much a work in progress
- */
-typedef struct pvda_module_config_t
-{
-	uint64_t nn;
-
-} PvdaBackendConfig;
-
-//Legacy backend port functions
-//
-/**
- * @brief Utility function (and stopgap function until
- * we have the config object system working) to create a
- * backend that uses the spqlios backend
+ * @param nn The ring dimension, a power of two, at least 2
  *
- * @param nn Parameter N
+ * @return The backend, or NULL if nn is invalid or the allocation fails.
  */
 PvdaBackend* pvda_new_spqlios_backend(int nn);
 
-// The backend also holds the randomness: see backend_rng.h (pvda_backend_set_rng) for its RNG and the samplers.
-
-/**
- * NOT YET IMPLEMENTED
- * @brief Create a new backend according to the configuration struct
- *
- *
- * @param config A backend configuration struct
- *
- * @return NULL in case of failure, a pointer to the new backend otherwise
- */
-PvdaBackend* pvda_new_backend(PvdaBackendConfig config);
-
-/**
- * @brief Delete a Prividema-FHE backend
- *
- * @param module The backend to delete
- */
+/** @brief Frees a backend. Accepts NULL. */
 void pvda_delete_backend(PvdaBackend* module);
 
-/**
- * @brief Retrieves parameter N for a given Prividema-FHE backend
- *
- * @param module The backend
- *
- * @return Parameter N
- */
+/** @brief Returns the ring dimension of a backend. */
 uint64_t pvda_module_extract_nn(const PvdaBackend* module);
 
-// Random number generation of the backend (included last: it uses PvdaBackend)
-#include "backend_rng.h"
+// =============================================
+// |                                           |
+// |              RNG of the backend           |
+// |                                           |
+// =============================================
+
+/**
+ * @brief Replaces the RNG of a backend, which key generation, encryption and sampling draw from.
+ *
+ * A new backend holds an RNG of type pvda_rng_get_default_type() in system mode. Calling this function again with the
+ * same seed restarts the stream from the beginning.
+ *
+ * @retval -1 if type is not available or the RNG creation fails. The previous RNG of the backend is then kept.
+ */
+int pvda_backend_set_rng(PvdaBackend* module, PvdaRngType type, const PvdaSeed* seed);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

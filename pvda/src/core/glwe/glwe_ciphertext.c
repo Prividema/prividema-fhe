@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
 #include "random_polynomial.h"
@@ -114,7 +114,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 
 			// Computes DFT(sk_j) * DFT(a_j)
 			PolyBiv a_j = glwe_extract_poly_view(glwe, j);
-			pvda_svp_apply_dft(module, as_j_dft, l_a, sk_j_univ_dft, &a_j);
+			pvdai_biv_svp(module, as_j_dft, l_a, sk_j_univ_dft, &a_j);
 
 			// Undo DFT to retrieve sk_j * a_j
 			CHECK_CALL(biv_from_dft(module, params_glwe, as_j, as_j_dft),
@@ -128,7 +128,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 		BE_PolyUnivSvpPrep* sk_j_univ_dft = glwe_prepared_sk_extract_poly_prep(sk_prep, 0);
 
 		PolyBiv a_0 = glwe_extract_poly_view(glwe, 0);
-		pvda_svp_apply_dft(module, as_j_dft, l_a, sk_j_univ_dft, &a_0);
+		pvdai_biv_svp(module, as_j_dft, l_a, sk_j_univ_dft, &a_0);
 
 		CHECK_CALL(biv_from_dft(module, params_glwe, acc, as_j_dft),
 		           "vec_znx_idft_p failed in glwe_secret_encrypt_phase");
@@ -226,7 +226,7 @@ int glwe_secret_decrypt(const PvdaBackend* module, PolyBiv* res, const GLWESecre
 		//const PolyUnivZnx* a_j        = glwe_extract_start_poly(glwe, j);
 
 		PolyBiv a_j = glwe_extract_poly_view(glwe, j);
-		pvda_svp_apply_dft(module, as_j_dft, l_a, sk_j_univ_dft, &a_j);
+		pvdai_biv_svp(module, as_j_dft, l_a, sk_j_univ_dft, &a_j);
 
 		// Computes sk_j * a_j by inverting the DFT
 		CHECK_CALL(biv_from_dft(module, params_glwe, as_j, as_j_dft),
@@ -271,7 +271,7 @@ GLWECiphertextDFT* new_glwe_dft(const PvdaBackend* module, const GLWEParams* par
 	glwe_dft->params = params_glwe;
 
 	// Backend-allocated DFT vector, one entry per limb, initialized to 0 by the backend
-	glwe_dft->vec = pvda_new_biv_dft(module, glwe_params_n_limbs(params_glwe));
+	glwe_dft->vec = pvdai_biv_dft_new(module, glwe_params_n_limbs(params_glwe));
 	CHECK_ALLOC(glwe_dft->vec, "glwe_dft's calloc failed in new_glwe_dft.");
 
 	return glwe_dft;
@@ -284,7 +284,7 @@ cleanup:
 void delete_glwe_dft(GLWECiphertextDFT* glwe)
 {
 	if (!glwe) return;
-	pvda_delete_biv_dft(glwe->module, glwe->vec);
+	pvdai_biv_dft_free(glwe->module, glwe->vec);
 	free(glwe);
 }
 
@@ -297,7 +297,7 @@ void delete_glwe_dft(GLWECiphertextDFT* glwe)
 int glwe_coef_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft, const GLWECiphertext* glwe_ct)
 {
 	PolyBiv glwe_flattened = glwe_as_biv(glwe_ct);
-	int status = pvda_biv_to_dft(module, res_dft->vec, glwe_params_n_limbs(glwe_ct->params), &glwe_flattened);
+	int status = pvdai_biv_coef_to_dft(module, res_dft->vec, glwe_params_n_limbs(glwe_ct->params), &glwe_flattened);
 	if (status < 0) log_message(LOG_ERROR, "DFT on GLWE failed");
 	return status;
 }
@@ -305,7 +305,8 @@ int glwe_coef_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft, cons
 int glwe_dft_to_coef(const PvdaBackend* module, GLWECiphertext* res_ct, const GLWECiphertextDFT* glwe_dft)
 {
 	PolyBiv glwe_flattened = glwe_as_biv(res_ct);
-	int status = pvda_biv_idft(module, &glwe_flattened, glwe_dft->vec, glwe_params_n_limbs(glwe_dft->params));
+	int status =
+	    pvdai_biv_dft_to_coef(module, &glwe_flattened, glwe_dft->vec, glwe_params_n_limbs(glwe_dft->params), NULL);
 	if (status < 0) log_message(LOG_ERROR, "iDFT on GLWE failed");
 	return status;
 }

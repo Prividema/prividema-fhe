@@ -21,8 +21,7 @@
  * @param in     A vector of n_slots integers in Z_t
  *
  * @note For now only n_slots = N is supported
- * @note t must be a prime with t = 1 mod 2N and t <= 2^31, and ntt_table_generate(backend, t) must have been
- *       called beforehand, otherwise the function fails with "root table not found"
+ * @note t must be a prime with t = 1 mod 2N and t <= 2^31
  *
  * @retval 0 if it succeeds
  * @retval -1 in case of error/failure
@@ -43,8 +42,7 @@ int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyB
  * @param in     A bivariate polynomial encoding some HEInt numbers
  *
  * @note For now only n_slots = N is supported
- * @note t must be a prime with t = 1 mod 2N and t <= 2^31, and ntt_table_generate(backend, t) must have been
- *       called beforehand, otherwise the function fails with "root table not found"
+ * @note t must be a prime with t = 1 mod 2N and t <= 2^31
  *
  * @retval 0 if it succeeds
  * @retval -1 in case of error/failure

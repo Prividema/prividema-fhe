@@ -322,17 +322,6 @@ int biv_to_prep(const PvdaBackend* module, const GLWEParams* params_glwe, BE_Pol
 uint64_t biv_coef_number(const GLWEParams* params_glwe);
 
 /**
- * @brief The number of coefficients in bivariate polynomial.
- *
- * @param params_glwe The bivariate GLWE parameters.
- * @return The number of coefficients in a bivariate polynomial.
- *
- * @note The number of independent coefficients of a polynomial in the DFT domain is half the number of coefficients in
- * \ZnX, due to conjugate symmetry when the polynomial has real (or integer) coefficients.
- */
-uint64_t biv_dft_coef_number(const GLWEParams* params_glwe);
-
-/**
  * @brief Returns the number of bytes needed to store a bivariate polynomial.
  *
  * @param params_glwe The GLWE parameters.

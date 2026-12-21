@@ -29,6 +29,7 @@ backends/  spqlios-arithmetic                third-party, used only by adapter/i
 
 - Polynomial *types* sit below the adapter because its interface uses them. Polynomial *operations* sit above it because they call it.
 - A private header (`*_private.h`, or anything under `adapter/*/impls/`) is used only within its layer and by that layer's tests.
+- An internal header (`*_internal.h`) declares the `pvdai_` functions that a layer provides to the layers above it. It is not part of the public API.
 - Third-party headers are included only in `adapter/*/impls/`, OS headers only in `compat` (see [Portability](#portability)).
 - A new module is a new folder at the lowest layer it fits, depending only on layers below.
 
@@ -57,7 +58,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 | Macro | `PVDA_<UPPER_SNAKE>` | `PVDA_SEED_BYTES` |
 | Include guard | `PVDA_<PATH>_H` | `PVDA_GLWE_GLWE_H` |
 | Public header | `include/pvda/<module>/<object>.h` | `include/pvda/glwe/glwe.h` |
-| Internal, shared across files | `pvdai_…`, same grammar, private header, hidden visibility | `pvdai_biv_decompose` |
+| Internal, shared across files | `pvdai_…`, same grammar, internal or private header, hidden visibility | `pvdai_biv_decompose` |
 | `static` function | free `snake_case` | |
 
 - Domains: `coef` (the default, omitted except in conversions), `dft`, `prep`.

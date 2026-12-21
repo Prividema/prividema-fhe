@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
@@ -103,9 +103,9 @@ int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GL
 			if (j < k_tilde)
 			{
 				// Computes DFT(msg * sk_j)
-				CHECK_CALL(pvda_svp_apply_dft_to_dft(module, pvda_univ_dft_as_biv_dft(module, m_skj_univ_dft), 1,
-				                                     glwe_prepared_sk_extract_poly_prep(sk_prep, j),
-				                                     pvda_univ_dft_as_biv_dft_const(module, m_univ_dft), 1),
+				CHECK_CALL(pvdai_biv_dft_svp(module, pvdai_univ_dft_view(module, m_skj_univ_dft), 1,
+				                             glwe_prepared_sk_extract_poly_prep(sk_prep, j),
+				                             pvdai_univ_dft_view_const(module, m_univ_dft), 1),
 				           "svp_apply_dft_to_dft failed in ggsw_secret_encrypt");
 
 				// Invert the DFT to get -msg * sk_j
@@ -114,7 +114,7 @@ int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GL
 
 				// Negate in coefficient space to get -msg * sk_j
 				PolyBiv m_skj_vec = biv_view(nn, 1, nn, m_skj_univ);
-				CHECK_CALL(pvda_biv_negate(module, &m_skj_vec, &m_skj_vec), "negation failed in ggsw_secret_encrypt");
+				CHECK_CALL(pvdai_biv_neg(module, &m_skj_vec, &m_skj_vec), "negation failed in ggsw_secret_encrypt");
 			}
 
 			CHECK_CALL(univ_znx_to_biv(params_glwe, glwe_biv_msg, (j == k_tilde) ? m_univ : m_skj_univ,
@@ -157,7 +157,7 @@ GGSWCiphertextPrep* new_ggsw_prep(const PvdaBackend* module, const GGSWParams* p
 
 	// Same dimensions as the ones used by ggsw_prepare
 	ggsw_prep->mat =
-	    pvda_new_vmp_pmat(module, ggsw_num_rows(params_ggsw), glwe_params_n_limbs(params_ggsw->params_glwe));
+	    pvdai_mat_prep_new(module, ggsw_num_rows(params_ggsw), glwe_params_n_limbs(params_ggsw->params_glwe));
 	CHECK_ALLOC(ggsw_prep->mat, "prepared matrix allocation failed in new_ggsw_prep");
 
 	return ggsw_prep;
@@ -169,7 +169,7 @@ cleanup:
 void delete_ggsw_prep(GGSWCiphertextPrep* ggsw_prep)
 {
 	if (!ggsw_prep) return;
-	pvda_delete_vmp_pmat(ggsw_prep->module, ggsw_prep->mat);
+	pvdai_mat_prep_free(ggsw_prep->module, ggsw_prep->mat);
 	free(ggsw_prep);
 }
 
@@ -181,7 +181,7 @@ int ggsw_prepare(const PvdaBackend* module, GGSWCiphertextPrep* ggsw_prep, const
 	size_t ncols = glwe_params_n_limbs(ggsw_prep->params->params_glwe);
 
 	PolyBiv ggsw_flattened = ggsw_as_biv(ggsw_ct);
-	CHECK_CALL(pvda_biv_to_vmp_pmat(module, ggsw_prep->mat, &ggsw_flattened, nrows, ncols),
+	CHECK_CALL(pvdai_mat_coef_to_prep(module, ggsw_prep->mat, &ggsw_flattened, nrows, ncols, NULL),
 	           "ggsw_prepare(): VMP prepare failed");
 
 	status = 0;

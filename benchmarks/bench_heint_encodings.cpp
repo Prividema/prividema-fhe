@@ -7,7 +7,6 @@ extern "C" {
 #include "backend.h"
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
-#include "pvda_ffts.h"
 #include "schemes/heint.h"
 #include "univariate_polynomial.h"
 }
@@ -27,7 +26,6 @@ void bench_heint_encoding(benchmark::State& state)
 	memset(initial_vec, 0, univ_rnx_bytes(params_glwe));
 	uint64_t nn = params_glwe->nn;
 
-	ntt_table_generate(module, TBASE);
 	for (auto _ : state)
 	{
 		heint_encode(module, params_glwe, interm_vec, nn, TBASE, initial_vec);
@@ -54,7 +52,6 @@ void bench_heint_decoding(benchmark::State& state)
 	memset(interm_vec->ptr, 0, biv_bytes(params_glwe));
 	PolyUnivTnX* tmp_tnx = new_univ_tnx(params_glwe);
 
-	ntt_table_generate(module, TBASE);
 	uint64_t nn = params_glwe->nn;
 
 	for (auto _ : state)

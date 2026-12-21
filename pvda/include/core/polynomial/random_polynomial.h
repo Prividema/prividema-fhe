@@ -12,8 +12,7 @@
  *
  * @brief Random polynomials of every prividema polynomial type.
  *
- * Every function draws its randomness from the RNG of the backend (see backend_rng.h), whose implementation is
- * chosen independently of the arithmetic one.
+ * Every function draws its randomness from the RNG of the backend (see pvda_backend_set_rng in backend.h).
  *
  * Available distributions:
  *

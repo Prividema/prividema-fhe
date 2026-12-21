@@ -2,11 +2,10 @@
 #include <inttypes.h>
 #include <stdint.h>
 
-#include "backend_private.h"
+#include "backend.h"
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
 #include "heint.h"
-#include "pvda_ffts.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"
@@ -22,7 +21,6 @@ PVDA_TEST(heint_enc, sanity1)
 	PolyUnivTnX* in_tnx = new_univ_tnx(params_glwe);
 	PolyBiv* biv_out    = new_biv(params_glwe);
 
-	ntt_table_generate(module, t);
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st = heint_encode(module, params_glwe, biv_out, nn, t, in_tnx);
@@ -45,7 +43,6 @@ PVDA_TEST(heint_enc, backforth)
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 	PolyBiv* biv_out     = new_biv(params_glwe);
 
-	ntt_table_generate(module, t);
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st  = heint_encode(module, params_glwe, biv_out, nn, t, in_tnx);
@@ -76,7 +73,6 @@ PVDA_TEST(heint_enc, backforth3)
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 	PolyBiv* biv_out     = new_biv(params_glwe);
 
-	ntt_table_generate(module, t);
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st  = heint_encode(module, params_glwe, biv_out, nn, t, in_tnx);
@@ -108,7 +104,6 @@ PVDA_TEST(heint_enc, backforth2)
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 	PolyBiv* biv_out     = new_biv(params_glwe);
 
-	ntt_table_generate(module, t);
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st  = heint_encode(module, params_glwe, biv_out, nn, t, in_tnx);
@@ -144,7 +139,6 @@ PVDA_TEST(heint_enc, backforth_large_t)
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 	PolyBiv* biv_out     = new_biv(params_glwe);
 
-	PVDA_ASSERT(PVDA_EQ(i32, ntt_table_generate(module, t), 0));
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st  = heint_encode(module, params_glwe, biv_out, nn, t, in_tnx);
@@ -176,7 +170,6 @@ PVDA_TEST(heint_internals, backforth_large_t)
 	PolyUnivTnX* mid_tnx = new_univ_tnx(params_glwe);
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 
-	PVDA_ASSERT(PVDA_EQ(i32, ntt_table_generate(module, t), 0));
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st  = internal_slow_intt_heint(module, mid_tnx, in_tnx, t);
@@ -207,7 +200,6 @@ PVDA_TEST(heint_internals, sanity1)
 	PolyUnivTnX* in_tnx  = new_univ_tnx(params_glwe);
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 
-	ntt_table_generate(module, t);
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st = internal_slow_intt_heint(module, out_tnx, in_tnx, t);
@@ -229,7 +221,6 @@ PVDA_TEST(heint_internals, sanity2)
 	PolyUnivTnX* in_tnx  = new_univ_tnx(params_glwe);
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 
-	ntt_table_generate(module, t);
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st = internal_slow_ntt_heint(module, out_tnx, in_tnx, t);
@@ -252,7 +243,6 @@ PVDA_TEST(heint_internals, backforth)
 	PolyUnivTnX* mid_tnx = new_univ_tnx(params_glwe);
 	PolyUnivTnX* out_tnx = new_univ_tnx(params_glwe);
 
-	ntt_table_generate(module, t);
 	univ_znx_random_uniform(module, (PolyUnivZnx*)in_tnx, nn, 0, t - 1);
 
 	int st  = internal_slow_intt_heint(module, mid_tnx, in_tnx, t);
@@ -290,7 +280,6 @@ PVDA_TEST(heint_edge, boundary_slot_values_round_trip)
 	uint64_t out[8];
 	PolyBiv* biv = new_biv(params_glwe);
 
-	ntt_table_generate(module, t);
 	PVDA_ASSERT(PVDA_EQ(i32, heint_encode(module, params_glwe, biv, nn, t, in), 0));
 	PVDA_ASSERT(PVDA_EQ(i32, heint_decode(module, params_glwe, out, nn, t, biv), 0));
 	for (int i = 0; i < 8; ++i) PVDA_ASSERT_MSG(PVDA_EQ(u64, out[i], in[i]), "slot %d", i);
@@ -305,7 +294,7 @@ PVDA_TEST(heint_edge, boundary_slot_values_round_trip)
 	pvda_delete_backend(module);
 }
 
-PVDA_TEST(heint_edge, rejects_unsupported_slots_and_unknown_modulus)
+PVDA_TEST(heint_edge, rejects_unsupported_slots_and_modulus)
 {
 	set_log_flag(0);
 	uint64_t nn             = 8;
@@ -315,10 +304,9 @@ PVDA_TEST(heint_edge, rejects_unsupported_slots_and_unknown_modulus)
 	uint64_t out[8];
 	PolyBiv* biv = new_biv(params_glwe);
 
-	// No NTT table generated for t = 17 yet
-	PVDA_ASSERT(PVDA_EQ(i32, heint_encode(module, params_glwe, biv, nn, 17, in), -1));
+	// No primitive 2N-th root of unity modulo 19
+	PVDA_ASSERT(PVDA_EQ(i32, heint_encode(module, params_glwe, biv, nn, 19, in), -1));
 
-	ntt_table_generate(module, 17);
 	// Only n_slots = N is supported
 	PVDA_ASSERT(PVDA_EQ(i32, heint_encode(module, params_glwe, biv, nn / 2, 17, in), -1));
 	PVDA_ASSERT(PVDA_EQ(i32, heint_decode(module, params_glwe, out, nn / 2, 17, biv), -1));

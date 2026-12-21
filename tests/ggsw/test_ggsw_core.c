@@ -97,7 +97,6 @@ PVDA_TEST(ggsw_params, derived_sizes)
 	PVDA_ASSERT(PVDA_EQ(u64, ggsw_params_l_tilde_b(p), 3));
 	PVDA_ASSERT(PVDA_EQ(u64, ggsw_total_n_glwe_limbs(p), 11 * C_LIMBS));
 	PVDA_ASSERT(PVDA_EQ(u64, ggsw_coef_number(p), 11 * C_LIMBS * CN));
-	PVDA_ASSERT(PVDA_EQ(u64, ggsw_coef_number_dft(p), 11 * C_LIMBS * CN / 2));
 	PVDA_ASSERT(PVDA_EQ(u64, ggsw_bytes(p), 11 * C_LIMBS * CN * sizeof(int64_t)));
 	delete_ggsw_params(p);
 	delete_ggsw_params(NULL);

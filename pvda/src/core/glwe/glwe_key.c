@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include "backend.h"
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "glwe_params.h"
 #include "random_polynomial.h"
 #include "utils.h"
@@ -118,7 +118,7 @@ GLWESecretKeyPrepared* new_glwe_secret_key_prepared(const PvdaBackend* module, G
 	// One backend object per key component
 	for (uint64_t j = 0; j < sk->k; ++j)
 	{
-		sk->values_prep[j] = pvda_new_univ_svp_prep(module);
+		sk->values_prep[j] = pvdai_univ_prep_new(module);
 		CHECK_ALLOC(sk->values_prep[j], "prepared key component allocation failed in new_glwe_secret_key_prepared");
 	}
 
@@ -134,7 +134,7 @@ void delete_glwe_secret_key_prepared(GLWESecretKeyPrepared* sk_prep)
 	if (!sk_prep) return;
 
 	if (sk_prep->values_prep)
-		for (uint64_t j = 0; j < sk_prep->k; ++j) pvda_delete_univ_svp_prep(sk_prep->module, sk_prep->values_prep[j]);
+		for (uint64_t j = 0; j < sk_prep->k; ++j) pvdai_univ_prep_free(sk_prep->module, sk_prep->values_prep[j]);
 
 	free((void*)sk_prep->values_prep);
 	free(sk_prep->values_coef);
@@ -174,7 +174,7 @@ int glwe_sk_prepare(const PvdaBackend* module, GLWESecretKeyPrepared* sk_prep, c
 	// Each component is prepared as the scalar operand of scalar-vector products
 	for (uint64_t j = 0; j < sk->k; ++j)
 	{
-		CHECK_CALL(pvda_univ_znx_to_svp_prep(module, sk_prep->values_prep[j], sk->values + j * nn),
+		CHECK_CALL(pvdai_univ_coef_to_prep(module, sk_prep->values_prep[j], sk->values + j * nn),
 		           "SVP preparation of a secret key component failed in glwe_sk_prepare");
 	}
 

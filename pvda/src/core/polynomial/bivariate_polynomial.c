@@ -9,7 +9,7 @@
 #include <string.h>
 
 #include "backend.h"
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "glwe_params.h"
 #include "logger.h"
 #include "math_utils.h"
@@ -85,22 +85,22 @@ void delete_biv(PolyBiv* biv)
 
 int biv_add(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a, const PolyBiv* b)
 {
-	return pvda_biv_add(module, res, a, b);
+	return pvdai_biv_add(module, res, a, b);
 }
 
 int biv_sub(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a, const PolyBiv* b)
 {
-	return pvda_biv_sub(module, res, a, b);
+	return pvdai_biv_sub(module, res, a, b);
 }
 
 int biv_automorphism(const PvdaBackend* module, int64_t p, PolyBiv* res, const PolyBiv* a)
 {
-	return pvda_biv_automorphism(module, p, res, a);
+	return pvdai_biv_automorphism(module, p, res, a);
 }
 
 int biv_normalize(const PvdaBackend* module, uint64_t log2_base, PolyBiv* res, const PolyBiv* a)
 {
-	return pvda_biv_normalize_base2k(module, log2_base, res, a);
+	return pvdai_biv_normalize(module, log2_base, res, a, NULL);
 }
 
 // =============================================
@@ -124,11 +124,6 @@ static inline uint64_t select_bits(uint64_t num, uint64_t offset, uint64_t len)
 {
 	assert(offset <= 63);
 	return (num >> offset) & ((1ULL << len) - 1);
-}
-
-uint64_t biv_dft_coef_number(const GLWEParams* params_glwe)
-{
-	return (glwe_params_l_a(params_glwe) * params_glwe->nn) / 2;
 }
 
 /**
@@ -716,7 +711,7 @@ BE_PolyBivDFT* new_biv_dft(const PvdaBackend* module, const GLWEParams* params_g
 
 BE_PolyBivDFT* new_biv_dft_custom_params(const PvdaBackend* module, uint64_t biv_l)
 {
-	BE_PolyBivDFT* pol_dft = pvda_new_biv_dft(module, biv_l);
+	BE_PolyBivDFT* pol_dft = pvdai_biv_dft_new(module, biv_l);
 	CHECK_ALLOC(pol_dft, "pol_dft's allocation failed in new_biv_dft_custom_params");
 	return pol_dft;
 
@@ -724,7 +719,7 @@ cleanup:
 	return NULL;
 }
 
-void delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* biv_dft) { pvda_delete_biv_dft(module, biv_dft); }
+void delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* biv_dft) { pvdai_biv_dft_free(module, biv_dft); }
 
 // =============================================
 // |                                           |
@@ -739,7 +734,7 @@ BE_PolyBivVmpPrep* new_biv_prep(const PvdaBackend* module, const GLWEParams* par
 
 BE_PolyBivVmpPrep* new_biv_prep_custom_params(const PvdaBackend* module, uint64_t biv_l)
 {
-	BE_PolyBivVmpPrep* pol_prep = pvda_new_biv_vmp_prep(module, biv_l);
+	BE_PolyBivVmpPrep* pol_prep = pvdai_biv_prep_new(module, biv_l);
 	CHECK_ALLOC(pol_prep, "Prepared bivariate polynomial allocation failed");
 	return pol_prep;
 
@@ -747,10 +742,7 @@ cleanup:
 	return NULL;
 }
 
-void delete_biv_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* biv_prep)
-{
-	pvda_delete_biv_vmp_prep(module, biv_prep);
-}
+void delete_biv_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* biv_prep) { pvdai_biv_prep_free(module, biv_prep); }
 
 // =============================================
 // |                                           |
@@ -760,17 +752,17 @@ void delete_biv_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* biv_prep)
 
 int biv_to_dft(const PvdaBackend* module, const GLWEParams* params_glwe, BE_PolyBivDFT* res_dft, const PolyBiv* a)
 {
-	return pvda_biv_to_dft(module, res_dft, glwe_params_l_a(params_glwe), a);
+	return pvdai_biv_coef_to_dft(module, res_dft, glwe_params_l_a(params_glwe), a);
 }
 
 int biv_from_dft(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBiv* res, const BE_PolyBivDFT* a_dft)
 {
-	return pvda_biv_idft(module, res, a_dft, glwe_params_l_a(params_glwe));
+	return pvdai_biv_dft_to_coef(module, res, a_dft, glwe_params_l_a(params_glwe), NULL);
 }
 
 int biv_to_prep(const PvdaBackend* module, const GLWEParams* params_glwe, BE_PolyBivVmpPrep* res_prep, const PolyBiv* a)
 {
-	return pvda_biv_to_vmp_prep(module, res_prep, glwe_params_l_a(params_glwe), a);
+	return pvdai_biv_coef_to_prep(module, res_prep, glwe_params_l_a(params_glwe), a, NULL);
 }
 
 // =============================================

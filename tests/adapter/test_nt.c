@@ -1,54 +1,39 @@
-
 #include <inttypes.h>
-#include <math.h>
 #include <stdint.h>
 
-#include "backend.h"
-#include "backend_arithmetic.h"
-#include "backend_nt.h"
-#include "backend_rng.h"
-#include "core/glwe/glwe_params.h"
+#include "backend_internal.h"
 #include "pvda_test.h"
-#include "stat_utils.h"
-#include "test_utils.h"
 
-static inline uint64_t pow_exp_mod(uint64_t base, uint64_t exp, uint64_t m)
+// base^exp mod m, for m < 2^32
+static uint64_t pow_exp_mod(uint64_t base, uint64_t exp, uint64_t m)
 {
-	uint64_t ans  = 1;
-	uint64_t mult = base;
-
+	uint64_t ans  = 1 % m;
+	uint64_t mult = base % m;
 	while (exp > 0)
 	{
-		if (exp & 1)
-		{
-			ans *= mult;
-			ans %= m;
-		}
+		if (exp & 1) ans = (ans * mult) % m;
 		exp  = exp / 2;
 		mult = (mult * mult) % m;
 	}
-
 	return ans;
 }
 
-/**
- * Tetsing that the algorithm to find the 2N'th negative root of unity actually finds a
- * 2N'th negative root of unity
- */
-PVDA_TEST(twoth_root, works_16)
+PVDA_TEST(ntt_root, is_primitive_2nth_root)
 {
-	uint64_t nn         = 16;
-	PvdaBackend* module = pvda_test_backend(nn);
-
-	uint64_t ps[] = {3329, 12289, 8380417};
+	uint64_t nn   = 16;
+	uint64_t ps[] = {97, 3329, 12289, 8380417};
 
 	for (size_t i = 0; i < sizeof(ps) / sizeof(ps[0]); ++i)
 	{
-		uint64_t root = pvda_ring_2nth_root(module, ps[i]);
-		uint64_t res  = pow_exp_mod(root, nn, ps[i]);
-		PVDA_ASSERT_MSG(PVDA_EQ(i64, res, ps[i] - 1ll), "Error with root %" PRIu64, root);
+		uint64_t root = pvdai_ntt_get_root(nn, ps[i]);
+		PVDA_ASSERT_MSG(PVDA_EQ(u64, pow_exp_mod(root, nn, ps[i]), ps[i] - 1), "Error with root %" PRIu64, root);
+		PVDA_ASSERT(PVDA_EQ(u64, pow_exp_mod(root, 2 * nn, ps[i]), 1));
 	}
-	// PVDA_ASSERT()
-	//
-	pvda_delete_backend(module);
+}
+
+PVDA_TEST(ntt_root, rejects_modulus_without_root)
+{
+	// 2N = 32 does not divide t - 1
+	PVDA_ASSERT(PVDA_EQ(u64, pvdai_ntt_get_root(16, 19), 0));
+	PVDA_ASSERT(PVDA_EQ(u64, pvdai_ntt_get_root(16, 2), 0));
 }

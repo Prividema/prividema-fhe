@@ -8,6 +8,7 @@ set(COMMON_SRCS
     logger.c
     math_utils.c
     montgomery_arith.c
+    scratch.c
     utils.c
 )
 

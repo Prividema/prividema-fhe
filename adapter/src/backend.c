@@ -2,45 +2,62 @@
 
 #include <stdlib.h>
 
+#include "backend_internal.h"
 #include "backend_private.h"
-#include "impls/cpu_nt.h"
-#include "impls/spqlios_alias.h"
 #include "logger.h"
-#include "pvda_ffts.h"
 
-PvdaBackend* pvda_new_spqlios_backend(int nn)
+// Rejects a PolyBiv whose ring dimension is not the one of the backend.
+#define CHECK_RING(module, biv)                                                                               \
+	do                                                                                                        \
+	{                                                                                                         \
+		if ((biv)->nn != (module)->nn)                                                                        \
+			return log_message(LOG_ERROR, "adapter: ring dimension of the input does not match the backend"); \
+	} while (0)
+
+// =============================================
+// |                                           |
+// |              Backend                      |
+// |                                           |
+// =============================================
+
+PvdaBackend* pvdai_backend_new(uint64_t nn)
 {
-	PvdaBackend* res = calloc(1, sizeof(PvdaBackend));
-	if (!res)
+	PvdaBackend* module = calloc(1, sizeof(PvdaBackend));
+	if (!module)
 	{
-		log_perror("Backend allocation failed");
+		log_perror("backend allocation failed");
 		return NULL;
 	}
-	// The RNG is set first: the arithmetic initialization may need randomness
-	int rng_status = pvda_backend_set_rng(res, pvda_default_rng_type(), NULL);
-
-	res->spqlios_module = spqlios_new_module_info(nn);
-	pvda_fill_spqlios(&res->vt);
-	res->pvda_fft_data = new_fft_data(nn);
-	pvda_fill_cpu_nt(&res->vt);
-
-	if (rng_status < 0 || !res->spqlios_module || !res->pvda_fft_data)
+	module->nn  = nn;
+	module->rng = pvda_rng_new(pvda_rng_get_default_type(), NULL);
+	if (!module->rng)
 	{
-		log_message(LOG_ERROR, "Backend creation failed");
-		pvda_delete_backend(res);
+		free(module);
 		return NULL;
 	}
-	return res;
+	return module;
 }
 
 void pvda_delete_backend(PvdaBackend* module)
 {
 	if (!module) return;
-	spqlios_delete_module_info(module);
-	delete_fft_data(module->pvda_fft_data);
-	pvda_delete_backend_rng(module);
+	if (module->vt.impl_free) module->vt.impl_free(module->impl);
+	pvda_rng_free(module->rng);
 	free(module);
 }
+
+uint64_t pvda_module_extract_nn(const PvdaBackend* module) { return module->nn; }
+
+int pvda_backend_set_rng(PvdaBackend* module, PvdaRngType type, const PvdaSeed* seed)
+{
+	PvdaRng* rng = pvda_rng_new(type, seed);
+	if (!rng) return -1;
+	pvda_rng_free(module->rng);
+	module->rng = rng;
+	return 0;
+}
+
+PvdaRng* pvdai_backend_get_rng(const PvdaBackend* module) { return module->rng; }
 
 // =============================================
 // |                                           |
@@ -48,32 +65,39 @@ void pvda_delete_backend(PvdaBackend* module)
 // |                                           |
 // =============================================
 
-BE_PolyUnivZnxDFT* pvda_new_univ_znx_dft(const PvdaBackend* module) { return module->vt.pvda_new_univ_znx_dft(module); }
+BE_PolyUnivZnxDFT* pvdai_univ_dft_new(const PvdaBackend* module) { return module->vt.univ_dft_new(module); }
 
-void pvda_delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol)
+void pvdai_univ_dft_free(const PvdaBackend* module, BE_PolyUnivZnxDFT* a)
 {
-	module->vt.pvda_delete_univ_znx_dft(module, pol);
+	if (!a) return;
+	module->vt.univ_dft_free(module, a);
 }
 
-int pvda_univ_znx_to_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* res, const PolyUnivZnx* a)
+int pvdai_univ_coef_to_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* res, const PolyUnivZnx* a)
 {
-	return module->vt.pvda_univ_znx_to_dft(module, res, a);
+	return module->vt.univ_coef_to_dft(module, res, a);
 }
 
-int pvda_univ_znx_idft(const PvdaBackend* module, PolyUnivZnx* res, const BE_PolyUnivZnxDFT* pol)
+size_t pvdai_univ_dft_to_coef_scratch_bytes(const PvdaBackend* module)
 {
-	return module->vt.pvda_univ_znx_idft(module, res, pol);
+	return module->vt.univ_dft_to_coef_scratch_bytes(module);
 }
 
-// Same pattern as pvda_biv_dft_at: one const vtable slot serves both versions.
-BE_PolyBivDFT* pvda_univ_dft_as_biv_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol)
+int pvdai_univ_dft_to_coef(const PvdaBackend* module, PolyUnivZnx* res, const BE_PolyUnivZnxDFT* a,
+                           PvdaScratch* scratch)
 {
-	return (BE_PolyBivDFT*)module->vt.pvda_univ_dft_as_biv_dft(module, pol);
+	return module->vt.univ_dft_to_coef(module, res, a, scratch);
 }
 
-const BE_PolyBivDFT* pvda_univ_dft_as_biv_dft_const(const PvdaBackend* module, const BE_PolyUnivZnxDFT* pol)
+BE_PolyBivDFT* pvdai_univ_dft_view(const PvdaBackend* module, BE_PolyUnivZnxDFT* a)
 {
-	return module->vt.pvda_univ_dft_as_biv_dft(module, pol);
+	// The view refers to a, which the caller can modify
+	return (BE_PolyBivDFT*)module->vt.univ_dft_view(module, a);
+}
+
+const BE_PolyBivDFT* pvdai_univ_dft_view_const(const PvdaBackend* module, const BE_PolyUnivZnxDFT* a)
+{
+	return module->vt.univ_dft_view(module, a);
 }
 
 // =============================================
@@ -82,19 +106,17 @@ const BE_PolyBivDFT* pvda_univ_dft_as_biv_dft_const(const PvdaBackend* module, c
 // |                                           |
 // =============================================
 
-BE_PolyUnivSvpPrep* pvda_new_univ_svp_prep(const PvdaBackend* module)
+BE_PolyUnivSvpPrep* pvdai_univ_prep_new(const PvdaBackend* module) { return module->vt.univ_prep_new(module); }
+
+void pvdai_univ_prep_free(const PvdaBackend* module, BE_PolyUnivSvpPrep* a)
 {
-	return module->vt.pvda_new_univ_svp_prep(module);
+	if (!a) return;
+	module->vt.univ_prep_free(module, a);
 }
 
-void pvda_delete_univ_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* pol)
+int pvdai_univ_coef_to_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res, const PolyUnivZnx* a)
 {
-	module->vt.pvda_delete_univ_svp_prep(module, pol);
-}
-
-int pvda_univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res, const PolyUnivZnx* a)
-{
-	return module->vt.pvda_univ_znx_to_svp_prep(module, res, a);
+	return module->vt.univ_coef_to_prep(module, res, a);
 }
 
 // =============================================
@@ -103,50 +125,69 @@ int pvda_univ_znx_to_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res
 // |                                           |
 // =============================================
 
-BE_PolyBivDFT* pvda_new_biv_dft(const PvdaBackend* module, uint64_t size)
+BE_PolyBivDFT* pvdai_biv_dft_new(const PvdaBackend* module, uint64_t size)
 {
-	return module->vt.pvda_new_biv_dft(module, size);
-}
-void pvda_delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* res) { module->vt.pvda_delete_biv_dft(module, res); }
-
-int pvda_biv_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const PolyBiv* a)
-{
-	return module->vt.pvda_biv_to_dft(module, res, res_size, a);
+	return module->vt.biv_dft_new(module, size);
 }
 
-int pvda_biv_idft(const PvdaBackend* module, PolyBiv* res, const BE_PolyBivDFT* pol, uint64_t pol_size)
+void pvdai_biv_dft_free(const PvdaBackend* module, BE_PolyBivDFT* a)
 {
-	return module->vt.pvda_biv_idft(module, res, pol, pol_size);
+	if (!a) return;
+	module->vt.biv_dft_free(module, a);
 }
 
-// One vtable slot (const signature) serves both versions: the non-const one only casts back
-// the pointer that the caller passed as non-const.
-BE_PolyBivDFT* pvda_biv_dft_at(const PvdaBackend* module, BE_PolyBivDFT* vec, uint64_t offset)
+int pvdai_biv_coef_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const PolyBiv* a)
 {
-	return (BE_PolyBivDFT*)module->vt.pvda_biv_dft_at(module, vec, offset);
+	CHECK_RING(module, a);
+	return module->vt.biv_coef_to_dft(module, res, res_size, a);
 }
 
-const BE_PolyBivDFT* pvda_biv_dft_at_const(const PvdaBackend* module, const BE_PolyBivDFT* vec, uint64_t offset)
+size_t pvdai_biv_dft_to_coef_scratch_bytes(const PvdaBackend* module)
 {
-	return module->vt.pvda_biv_dft_at(module, vec, offset);
+	return module->vt.biv_dft_to_coef_scratch_bytes(module);
+}
+
+int pvdai_biv_dft_to_coef(const PvdaBackend* module, PolyBiv* res, const BE_PolyBivDFT* a, uint64_t a_size,
+                          PvdaScratch* scratch)
+{
+	CHECK_RING(module, res);
+	return module->vt.biv_dft_to_coef(module, res, a, a_size, scratch);
+}
+
+BE_PolyBivDFT* pvdai_biv_dft_view(const PvdaBackend* module, BE_PolyBivDFT* a, uint64_t offset)
+{
+	// The view refers to a, which the caller can modify
+	return (BE_PolyBivDFT*)module->vt.biv_dft_view(module, a, offset);
+}
+
+const BE_PolyBivDFT* pvdai_biv_dft_view_const(const PvdaBackend* module, const BE_PolyBivDFT* a, uint64_t offset)
+{
+	return module->vt.biv_dft_view(module, a, offset);
+}
+
+int pvdai_biv_dft_add(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const BE_PolyBivDFT* a,
+                      uint64_t a_size, const BE_PolyBivDFT* b, uint64_t b_size)
+{
+	return module->vt.biv_dft_add(module, res, res_size, a, a_size, b, b_size);
 }
 
 // =============================================
 // |                                           |
-// |                    SVP                    |
+// |          Scalar-vector products           |
 // |                                           |
 // =============================================
 
-int pvda_svp_apply_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size,
-                       const BE_PolyUnivSvpPrep* prepared_pol, const PolyBiv* a)
+int pvdai_biv_svp(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const BE_PolyUnivSvpPrep* ppol,
+                  const PolyBiv* a)
 {
-	return module->vt.pvda_svp_apply_dft(module, res, res_size, prepared_pol, a);
+	CHECK_RING(module, a);
+	return module->vt.biv_svp(module, res, res_size, ppol, a);
 }
 
-int pvda_svp_apply_dft_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size,
-                              const BE_PolyUnivSvpPrep* ppol, const BE_PolyBivDFT* a, uint64_t a_size)
+int pvdai_biv_dft_svp(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const BE_PolyUnivSvpPrep* ppol,
+                      const BE_PolyBivDFT* a, uint64_t a_size)
 {
-	return module->vt.pvda_svp_apply_dft_to_dft(module, res, res_size, ppol, a, a_size);
+	return module->vt.biv_dft_svp(module, res, res_size, ppol, a, a_size);
 }
 
 // =============================================
@@ -155,18 +196,27 @@ int pvda_svp_apply_dft_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uin
 // |                                           |
 // =============================================
 
-BE_PolyBivVmpPrep* pvda_new_biv_vmp_prep(const PvdaBackend* module, uint64_t n_rows)
+BE_PolyBivVmpPrep* pvdai_biv_prep_new(const PvdaBackend* module, uint64_t size)
 {
-	return module->vt.pvda_new_biv_vmp_prep(module, n_rows);
-}
-void pvda_delete_biv_vmp_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* biv_prep)
-{
-	module->vt.pvda_delete_biv_vmp_prep(module, biv_prep);
+	return module->vt.biv_prep_new(module, size);
 }
 
-int pvda_biv_to_vmp_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* res, uint64_t res_size, const PolyBiv* a)
+void pvdai_biv_prep_free(const PvdaBackend* module, BE_PolyBivVmpPrep* a)
 {
-	return module->vt.pvda_biv_to_vmp_prep(module, res, res_size, a);
+	if (!a) return;
+	module->vt.biv_prep_free(module, a);
+}
+
+size_t pvdai_biv_coef_to_prep_scratch_bytes(const PvdaBackend* module, uint64_t res_size, uint64_t a_size)
+{
+	return module->vt.biv_coef_to_prep_scratch_bytes(module, res_size, a_size);
+}
+
+int pvdai_biv_coef_to_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* res, uint64_t res_size, const PolyBiv* a,
+                           PvdaScratch* scratch)
+{
+	CHECK_RING(module, a);
+	return module->vt.biv_coef_to_prep(module, res, res_size, a, scratch);
 }
 
 // =============================================
@@ -175,103 +225,141 @@ int pvda_biv_to_vmp_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* res, uint
 // |                                           |
 // =============================================
 
-BE_PolyMatVmpPrep* pvda_new_vmp_pmat(const PvdaBackend* module, uint64_t nrows, uint64_t ncols)
+BE_PolyMatVmpPrep* pvdai_mat_prep_new(const PvdaBackend* module, uint64_t nrows, uint64_t ncols)
 {
-	return module->vt.pvda_new_vmp_pmat(module, nrows, ncols);
+	return module->vt.mat_prep_new(module, nrows, ncols);
 }
 
-int pvda_biv_to_vmp_pmat(const PvdaBackend* module, BE_PolyMatVmpPrep* pmat, const PolyBiv* mat, uint64_t nrows,
-                         uint64_t ncols)
+void pvdai_mat_prep_free(const PvdaBackend* module, BE_PolyMatVmpPrep* a)
 {
-	return module->vt.pvda_biv_to_vmp_pmat(module, pmat, mat, nrows, ncols);
+	if (!a) return;
+	module->vt.mat_prep_free(module, a);
 }
 
-void pvda_delete_vmp_pmat(const PvdaBackend* module, BE_PolyMatVmpPrep* pmat)
+size_t pvdai_mat_coef_to_prep_scratch_bytes(const PvdaBackend* module, uint64_t nrows, uint64_t ncols)
 {
-	module->vt.pvda_delete_vmp_pmat(module, pmat);
+	return module->vt.mat_coef_to_prep_scratch_bytes(module, nrows, ncols);
 }
 
-// =============================================
-// |                                           |
-// |                    VMP                    |
-// |                                           |
-// =============================================
-
-int pvda_vmp_apply_dft(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const PolyBiv* a,
-                       const BE_PolyMatVmpPrep* pmat, uint64_t nrows, uint64_t ncols)
+int pvdai_mat_coef_to_prep(const PvdaBackend* module, BE_PolyMatVmpPrep* res, const PolyBiv* a, uint64_t nrows,
+                           uint64_t ncols, PvdaScratch* scratch)
 {
-	return module->vt.pvda_vmp_apply_dft(module, res, res_size, a, pmat, nrows, ncols);
-}
-
-int pvda_vmp_apply_dft_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, const uint64_t res_size,
-                              const BE_PolyBivDFT* a_dft, uint64_t a_size, const BE_PolyMatVmpPrep* pmat,
-                              const uint64_t nrows, const uint64_t ncols)
-{
-	return module->vt.pvda_vmp_apply_dft_to_dft(module, res, res_size, a_dft, a_size, pmat, nrows, ncols);
-}
-
-int pvda_vmp_apply_prepared_to_dft(const PvdaBackend* module, BE_PolyBivDFT* res, const uint64_t res_size,
-                                   const BE_PolyBivVmpPrep* a_prep, uint64_t a_size, const BE_PolyMatVmpPrep* pmat,
-                                   const uint64_t nrows, const uint64_t ncols)
-{
-	return module->vt.pvda_vmp_apply_prepared_to_dft(module, res, res_size, a_prep, a_size, pmat, nrows, ncols);
+	CHECK_RING(module, a);
+	if (a->nb_limbs != nrows * ncols)
+		return log_message(LOG_ERROR, "adapter: the matrix must hold exactly nrows * ncols polynomials");
+	return module->vt.mat_coef_to_prep(module, res, a, nrows, ncols, scratch);
 }
 
 // =============================================
 // |                                           |
-// |                 Arithmetic                |
+// |          Vector-matrix products           |
 // |                                           |
 // =============================================
 
-int pvda_biv_normalize_base2k(const PvdaBackend* module, uint64_t log2_base2k, PolyBiv* res, const PolyBiv* a)
+size_t pvdai_biv_vmp_scratch_bytes(const PvdaBackend* module, uint64_t res_size, uint64_t a_size, uint64_t nrows,
+                                   uint64_t ncols)
 {
-	return module->vt.pvda_biv_normalize_base2k(module, log2_base2k, res, a);
+	return module->vt.biv_vmp_scratch_bytes(module, res_size, a_size, nrows, ncols);
 }
 
-int pvda_univ_znx_small_product(const PvdaBackend* module, PolyUnivZnx* res, const PolyUnivZnx* a, const PolyUnivZnx* b)
+int pvdai_biv_vmp(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const PolyBiv* a,
+                  const BE_PolyMatVmpPrep* pmat, uint64_t nrows, uint64_t ncols, PvdaScratch* scratch)
 {
-	return module->vt.pvda_univ_znx_small_product(module, res, a, b);
+	CHECK_RING(module, a);
+	return module->vt.biv_vmp(module, res, res_size, a, pmat, nrows, ncols, scratch);
 }
 
-int pvda_biv_negate(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a)
+size_t pvdai_biv_dft_vmp_scratch_bytes(const PvdaBackend* module, uint64_t res_size, uint64_t a_size, uint64_t nrows,
+                                       uint64_t ncols)
 {
-	return module->vt.pvda_biv_negate(module, res, a);
+	return module->vt.biv_dft_vmp_scratch_bytes(module, res_size, a_size, nrows, ncols);
 }
 
-int pvda_biv_add(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a, const PolyBiv* b)
+int pvdai_biv_dft_vmp(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const BE_PolyBivDFT* a,
+                      uint64_t a_size, const BE_PolyMatVmpPrep* pmat, uint64_t nrows, uint64_t ncols,
+                      PvdaScratch* scratch)
 {
-	return module->vt.pvda_biv_add(module, res, a, b);
+	return module->vt.biv_dft_vmp(module, res, res_size, a, a_size, pmat, nrows, ncols, scratch);
 }
 
-int pvda_biv_sub(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a, const PolyBiv* b)
+size_t pvdai_biv_prep_vmp_scratch_bytes(const PvdaBackend* module, uint64_t res_size, uint64_t a_size, uint64_t nrows,
+                                        uint64_t ncols)
 {
-	return module->vt.pvda_biv_sub(module, res, a, b);
+	return module->vt.biv_prep_vmp_scratch_bytes(module, res_size, a_size, nrows, ncols);
 }
 
-int pvda_univ_znx_automorphism(const PvdaBackend* module, const int64_t p, PolyUnivZnx* res, const PolyUnivZnx* a)
+int pvdai_biv_prep_vmp(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_size, const BE_PolyBivVmpPrep* a,
+                       uint64_t a_size, const BE_PolyMatVmpPrep* pmat, uint64_t nrows, uint64_t ncols,
+                       PvdaScratch* scratch)
 {
-	return module->vt.pvda_univ_znx_automorphism(module, p, res, a);
+	return module->vt.biv_prep_vmp(module, res, res_size, a, a_size, pmat, nrows, ncols, scratch);
 }
 
-int pvda_biv_automorphism(const PvdaBackend* module, const int64_t p, PolyBiv* res, const PolyBiv* a)
+// =============================================
+// |                                           |
+// |          Coefficient arithmetic           |
+// |                                           |
+// =============================================
+
+size_t pvdai_biv_normalize_scratch_bytes(const PvdaBackend* module)
 {
-	return module->vt.pvda_biv_automorphism(module, p, res, a);
+	return module->vt.biv_normalize_scratch_bytes(module);
 }
 
-int pvda_biv_rotate(const PvdaBackend* module, const int64_t p, PolyBiv* res, const PolyBiv* a)
+int pvdai_biv_normalize(const PvdaBackend* module, uint64_t log2_base, PolyBiv* res, const PolyBiv* a,
+                        PvdaScratch* scratch)
 {
-	return module->vt.pvda_biv_rotate(module, p, res, a);
+	CHECK_RING(module, res);
+	CHECK_RING(module, a);
+	return module->vt.biv_normalize(module, log2_base, res, a, scratch);
 }
 
-uint64_t pvda_module_extract_nn(const PvdaBackend* module) { return module->vt.pvda_module_extract_nn(module); }
+size_t pvdai_univ_mul_scratch_bytes(const PvdaBackend* module) { return module->vt.univ_mul_scratch_bytes(module); }
 
-uint64_t pvda_ring_2nth_root(const PvdaBackend* module, uint64_t t)
+int pvdai_univ_mul(const PvdaBackend* module, PolyUnivZnx* res, const PolyUnivZnx* a, const PolyUnivZnx* b,
+                   PvdaScratch* scratch)
 {
-	return module->vt.pvda_ring_2nth_root(module, t);
+	return module->vt.univ_mul(module, res, a, b, scratch);
 }
 
-int pvda_biv_dft_add(const PvdaBackend* module, BE_PolyBivDFT* res, uint64_t res_n_limbs, const BE_PolyBivDFT* a,
-                     uint64_t a_n_limbs, const BE_PolyBivDFT* b, uint64_t b_n_limbs)
+int pvdai_biv_neg(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a)
 {
-	return module->vt.pvda_biv_dft_add(module, res, res_n_limbs, a, a_n_limbs, b, b_n_limbs);
+	CHECK_RING(module, res);
+	CHECK_RING(module, a);
+	return module->vt.biv_neg(module, res, a);
+}
+
+int pvdai_biv_add(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a, const PolyBiv* b)
+{
+	CHECK_RING(module, res);
+	CHECK_RING(module, a);
+	CHECK_RING(module, b);
+	return module->vt.biv_add(module, res, a, b);
+}
+
+int pvdai_biv_sub(const PvdaBackend* module, PolyBiv* res, const PolyBiv* a, const PolyBiv* b)
+{
+	CHECK_RING(module, res);
+	CHECK_RING(module, a);
+	CHECK_RING(module, b);
+	return module->vt.biv_sub(module, res, a, b);
+}
+
+int pvdai_univ_automorphism(const PvdaBackend* module, int64_t p, PolyUnivZnx* res, const PolyUnivZnx* a)
+{
+	return module->vt.univ_automorphism(module, p, res, a);
+}
+
+int pvdai_biv_automorphism(const PvdaBackend* module, int64_t p, PolyBiv* res, const PolyBiv* a)
+{
+	CHECK_RING(module, res);
+	CHECK_RING(module, a);
+	return module->vt.biv_automorphism(module, p, res, a);
+}
+
+int pvdai_biv_rotate(const PvdaBackend* module, int64_t p, PolyBiv* res, const PolyBiv* a)
+{
+	CHECK_RING(module, res);
+	CHECK_RING(module, a);
+	return module->vt.biv_rotate(module, p, res, a);
 }

@@ -106,18 +106,6 @@ uint64_t ggsw_params_l_tilde_b(const GGSWParams* params_ggsw);
 uint64_t ggsw_coef_number(const GGSWParams* params_ggsw);
 
 /**
- * @brief Computes the number of coefficients in a Bivariate GGSW ciphertext in the DFT space.
- *
- * @param params_ggsw A Pointer to the GGSW parameters.
- *
- * @return The number of coefficients in a GGSW ciphertext.
- *
- * @remark The number of independent coefficients of a polynomial in the DFT domain is half the number of coefficients in
- * \ZnX, due to conjugate symmetry when the polynomial has real (or integer) coefficients.
- */
-uint64_t ggsw_coef_number_dft(const GGSWParams* params_ggsw);
-
-/**
  * @brief Gets the number of bytes needed to store a GGSW ciphertext.
  *
  * @param params_ggsw The GGSW parameters.

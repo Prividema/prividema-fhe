@@ -2,12 +2,26 @@
 #include <stdint.h>
 
 #include "backend.h"
-#include "backend_rng.h"
-#include "impls/cpu_nt.h"
+#include "backend_internal.h"
 #include "math_utils.h"
 #include "montgomery_arith.h"
 #include "pvda_test.h"
+#include "rng.h"
 #include "test_utils.h"
+
+// base^exp mod m, for m < 2^32
+static uint64_t pow_exp_mod(uint64_t base, uint64_t exp, uint64_t m)
+{
+	uint64_t ans  = 1 % m;
+	uint64_t mult = base % m;
+	while (exp > 0)
+	{
+		if (exp & 1) ans = (ans * mult) % m;
+		exp  = exp / 2;
+		mult = (mult * mult) % m;
+	}
+	return ans;
+}
 
 PVDA_TEST(heint_helpers, inverse_via_euclid)
 {
@@ -20,7 +34,7 @@ PVDA_TEST(heint_helpers, inverse_via_euclid)
 		for (size_t r = 0; r < 100; ++r)
 		{
 			uint64_t x;
-			pvda_rng_uniform_range_vec(module, (int64_t*)(&x), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
 
 			uint64_t x_inv = mod_inv(x, pi);
 			uint64_t prd   = (x * x_inv) % pi;
@@ -46,8 +60,8 @@ PVDA_TEST(heint_helpers, mont_mult)
 		for (size_t r = 0; r < 100; ++r)
 		{
 			uint64_t x, y;
-			pvda_rng_uniform_range_vec(module, (int64_t*)(&x), 1, 1, pi - 1);
-			pvda_rng_uniform_range_vec(module, (int64_t*)(&y), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&y), 1, 1, pi - 1);
 
 			uint64_t x_m, y_m;
 			x_m = montgomery_encode_32bit(x, pi, p_tild, r2modp);
@@ -80,15 +94,15 @@ PVDA_TEST(heint_helpers, mont_pow)
 		for (size_t r = 0; r < 100; ++r)
 		{
 			uint64_t x, ex;
-			pvda_rng_uniform_range_vec(module, (int64_t*)(&x), 1, 1, pi - 1);
-			pvda_rng_uniform_range_vec(module, (int64_t*)(&ex), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&ex), 1, 1, pi - 1);
 
 			uint64_t x_m;
 			x_m = montgomery_encode_32bit(x, pi, p_tild, r2modp);
 
 			uint64_t x_exp_m  = montgomery_pow_exp_32bit(x_m, ex, pi, p_tild, one_m);
 			uint64_t obs_val  = montgomery_decode_32bit(x_exp_m, pi, p_tild);
-			uint64_t expc_val = pow_exp(x, ex, pi);
+			uint64_t expc_val = pow_exp_mod(x, ex, pi);
 
 			PVDA_ASSERT(PVDA_EQ(u64, obs_val, expc_val));
 		}

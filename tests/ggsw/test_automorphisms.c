@@ -2,7 +2,7 @@
 #include <float.h>
 #include <stdint.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "bivariate_polynomial.h"
 #include "core/glwe/glwe_arithmetic.h"
 #include "core/glwe/glwe_ciphertext.h"
@@ -75,7 +75,7 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 		glwe_secret_decrypt(module, m_auto, sk_prep, glwe_norm);
 		biv_to_univ_tnx(params_glwe, m_observed_tnx, m_auto, 0);
 
-		pvda_univ_znx_automorphism(module, auto_p, (PolyUnivZnx*)m_expected_tnx, (const PolyUnivZnx*)m_univ_tnx);
+		pvdai_univ_automorphism(module, auto_p, (PolyUnivZnx*)m_expected_tnx, (const PolyUnivZnx*)m_univ_tnx);
 
 		int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_glwegadget);
 
@@ -135,7 +135,7 @@ PVDA_TEST_P(automorphism, noise, PvdaTstParams, default_params_fn)
 		biv_to_univ_tnx(params_glwe, m_observed_tnx, m_auto, 0);
 
 		uint64_t nn = params_glwe->nn;
-		pvda_univ_znx_automorphism(module, auto_p, (PolyUnivZnx*)m_expected_tnx, (const PolyUnivZnx*)m_univ_tnx);
+		pvdai_univ_automorphism(module, auto_p, (PolyUnivZnx*)m_expected_tnx, (const PolyUnivZnx*)m_univ_tnx);
 
 		// Not the real noise bound, but it seems like either the info_bits estimation
 		// is more conservative than usually needed

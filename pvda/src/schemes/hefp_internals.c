@@ -6,7 +6,8 @@
 #include <string.h>
 
 #include "backend.h"
-#include "backend_private.h"
+#include "hefp_private.h"
+#include "logger.h"
 #include "math_utils.h"
 #include "pvda_complex.h"
 #include "utils.h"
@@ -50,7 +51,7 @@ void hefp_encode_slow_internal(double* out, uint64_t n, PvdaComplex* in)
  * @param inout Vector of length n that is bit-reversed in-place
  * @param n     length of said vector
  */
-void complex_bitrev(PvdaComplex* inout, uint64_t n)
+static void complex_bitrev(PvdaComplex* inout, uint64_t n)
 {
 	uint64_t j = 0;
 	for (uint64_t i = 1; i < n; ++i)
@@ -74,14 +75,62 @@ void complex_bitrev(PvdaComplex* inout, uint64_t n)
 	}
 }
 
-int hefp_encode_ifft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slots)
+// =============================================
+// |                                           |
+// |              FFT tables                   |
+// |                                           |
+// =============================================
+
+// Powers of the primitive 2N-th root of unity exp(i * pi / N), and the rotation group 5^j mod 2N.
+typedef struct hefp_tables
+{
+	uint64_t nn;
+	PvdaComplex* roots;  ///< 2N + 1 powers
+	uint64_t* group;     ///< N powers of 5
+} HefpTables;
+
+static void tables_free(HefpTables* tb)
+{
+	free(tb->roots);
+	free(tb->group);
+}
+
+static int tables_init(HefpTables* tb, uint64_t nn)
+{
+	tb->nn    = nn;
+	tb->roots = malloc((2 * nn + 1) * sizeof(PvdaComplex));
+	tb->group = malloc(nn * sizeof(uint64_t));
+	if (!tb->roots || !tb->group)
+	{
+		tables_free(tb);
+		return log_message(LOG_ERROR, "Memory allocation failed for the HE Fixed Point FFT tables");
+	}
+
+	PvdaComplex r = pvda_complex_expi(PVDA_PI / (double)nn);
+	PvdaComplex v = pvda_complex(1, 0);
+	for (uint64_t i = 0; i < 2 * nn + 1; ++i)
+	{
+		tb->roots[i] = v;
+		v            = pvda_complex_mul(v, r);
+	}
+
+	uint64_t g = 1;
+	for (uint64_t i = 0; i < nn; ++i)
+	{
+		tb->group[i] = g;
+		g            = (g * 5) & (2 * nn - 1);
+	}
+	return 0;
+}
+
+static void encode_ifft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots)
 {
 	// Adapted from Lattigo's SpecialFFTDouble
 	assert(slots >= 2);
 	uint64_t k = slots;
 
 	uint64_t log2k = next_pow2_log(k);
-	uint64_t nn    = module->pvda_fft_data->nn;
+	uint64_t nn    = tb->nn;
 	uint64_t log2n = next_pow2_log(2 * nn);
 
 	for (uint64_t lvl = log2k; lvl > 0; --lvl)
@@ -102,9 +151,9 @@ int hefp_encode_ifft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slo
 
 				v1 = pvda_complex_add(inout[p], inout[p + half_lvl_len]);
 
-				uint64_t root_idx = module->pvda_fft_data->rotation_group[j] & mask;
+				uint64_t root_idx = tb->group[j] & mask;
 				root_idx          = (quad_lvl_len - root_idx) << log_gap;
-				root              = module->pvda_fft_data->roots[root_idx];
+				root              = tb->roots[root_idx];
 				v2                = pvda_complex_mul(pvda_complex_sub(inout[p], inout[p + half_lvl_len]), root);
 
 				inout[p]                = v1;
@@ -119,18 +168,16 @@ int hefp_encode_ifft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slo
 	}
 
 	complex_bitrev(inout, slots);
-
-	return 0;
 }
 
-int hefp_decode_fft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slots)
+static void decode_fft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots)
 {
 	// Adapted from Lattigo's SpecialFFTDouble
 	assert(slots >= 2);
 	uint64_t k = slots;
 
 	uint64_t log2k = next_pow2_log(k);
-	uint64_t nn    = module->pvda_fft_data->nn;
+	uint64_t nn    = tb->nn;
 	uint64_t log2n = next_pow2_log(2 * nn);
 
 	complex_bitrev(inout, slots);
@@ -151,9 +198,9 @@ int hefp_decode_fft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slot
 				PvdaComplex v1, v2;
 				PvdaComplex root;
 
-				uint64_t root_idx = module->pvda_fft_data->rotation_group[j] & mask;
+				uint64_t root_idx = tb->group[j] & mask;
 				root_idx          = root_idx << log_gap;
-				root              = module->pvda_fft_data->roots[root_idx];
+				root              = tb->roots[root_idx];
 
 				v1                      = inout[p];
 				v2                      = pvda_complex_mul(inout[p + half_lvl_len], root);
@@ -162,7 +209,14 @@ int hefp_decode_fft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slot
 			}
 		}
 	}
+}
 
+int hefp_decode_fft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slots)
+{
+	HefpTables tb;
+	if (tables_init(&tb, pvda_module_extract_nn(module)) < 0) return -1;
+	decode_fft(&tb, inout, slots);
+	tables_free(&tb);
 	return 0;
 }
 
@@ -180,18 +234,23 @@ int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots,
 		in = tmp;
 	}
 
-	hefp_encode_ifft(module, in, slots);
-
-	for (uint64_t i = 0; i < slots; ++i)
+	HefpTables tb;
+	int status = tables_init(&tb, pvda_module_extract_nn(module));
+	if (status == 0)
 	{
-		out[i]         = in[i].re;
-		out[i + slots] = in[i].im;
+		encode_ifft(&tb, in, slots);
+		tables_free(&tb);
+		for (uint64_t i = 0; i < slots; ++i)
+		{
+			out[i]         = in[i].re;
+			out[i + slots] = in[i].im;
+		}
 	}
 	if (!inplace)
 	{
 		free(in);
 	}
-	return 0;
+	return status;
 }
 
 int hefp_decode_internal(const PvdaBackend* module, PvdaComplex* out, uint64_t slots, double* in)
@@ -201,9 +260,7 @@ int hefp_decode_internal(const PvdaBackend* module, PvdaComplex* out, uint64_t s
 		out[i] = pvda_complex(in[i], in[i + slots]);
 	}
 
-	hefp_decode_fft(module, out, slots);
-
-	return 0;
+	return hefp_decode_fft(module, out, slots);
 }
 
 void hefp_decode_slow_internal(PvdaComplex* out, uint64_t n, double* in)

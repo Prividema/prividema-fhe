@@ -1,7 +1,7 @@
 #include <inttypes.h>
 #include <stdint.h>
 
-#include "backend_arithmetic.h"
+#include "backend_internal.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
@@ -205,7 +205,7 @@ PVDA_TEST_P(ggsw_mult_const, without_normalization, PvdaTstParams, default_param
 			uint64_t j         = (ij % (params_glwe->k + 1));
 			uint64_t i         = ij / (params_glwe->k + 1) + 1;
 			PolyUnivZnx* ct_ij = ct_mat_ii_jj + (i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn;
-			pvda_univ_znx_small_product(module, prod_expected, u, ct_ij);
+			pvdai_univ_mul(module, prod_expected, u, ct_ij, NULL);
 			for (uint64_t p = 0; p < params_glwe->nn; p++)
 			{
 				PVDA_ASSERT(PVDA_EQ(
@@ -226,17 +226,6 @@ PVDA_TEST_P(ggsw_mult_const, without_normalization, PvdaTstParams, default_param
 }
 
 //! bivGGSW IN DFT SPACE Part (begin)
-
-// Test ggsw_coef_number
-PVDA_TEST_P(ggsw_coef_number_dft, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Asserts ggsw_coef_number_dft returns NLIMBS_TILDEBASE * NLIMBSBASE * params_glwe->nn / 2
-	PVDA_ASSERT(PVDA_EQ(i64, ggsw_coef_number_dft(params_ggsw), NLIMBS_TILDEBASE * NLIMBSBASE * params_glwe->nn / 2));
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
 
 // Test new_ggsw
 PVDA_TEST_P(new_ggsw_dft, basic, PvdaTstParams, default_params_fn)
