@@ -36,6 +36,7 @@ option(BUILD_BENCHMARKS "Build the benchmarks" OFF)
 option(PROFILING_OPTIONS "Add options to allow for proper profiling even in release-like builds" OFF)
 option(BUILD_NATIVE "Enable march=native optimisations" OFF)
 option(ENABLE_ASAN "Build with AddressSanitizer" OFF)
+option(ENABLE_UBSAN "Build our code with UndefinedBehaviorSanitizer (stops at the first error)" OFF)
 option(BUILD_DOCS "Build the documentation using Doxygen" OFF)
 option(OPENSSL_BACKEND "Allow using OpenSSL for some backend mathematics (for now RNG)" OFF)
 
@@ -49,6 +50,15 @@ if(ENABLE_ASAN)
     message(STATUS "AddressSanitizer enabled")
   else()
     message(WARNING "ENABLE_ASAN is only supported with GCC and Clang")
+  endif()
+endif()
+# UBSan instruments only our targets (see pvda_set_strict): spqlios relies on signed shifts that UBSan reports
+if(ENABLE_UBSAN)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    add_link_options(-fsanitize=undefined)
+    message(STATUS "UndefinedBehaviorSanitizer enabled on our targets")
+  else()
+    message(WARNING "ENABLE_UBSAN is only supported with GCC and Clang")
   endif()
 endif()
 
@@ -96,14 +106,7 @@ set(ADAPTER_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/adapter/include)
 if(BUILD_TESTS)
   message(STATUS "Building Test Files")
   enable_testing()
-  if (CMAKE_BUILD_TYPE STREQUAL "Release")
-    message(WARNING
-    "Upstream Criterion 2.4.3 (and possibly older versions) have a bug where Release (optimized) builds"
-    "can have their parameterized tests be optimized away (deleted).\n"
-    "PATCH YOUR LOCAL CRITERION INSTALLATION OR COMPILE IN Debug MODE IF YOU WANT TO RUN THE TESTS!"
-    )
-  endif()
-  include(${PROJECT_SOURCE_DIR}/cmake/BuildUnitTests.cmake)
+  include(${PROJECT_SOURCE_DIR}/cmake/PvdaTests.cmake)
 endif()
 
 # ----------------------------------------
@@ -112,6 +115,9 @@ endif()
 add_subdirectory(backends)
 add_subdirectory(adapter)
 add_subdirectory(pvda)
+if(BUILD_TESTS)
+  add_subdirectory(tests)
+endif()
 
 # ----------------------------------------
 # Build examples if enabled

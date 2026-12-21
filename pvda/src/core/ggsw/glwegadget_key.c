@@ -10,7 +10,6 @@
 static inline int allocate_prepared_gadget_array(const PvdaBackend* module, const GLWEGadgetParams* params_glwegadget,
                                                  GLWEGadgetCiphertextPrep** array, int n)
 {
-	int i = 0;
 	for (int i = 0; i < n; ++i)
 	{
 		array[i] = new_glwegadget_prep(module, params_glwegadget);
@@ -48,7 +47,7 @@ cleanup:
 void delete_glwe_ksk(GLWEKSK* glwe_ksk)
 {
 	if (!glwe_ksk) return;
-	for (int i = 0; i < glwe_ksk->params->params_glwe->k; ++i)
+	for (uint64_t i = 0; i < glwe_ksk->params->params_glwe->k; ++i)
 	{
 		delete_glwegadget_prep(glwe_ksk->enc_s[i]);
 	}

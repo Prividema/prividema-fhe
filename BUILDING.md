@@ -3,8 +3,8 @@
 ## Requirements
 
 - CMake version 3.21
-- [Criterion](https://github.com/Snaipe/Criterion) optional, only for running the unit tests.
-In this case make sure that pkg-config is also installed for portability between different OS.
+- A C17 compiler and a C++ compiler (spqlios-arithmetic contains C++). The unit tests need nothing else:
+  their small test harness is part of the repository (`tests/harness/`).
 - For Windows users, also make sure that [Cryptography API: Next Generation](https://learn.microsoft.com/en-us/windows/win32/seccng/cng-portal) is installed, as it is required for the random number generator.
 
 - [spqlios-arithmetic](https://github.com/tfhe/spqlios-arithmetic) is bundled as a submodule in `backends/spqlios-arithmetic`. One should:
@@ -37,83 +37,36 @@ The build type defaults to `Debug`; pass `-DCMAKE_BUILD_TYPE=Release` for an opt
 ON/OFF options:
 
 - `BUILD_TESTS`: Build the test files.
-- `ENABLE_ASAN` : Builds everything with AddressSanitizer.
+- `ENABLE_ASAN` : Builds everything with AddressSanitizer. Leak detection (`ASAN_OPTIONS=detect_leaks=1`) depends
+  on the toolchain: Apple's clang does not support it, upstream LLVM does.
+- `ENABLE_UBSAN`: Builds our code with UndefinedBehaviorSanitizer.
+- `PVDA_WARNINGS_AS_ERRORS`: Turns warnings in our code into errors.
 - `BUILD_DOCS` : Build the Documentation.
 - `BUILD_EXAMPLES`: Build the example executables
 - `BUILD_BENCHMARKS`: Build the benchmarks (requires C++ compiler)
 - `BUILD_NATIVE`: Enables -march=native optimisations, makes output NON-portable
 - `PROFILING_OPTIONS`: Adds debugging options and info even in Release builds, intended for profiling traces
 
-### Building the tests
-
-> [!WARNING]
-> Current Criterion versions have a bug that has tests disappear in Release builds.
-> See [Issue #43](https://github.com/Prividema/prividema-fhe/issues/43) and upstream [Criterion #590](https://github.com/Snaipe/Criterion/issues/590).
-> [Criterion #588](https://github.com/Snaipe/Criterion/pull/588) is a fix PR
-> that was filed some months before we encountered this issue, but to this day (2026-04-20) it has not been merged.
-> You should either manually apply the patch in the PR to your Criterion installation (recommended if you plan on developing the library),
-> or, failing that, run tests only on builds compiled in CMake Debug build type
-> (use -DCMAKE_BUILD_TYPE=Debug when invoking CMake for configuration).
-
-#### Criterion installation instructions
-
-##### UBUNTU USERS
-
- 1. Install Meson (required for building Criterion):
-
-        sudo apt install meson
-
- 1. Clone and build Criterion (optional if you want latest version):
-
-        git clone <https://github.com/Snaipe/Criterion.git>
-        cd Criterion/
-        mkdir build
-        meson setup build
-        sudo meson install -C build
-
- Notes:
-
-- Linking math library (-lm) may be required on Linux
-
-##### MAC USERS
-
- 1. Install Criterion using Homebrew (recommended):
-
-        brew install criterion
-
- 2. Ensure Meson is installed (required by Criterion):
-
-        brew install meson
-
- 3. Verify installation:
-
-     _Apple Silicon (arm64)_
-
-        ls /opt/homebrew/include/criterion
-        ls /opt/homebrew/lib/libcriterion*
-
-    _Intel macOS_
-
-        ls /usr/local/include/criterion
-        ls /usr/local/lib/libcriterion*
-
- 4. Optional: build from source
-
-        git clone <https://github.com/Snaipe/Criterion.git>
-        cd Criterion/
-        mkdir build
-        meson setup build
-        meson install -C build
-
-#### Running the tests
-
-It might be helpful to know that
+### Running the tests
 
 ```bash
-ctest
+ctest --test-dir build --output-on-failure -j 8
 ```
 
-Inside the build directory will automatically run all tests.
-Make sure that you have abided by the above warning, as ctest will not by default
-tell you how many tests have been run in each file.
-If the aforementioned bug has not been patched/worked around, or for any other reasons some tests are not being run, you might not notice if using ctest to automatically run the tests.
+Each test is its own CTest entry, named `<runner>/<suite>/<test>`: `ctest -R test_glwe/` runs one module,
+`ctest -L test_ggsw` the same by label. A runner can also be called directly:
+
+```bash
+build/tests/glwe/test_glwe --list
+build/tests/glwe/test_glwe --filter 'glwe_arith/*'
+```
+
+Tests that draw random inputs print the seed of the run; a failure prints the exact command that replays it
+(`--seed 0x... --filter suite/test`). `PVDA_TEST_SEED` sets the seed through the environment.
+
+### Checks run by CI
+
+- `tools/format.sh --check`: formatting, with clang-format 23 (`tools/format.sh` reformats).
+- `tools/rules/check_rules.py`: naming, portability and layering rules. Known violations are listed in
+  `tools/rules/baseline.txt`, which may only shrink. It also runs as the `rules` CTest test.
+- Builds with `-DPVDA_WARNINGS_AS_ERRORS=ON`, and a test run with `-DENABLE_ASAN=ON -DENABLE_UBSAN=ON`.

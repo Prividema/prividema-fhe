@@ -24,7 +24,6 @@ int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
 	int status = -1;
 
 	size_t nrows     = glwegadget_prep_ct->params->l_tilde;
-	uint64_t nn      = glwegadget_prep_ct->params->params_glwe->nn;
 	size_t ncols_in  = glwe_params_n_limbs(glwegadget_prep_ct->params->params_glwe);
 	size_t ncols_out = glwe_params_n_limbs(res->params);
 
@@ -86,13 +85,12 @@ int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const GLWESe
 	int status = -1;
 
 	uint64_t k  = new_key->k;
-	uint64_t nn = new_key->nn;
 
 	GLWEGadgetCiphertext* glwegad_tmp = new_glwegadget(glwe_ksk->params);
 
 	CHECK_ALLOC(glwegad_tmp, "GLWEGadget allocation failed in KSK preparation");
 
-	for (int i = 0; i < k; ++i)
+	for (uint64_t i = 0; i < k; ++i)
 	{
 		GLWEGadgetCiphertextPrep* gadget_ciph = glwe_ksk->enc_s[i];
 
@@ -135,7 +133,7 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 
 	automorphism_key->automorphism_p = automorphism_p;
 
-	for (int i = 0; i < k; ++i)
+	for (uint64_t i = 0; i < k; ++i)
 	{
 		GLWEGadgetCiphertextPrep* gadget_ciph = automorphism_key->glwe_ksk->enc_s[i];
 
@@ -166,7 +164,6 @@ int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, cons
 {
 	int status = -1;
 
-	uint64_t nn            = res->params->nn;
 	uint64_t k             = res->params->k;
 	size_t nrows           = automorphism_key->glwe_ksk->params->l_tilde;
 	uint64_t l_b_result    = glwe_params_l_b(res->params);
@@ -217,7 +214,7 @@ int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, cons
 		CHECK_CALL_LABEL(glwegadget_half_prod(module, res, automorphism_key->glwe_ksk->enc_s[0], auto_tmp),
 		                 "half product in automorphism failed", cleanup2);
 
-		for (int i = 1; i < k; ++i)
+		for (uint64_t i = 1; i < k; ++i)
 		{
 			// auto_tmp = auto_p(a_i)
 			PolyBiv a_i = glwe_extract_poly_view(glwe, i);
@@ -284,7 +281,7 @@ int glwe_to_glwe_keyswitch(const PvdaBackend* module, GLWECiphertext* res, const
 		CHECK_CALL_LABEL(glwegadget_half_prod(module, res, glwe_ksk->enc_s[0], &a_0),
 		                 "half product in automorphism failed", cleanup2);
 
-		for (int i = 1; i < k; ++i)
+		for (uint64_t i = 1; i < k; ++i)
 		{
 			PolyBiv a_i = glwe_extract_poly_view(glwe_ct, i);
 
@@ -340,14 +337,14 @@ int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int r
 	glwe_normalize(module, results[0], tmp_glwe2);
 
 	// Rest of the steps
-	for (uint64_t p = 2; p < res_size; p *= 2)
+	for (uint64_t p = 2; p < (uint64_t)res_size; p *= 2)
 	{
 		int64_t auto_p = (int64_t)nn / p + 1;
-		int64_t dist   = p;
+		uint64_t dist  = p;
 		uint64_t b;
-		for (b = 0; b < p && b + dist < res_size; ++b)
+		for (b = 0; b < p && b + dist < (uint64_t)res_size; ++b)
 		{
-			assert(b < res_size);
+			assert(b < (uint64_t)res_size);
 			GLWEAutomorphismKey* automorphism_key = glwegadget_key_collection_get_key(auto_key_collection, auto_p);
 			CHECK_ALLOC(automorphism_key, "KSK retrieval failed in trace expand");
 			glwegadget_automorphism(module, tmp_glwe, automorphism_key, results[b]);
@@ -355,13 +352,13 @@ int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int r
 			glwe_add(module, tmp_glwe2, results[b], tmp_glwe);
 
 			glwe_sub(module, tmp_glwe, results[b], tmp_glwe);
-			pvda_biv_rotate(module, -p, &tmp_flattened, &tmp_flattened);
+			pvda_biv_rotate(module, -(int64_t)p, &tmp_flattened, &tmp_flattened);
 			glwe_normalize(module, results[b + dist], tmp_glwe);
 			glwe_normalize(module, results[b], tmp_glwe2);
 		}
 		for (; b < p; ++b)
 		{
-			assert(b < res_size);
+			assert(b < (uint64_t)res_size);
 			GLWEAutomorphismKey* automorphism_key = glwegadget_key_collection_get_key(auto_key_collection, auto_p);
 			CHECK_ALLOC(automorphism_key, "KSK retrieval failed in trace expand");
 			glwegadget_automorphism(module, tmp_glwe, automorphism_key, results[b]);
@@ -409,7 +406,7 @@ int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size,
 	glwe_normalize(module, res, tmp_glwe);
 
 	// Rest of the steps
-	for (uint64_t p = 2; p < enc_size; p *= 2)
+	for (uint64_t p = 2; p < (uint64_t)enc_size; p *= 2)
 	{
 		int64_t auto_p                = (int64_t)nn / p + 1;
 		GLWEAutomorphismKey* automorphism_key = glwegadget_key_collection_get_key(auto_key_collection, auto_p);
@@ -419,7 +416,7 @@ int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size,
 		if (pos & 1)
 		{
 			glwe_sub(module, tmp_glwe, res, tmp_glwe);
-			pvda_biv_rotate(module, -p, &tmp_flattened, &tmp_flattened);
+			pvda_biv_rotate(module, -(int64_t)p, &tmp_flattened, &tmp_flattened);
 		}
 		else
 			glwe_add(module, tmp_glwe, res, tmp_glwe);
@@ -442,7 +439,6 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
 	int status = -1;
 	// TODO: add assertion/case to check if result has l_tilde less than l_tilde itself
 	GLWECiphertext** results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(GLWECiphertext*));
-	int64_t k                     = (int64_t)packed_glwegadget->params->k;
 	CHECK_ALLOC(results_glwe, "Allocation failed in GLWEGadget trace expansion");
 
 	/*
@@ -454,9 +450,9 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
 	 * proper GGSW, it will suffice to generate the (-sk_i * m * 2^-jK) GLWEs that we are missing,
 	 * which we can do by means of an external products with encryptions of -sk_i
 	 */
-	for (uint64_t prec_lvl = 1; prec_lvl <= l_tilde; ++prec_lvl)
+	for (int prec_lvl = 1; prec_lvl <= l_tilde; ++prec_lvl)
 	{
-		for (uint64_t res_num = 0; res_num < res_size; ++res_num)
+		for (int res_num = 0; res_num < res_size; ++res_num)
 		{
 			GLWECiphertext* tmp = malloc(sizeof(GLWECiphertext));
 			CHECK_ALLOC(tmp, "Malloc failed in GGSW trace expansion");
@@ -472,8 +468,8 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
 	status = 0;
 cleanup:
 	if (results_glwe)
-		for (uint64_t i = 0; i < res_size; ++i)
-			for (uint64_t j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
+		for (int i = 0; i < res_size; ++i)
+			for (int j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
 	free(results_glwe);
 
 	return status;

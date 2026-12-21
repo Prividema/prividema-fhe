@@ -1,0 +1,33 @@
+# Words allowed in public names (see the naming grammar in docs/GUIDELINES.md and tools/rules/check_rules.py).
+# A function is pvda_<object>[_<domain>]_<verb>[_<qualifier>] or pvda_<object>_<from>_to_<to>; a type is
+# Pvda<Object>[<Domain>]. Every word of a public name must be listed here.
+
+[objects]
+# what a function acts on; a function name starts with one of these
+backend rng scratch status seed params
+poly univ biv znx tnx rnx mp
+glwe ggsw gadget lwe
+sk pk key ksk autokey
+heint hefp hebits
+complex log
+
+[domains]
+coef dft prep
+
+[verbs]
+new free copy view zero set get
+add sub neg mul div normalize prepare
+encrypt decrypt keygen apply rotate automorphism decompose recompose
+encode decode sample extract expand trace
+external product cmux
+init count bytes size print
+
+[qualifiers]
+inplace acc
+uniform normal binomial ternary binary
+scratch
+
+[words]
+# anything else: units, connectors, adjectives
+to from of at by with
+limb limbs bits base

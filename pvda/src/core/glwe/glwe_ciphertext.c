@@ -83,7 +83,6 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* glwe, c
 	uint64_t k     = params_glwe->k;
 	uint64_t kappa = params_glwe->kappa;
 	uint64_t l_a   = glwe_params_l_a(params_glwe);
-	uint64_t l_b   = glwe_params_l_b(params_glwe);
 
 	// The acc variable is used for the sum
 	// As a reminder, if we denote acc_j its value at cycle j,
@@ -209,10 +208,8 @@ int glwe_secret_decrypt(const PvdaBackend* module, PolyBiv* res, const GLWESecre
 	int status = -1;
 
 	// GLWE parameters
-	uint64_t nn  = params_glwe->nn;
 	uint64_t k   = params_glwe->k;
 	uint64_t l_a = glwe_params_l_a(params_glwe);
-	uint64_t l_b = glwe_params_l_b(params_glwe);
 
 	// Variables
 	PolyBiv* acc            = new_biv(params_glwe);      // -Sum_j{0,k-1}[sk_j * a_j]

@@ -19,7 +19,6 @@
 
 GLWESecretKey* new_glwe_secret_key(GLWEParams* params_glwe)
 {
-	uint64_t j        = 0;
 	GLWESecretKey* sk = malloc(sizeof(GLWESecretKey));
 	CHECK_ALLOC(sk, "sk's malloc failed in new_glwe_secret_key");
 
@@ -89,7 +88,7 @@ cleanup:
 
 PolyUnivZnx* glwe_sk_extract_poly(GLWESecretKey* sk, uint64_t pos)
 {
-	assert(pos >= 0 && pos < sk->k);
+	assert(pos < sk->k);
 	return sk->values + sk->nn * pos;
 }
 
@@ -152,7 +151,7 @@ BE_PolyUnivSvpPrep* glwe_prepared_sk_extract_poly_prep(const GLWESecretKeyPrepar
 
 PolyUnivZnx* glwe_sk_prepared_extract_poly_coefs(const GLWESecretKeyPrepared* sk_prep, uint64_t pos)
 {
-	assert(pos >= 0 && pos < sk_prep->k);
+	assert(pos < sk_prep->k);
 	return sk_prep->values_coef + sk_prep->nn * pos;
 }
 

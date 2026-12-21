@@ -52,8 +52,8 @@ void hefp_encode_slow_internal(double* out, uint64_t n, PvdaComplex* in)
  */
 void complex_bitrev(PvdaComplex* inout, uint64_t n)
 {
-	int64_t j = 0;
-	for (int64_t i = 1; i < n; ++i)
+	uint64_t j = 0;
+	for (uint64_t i = 1; i < n; ++i)
 	{
 		uint64_t bit = n >> 1;
 
@@ -168,7 +168,6 @@ int hefp_decode_fft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slot
 
 int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots, PvdaComplex* in, int inplace)
 {
-	int status = -1;
 	if (!inplace)
 	{
 		PvdaComplex* tmp = calloc(slots, sizeof(PvdaComplex));
@@ -183,13 +182,11 @@ int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots,
 
 	hefp_encode_ifft(module, in, slots);
 
-	for (int i = 0; i < slots; ++i)
+	for (uint64_t i = 0; i < slots; ++i)
 	{
 		out[i]         = in[i].re;
 		out[i + slots] = in[i].im;
 	}
-	status = 0;
-cleanup:
 	if (!inplace)
 	{
 		free(in);
@@ -199,16 +196,13 @@ cleanup:
 
 int hefp_decode_internal(const PvdaBackend* module, PvdaComplex* out, uint64_t slots, double* in)
 {
-	int status = -1;
-	for (int i = 0; i < slots; ++i)
+	for (uint64_t i = 0; i < slots; ++i)
 	{
 		out[i] = pvda_complex(in[i], in[i + slots]);
 	}
 
 	hefp_decode_fft(module, out, slots);
 
-	status = 0;
-cleanup:
 	return 0;
 }
 

@@ -14,6 +14,8 @@
  * The user can choose the type of log by ORing the different flags in the enumeration.
  */
 #include <stdint.h>
+
+#include "compat.h"
 typedef enum {
 	/// Detailed diagnostic information for developers.
 	LOG_DEBUG = 1u << 0,
@@ -70,7 +72,7 @@ void set_log_flag(unsigned char flag);
  *
  * @note The formatting works like `printf`.
  */
-int log_message(LogLevel level, const char* fmt, ...);
+int log_message(LogLevel level, const char* fmt, ...) PVDA_PRINTF_LIKE(2, 3);
 
 /**
  * @brief Logs a syscall error like perror but with `LOG_ERROR` flag.

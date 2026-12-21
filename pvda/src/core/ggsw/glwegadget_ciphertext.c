@@ -1,6 +1,7 @@
 #include "glwegadget_ciphertext.h"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,7 +53,6 @@ int glwegadget_secret_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* r
 	const GLWEGadgetParams* params_glwegadget = res->params;
 	const GLWEParams* params_glwe             = params_glwegadget->params_glwe;
 
-	uint64_t nn = params_glwe->nn;
 
 	PolyBiv* glwe_biv_msg   = new_biv(params_glwe);
 	PolyBiv* glwe_biv_noise = new_biv(params_glwe);
@@ -96,8 +96,6 @@ int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* 
 
 	const GLWEParams* params_glwe = res->params;
 
-	uint64_t nn = params_glwe->nn;
-
 	PolyBiv* glwe_biv_msg = new_biv(params_glwe);
 	PolyBiv* glwe_biv_tmp = new_biv(params_glwe);
 	PolyBiv* glwe_biv_noise = new_biv(params_glwe);
@@ -107,7 +105,7 @@ int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* 
 	CHECK_ALLOC(glwe_biv_noise, "alloc failed in GLWEGadget encryption");
 	CHECK_ALLOC(pol_encrypt, "alloc failed in GLWEGadget packed encryption");
 
-	assert(params_glwegadget->l_tilde * d <= nn);
+	assert(params_glwegadget->l_tilde * d <= params_glwe->nn);
 
 	int64_t divlog = next_pow2_log(d * params_glwegadget->l_tilde);
 	for (uint64_t i = 1; i <= params_glwegadget->l_tilde; i++)
@@ -205,10 +203,10 @@ cleanup:
 int print_coefs_gad(const PvdaBackend* module, const GLWEGadgetCiphertext* glwegadget_ct,
                     const GLWESecretKeyPrepared* sk_prep, int n)
 {
-	for (int l = 0; l < glwegadget_ct->params->l_tilde; ++l)
+	for (uint64_t l = 0; l < glwegadget_ct->params->l_tilde; ++l)
 	{
 		GLWECiphertext limb = glwegadget_glwe_view(glwegadget_ct, l + 1);
-		printf("Gadget lvl %03d: ", l);
+		printf("Gadget lvl %03" PRIu64 ": ", l);
 		CHECK_CALL(glwe_print_coefs(module, &limb, sk_prep, n, 0), "GLWE printing failed in GLWEGadget printing");
 		printf("\n");
 	}

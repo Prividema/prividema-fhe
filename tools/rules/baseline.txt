@@ -1,0 +1,617 @@
+# Known violations of tools/rules/check_rules.py. This list only shrinks: fix a violation, then
+# remove its line (or run the checker with --update-baseline and check that it only removed lines).
+layers	pvda/include/core/polynomial/bivariate_polynomial.h	poly includes core header pvda/include/core/glwe/glwe_params.h
+layers	pvda/include/core/polynomial/random_polynomial.h	poly includes core header pvda/include/core/glwe/glwe_params.h
+layers	pvda/include/core/polynomial/univariate_polynomial.h	poly includes core header pvda/include/core/glwe/glwe_params.h
+layers	pvda/src/core/polynomial/bivariate_polynomial.c	poly includes core header pvda/include/core/glwe/glwe_params.h
+layers	pvda/src/schemes/hefp.c	includes private header adapter/include/backend_private.h of adapter
+layers	pvda/src/schemes/hefp_internals.c	includes private header adapter/include/backend_private.h of adapter
+layers	pvda/src/schemes/heint.c	includes private header adapter/include/backend_private.h of adapter
+layers	tests/ggsw/test_trace_expand.c	includes private header adapter/include/backend_private.h of adapter
+layers	tests/schemes/test_heint_encdec.c	includes private header adapter/include/backend_private.h of adapter
+layers	tests/schemes/test_heint_helpers.c	includes private header adapter/include/impls/cpu_nt.h of adapter
+naming	adapter/include/backend.h	function pvda_delete_backend: unknown word(s) delete
+naming	adapter/include/backend.h	function pvda_module_extract_nn: unknown word(s) module, nn
+naming	adapter/include/backend.h	function pvda_new_backend: must start with an object, not 'new'
+naming	adapter/include/backend.h	function pvda_new_spqlios_backend: unknown word(s) spqlios
+naming	adapter/include/backend.h	type PvdaBackendConfig: unknown word(s) config
+naming	adapter/include/backend_arithmetic.h	function pvda_biv_dft_at: has no verb
+naming	adapter/include/backend_arithmetic.h	function pvda_biv_dft_at_const: unknown word(s) const
+naming	adapter/include/backend_arithmetic.h	function pvda_biv_idft: unknown word(s) idft
+naming	adapter/include/backend_arithmetic.h	function pvda_biv_negate: unknown word(s) negate
+naming	adapter/include/backend_arithmetic.h	function pvda_biv_normalize_base2k: unknown word(s) base2k
+naming	adapter/include/backend_arithmetic.h	function pvda_biv_to_vmp_pmat: unknown word(s) vmp, pmat
+naming	adapter/include/backend_arithmetic.h	function pvda_biv_to_vmp_prep: unknown word(s) vmp
+naming	adapter/include/backend_arithmetic.h	function pvda_delete_biv_dft: unknown word(s) delete
+naming	adapter/include/backend_arithmetic.h	function pvda_delete_biv_vmp_prep: unknown word(s) delete, vmp
+naming	adapter/include/backend_arithmetic.h	function pvda_delete_univ_svp_prep: unknown word(s) delete, svp
+naming	adapter/include/backend_arithmetic.h	function pvda_delete_univ_znx_dft: unknown word(s) delete
+naming	adapter/include/backend_arithmetic.h	function pvda_delete_vmp_pmat: unknown word(s) delete, vmp, pmat
+naming	adapter/include/backend_arithmetic.h	function pvda_new_biv_dft: must start with an object, not 'new'
+naming	adapter/include/backend_arithmetic.h	function pvda_new_biv_vmp_prep: unknown word(s) vmp
+naming	adapter/include/backend_arithmetic.h	function pvda_new_univ_svp_prep: unknown word(s) svp
+naming	adapter/include/backend_arithmetic.h	function pvda_new_univ_znx_dft: must start with an object, not 'new'
+naming	adapter/include/backend_arithmetic.h	function pvda_new_vmp_pmat: unknown word(s) vmp, pmat
+naming	adapter/include/backend_arithmetic.h	function pvda_svp_apply_dft: unknown word(s) svp
+naming	adapter/include/backend_arithmetic.h	function pvda_svp_apply_dft_to_dft: unknown word(s) svp
+naming	adapter/include/backend_arithmetic.h	function pvda_univ_dft_as_biv_dft: unknown word(s) as
+naming	adapter/include/backend_arithmetic.h	function pvda_univ_dft_as_biv_dft_const: unknown word(s) as, const
+naming	adapter/include/backend_arithmetic.h	function pvda_univ_znx_idft: unknown word(s) idft
+naming	adapter/include/backend_arithmetic.h	function pvda_univ_znx_small_product: unknown word(s) small
+naming	adapter/include/backend_arithmetic.h	function pvda_univ_znx_to_svp_prep: unknown word(s) svp
+naming	adapter/include/backend_arithmetic.h	function pvda_vmp_apply_dft: unknown word(s) vmp
+naming	adapter/include/backend_arithmetic.h	function pvda_vmp_apply_dft_to_dft: unknown word(s) vmp
+naming	adapter/include/backend_arithmetic.h	function pvda_vmp_apply_prepared_to_dft: unknown word(s) vmp, prepared
+naming	adapter/include/backend_arithmetic.h	guard PVDA_BACKEND_ARITH: include guard must be PVDA_<PATH>_H
+naming	adapter/include/backend_nt.h	function pvda_ring_2nth_root: unknown word(s) ring, 2nth, root
+naming	adapter/include/backend_nt.h	guard PVDA_BACKEND_NT: include guard must be PVDA_<PATH>_H
+naming	adapter/include/backend_rng.h	function pvda_backend_rng_is_seeded: unknown word(s) is, seeded
+naming	adapter/include/backend_rng.h	function pvda_backend_rng_type: unknown word(s) type
+naming	adapter/include/backend_rng.h	function pvda_default_rng_type: unknown word(s) default, type
+naming	adapter/include/backend_rng.h	function pvda_rng_binary_vec: unknown word(s) vec
+naming	adapter/include/backend_rng.h	function pvda_rng_centered_binomial_vec: unknown word(s) centered, vec
+naming	adapter/include/backend_rng.h	function pvda_rng_normal_vec: unknown word(s) vec
+naming	adapter/include/backend_rng.h	function pvda_rng_type_available: unknown word(s) type, available
+naming	adapter/include/backend_rng.h	function pvda_rng_uniform_pow2_vec: unknown word(s) pow2, vec
+naming	adapter/include/backend_rng.h	function pvda_rng_uniform_range_vec: unknown word(s) range, vec
+naming	adapter/include/backend_rng.h	function pvda_seed_generate: unknown word(s) generate
+naming	adapter/include/backend_rng.h	type PvdaRngType: unknown word(s) type
+naming	adapter/include/pvda_ffts.h	function delete_fft_data: function without the pvda_ prefix
+naming	adapter/include/pvda_ffts.h	function fft_data_get_ntt_table: function without the pvda_ prefix
+naming	adapter/include/pvda_ffts.h	function new_fft_data: function without the pvda_ prefix
+naming	adapter/include/pvda_ffts.h	function ntt_table_generate: function without the pvda_ prefix
+naming	adapter/include/pvda_ffts.h	tag ntt_root_table_t: struct, union or enum tag must be pvda_<words>
+naming	adapter/include/pvda_ffts.h	type NTTRoot: type must be Pvda<Words>
+naming	libpvda_schemes.a	exported symbol complex_bitrev without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hebits_cmux without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hebits_cmux_tree without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hebits_cmux_unprepared without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_decode without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_decode_fft without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_decode_internal without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_decode_slow_internal without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_encode without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_encode_ifft without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_encode_internal without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol hefp_encode_slow_internal without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol heint_decode without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol heint_encode without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol internal_slow_intt_heint without the pvda_/pvdai_ prefix
+naming	libpvda_schemes.a	exported symbol internal_slow_ntt_heint without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol cpu_os_random_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol delete_fft_data without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol fft_data_get_ntt_table without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol new_fft_data without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol ntt_table_generate without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol pow_exp without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol ref_ring_2nth_root without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_add without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_automorphism without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_dft_add without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_dft_at without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_idft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_negate without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_normalize_base2k without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_rotate without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_sub without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_to_vmp_pmat without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_biv_to_vmp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_delete_biv_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_delete_biv_vmp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_delete_module_info without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_delete_univ_svp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_delete_univ_znx_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_delete_vmp_pmat without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_module_extract_nn without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_new_biv_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_new_biv_vmp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_new_module_info without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_new_univ_svp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_new_univ_znx_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_new_vmp_pmat without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_svp_apply_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_svp_apply_dft_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_univ_dft_as_biv_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_univ_znx_automorphism without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_univ_znx_idft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_univ_znx_small_product without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_univ_znx_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_univ_znx_to_svp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_vmp_apply_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_vmp_apply_dft_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaadapter.a	exported symbol spqlios_vmp_apply_prepared_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol LOG_FLAG without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol bitmask_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol i32_round_up_div without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol log_is_null without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol log_level_str without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol log_message without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol log_perror without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol mod_inv without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol montgomery_decode_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol montgomery_encode_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol montgomery_mult_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol montgomery_pow_exp_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol montgomery_r2modq_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol montgomery_red_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol montgomery_tild_32bit without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol next_pow2_log without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol rnx_torus_distance without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol set_log_flag without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol tnx_torus_distance without the pvda_/pvdai_ prefix
+naming	libpvdacommon.a	exported symbol u64_round_up_div without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_automorphism_key without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_automorphism_key_collection without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_ggsw without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_ggsw_params without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_ggsw_prep without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_glwe_ksk without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_glwegadget without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_glwegadget_params without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol delete_glwegadget_prep without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_add without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_as_biv without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_coef_number without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_coef_number_dft without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_external_product without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_external_product_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_external_product_unprepared without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_glwe_view without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_mult_const without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_normalize without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_num_rows without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_params_l_tilde_a without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_params_l_tilde_b without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_prepare without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_secret_encrypt without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol ggsw_total_n_glwe_limbs without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwe_automorphism_key_generate without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwe_hom_trace without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwe_ksk_generate without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwe_to_glwe_keyswitch without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwe_trace_expand without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_automorphism without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_coef_number without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_glwe_view without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_half_prod without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_half_prod_dft_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_half_prod_prepared_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_key_collection_get_key without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_key_collection_put_key without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_packed_secret_encrypt without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_prepare without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_secret_encrypt without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol glwegadget_to_ggsw_ksk_generate without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_automorphism_key without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_automorphism_key_collection without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_ggsw without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_ggsw_params without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_ggsw_prep without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_glwe_ksk without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_glwegadget without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_glwegadget_params without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol new_glwegadget_prep without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand_ggsw without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand_ggsw_prepared without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand_prepared without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand_prepared_single without the pvda_/pvdai_ prefix
+naming	libpvdaggsw.a	exported symbol print_coefs_gad without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_add without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_automorphism without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_coef_number without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_dft_coef_number without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_dft_random_uniform_pow2 without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_from_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_normalize without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_random_binomial without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_random_noise without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_random_normal without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_random_uniform without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_random_uniform_pow2 without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_sub without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_to_prep without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_to_univ_rnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_to_univ_tnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_to_univ_znx_mp without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol biv_view without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_biv_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_biv_prep without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_glwe without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_glwe_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_glwe_params without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_glwe_secret_key without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_glwe_secret_key_prepared without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_univ_rnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_univ_svp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_univ_tnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_univ_znx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_univ_znx_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol delete_univ_znx_mp without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_add without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_as_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_bivariate_epsilon without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_coef_number without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_coef_number_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_coef_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_copy without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_dft_add without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_dft_mult_const without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_dft_to_coef without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_extract_poly_view without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_mult_const without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_negate without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_normalize without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_params_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_params_l_a without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_params_l_b without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_params_n_limbs without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_params_stdev without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_prepared_sk_extract_poly_prep without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_print_coefs without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_secret_decrypt without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_secret_encrypt_phase without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_secret_encrypt_rnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_secret_encrypt_tnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_sk_extract_poly without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_sk_prepare without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_sk_prepared_extract_poly_coefs without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_sk_random_binary without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_sk_random_ternary without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_sk_random_uniform without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol glwe_sub without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_biv_custom_params without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_biv_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_biv_dft_custom_params without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_biv_prep without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_biv_prep_custom_params without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_glwe without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_glwe_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_glwe_params without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_glwe_secret_key without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_glwe_secret_key_prepared without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_univ_rnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_univ_svp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_univ_tnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_univ_znx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_univ_znx_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol new_univ_znx_mp without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol print_coefs_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol print_poly_univ_RnX without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol print_poly_univ_TnX without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol print_poly_univ_ZnX without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol print_poly_univ_ZnX_mp without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol printf_poly_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_dft_to_znx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_rnx_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_rnx_random_normal without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_rnx_random_uniform without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_rnx_to_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_rnx_to_biv_low_precision without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_rnx_to_tnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_tnx_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_tnx_random_normal without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_tnx_random_uniform without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_tnx_to_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_tnx_to_biv_low_precision without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_tnx_to_rnx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_mp_bytes without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_mp_random_uniform without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_mp_to_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_mp_to_znx without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_random_binary without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_random_binomial without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_random_normal without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_random_ternary without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_random_uniform without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_random_uniform_pow2 without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_to_biv without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_to_dft without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_to_svp_prep without the pvda_/pvdai_ prefix
+naming	libpvdaglwe.a	exported symbol univ_znx_to_znx_mp without the pvda_/pvdai_ prefix
+naming	pvda/include/common/compat.h	function pvda_aligned_alloc: unknown word(s) aligned, alloc
+naming	pvda/include/common/compat.h	function pvda_aligned_free: unknown word(s) aligned
+naming	pvda/include/common/compat.h	function pvda_clz64: unknown word(s) clz64
+naming	pvda/include/common/compat.h	function pvda_localtime: unknown word(s) localtime
+naming	pvda/include/common/compat.h	function pvda_os_random_bytes: unknown word(s) os, random
+naming	pvda/include/common/compat.h	function pvda_popcount64: unknown word(s) popcount64
+naming	pvda/include/common/compat.h	function pvda_secure_zero: unknown word(s) secure
+naming	pvda/include/common/logger.h	enum constant LOG_DEBUG: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	enum constant LOG_ERROR: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	enum constant LOG_INFO: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	enum constant LOG_USR1: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	enum constant LOG_USR2: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	enum constant LOG_USR3: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	enum constant LOG_USR4: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	enum constant LOG_WARN: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/logger.h	function log_is_null: function without the pvda_ prefix
+naming	pvda/include/common/logger.h	function log_message: function without the pvda_ prefix
+naming	pvda/include/common/logger.h	function log_perror: function without the pvda_ prefix
+naming	pvda/include/common/logger.h	function set_log_flag: function without the pvda_ prefix
+naming	pvda/include/common/logger.h	guard LOGGER_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/common/logger.h	type LogLevel: type must be Pvda<Words>
+naming	pvda/include/common/math_utils.h	function i32_round_up_div: function without the pvda_ prefix
+naming	pvda/include/common/math_utils.h	function mod_inv: function without the pvda_ prefix
+naming	pvda/include/common/math_utils.h	function next_pow2_log: function without the pvda_ prefix
+naming	pvda/include/common/math_utils.h	function rnx_torus_distance: function without the pvda_ prefix
+naming	pvda/include/common/math_utils.h	function tnx_torus_distance: function without the pvda_ prefix
+naming	pvda/include/common/math_utils.h	function u64_round_up_div: function without the pvda_ prefix
+naming	pvda/include/common/math_utils.h	guard MATH_UTILS: include guard must be PVDA_<PATH>_H
+naming	pvda/include/common/montgomery_arith.h	function montgomery_decode_32bit: function without the pvda_ prefix
+naming	pvda/include/common/montgomery_arith.h	function montgomery_encode_32bit: function without the pvda_ prefix
+naming	pvda/include/common/montgomery_arith.h	function montgomery_mult_32bit: function without the pvda_ prefix
+naming	pvda/include/common/montgomery_arith.h	function montgomery_pow_exp_32bit: function without the pvda_ prefix
+naming	pvda/include/common/montgomery_arith.h	function montgomery_r2modq_32bit: function without the pvda_ prefix
+naming	pvda/include/common/montgomery_arith.h	function montgomery_red_32bit: function without the pvda_ prefix
+naming	pvda/include/common/montgomery_arith.h	function montgomery_tild_32bit: function without the pvda_ prefix
+naming	pvda/include/common/montgomery_arith.h	guard MONTARITH_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/common/pvda_complex.h	function pvda_complex: has no verb
+naming	pvda/include/common/pvda_complex.h	function pvda_complex_abs: unknown word(s) abs
+naming	pvda/include/common/pvda_complex.h	function pvda_complex_div_real: unknown word(s) real
+naming	pvda/include/common/pvda_complex.h	function pvda_complex_expi: unknown word(s) expi
+naming	pvda/include/common/utils.h	guard UTILS_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/common/utils.h	macro CHECK_ALLOC: macro must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/utils.h	macro CHECK_ALLOC_LABEL: macro must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/utils.h	macro CHECK_CALL: macro must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/utils.h	macro CHECK_CALL_LABEL: macro must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/utils.h	macro RAISE_ERROR: macro must be PVDA_UPPER_SNAKE
+naming	pvda/include/common/utils.h	macro RAISE_ERROR_LABEL: macro must be PVDA_UPPER_SNAKE
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_add: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_external_product: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_external_product_to_dft: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_external_product_unprepared: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_mult_const: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_normalize: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function packed_glwegadget_trace_expand_ggsw: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function packed_glwegadget_trace_expand_ggsw_prepared: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_arithmetic.h	guard bivGGSW_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function delete_ggsw: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function delete_ggsw_prep: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function ggsw_as_biv: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function ggsw_glwe_view: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function ggsw_prepare: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function ggsw_public_encrypt: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function ggsw_secret_encrypt: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function new_ggsw: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	function new_ggsw_prep: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	guard bivGGSW_CIPHERTEXT_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	tag ggsw_ciphertext: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	tag ggsw_ciphertext_prepared: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	type GGSWCiphertext: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/ggsw_ciphertext.h	type GGSWCiphertextPrep: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/ggsw_key.h	function glwegadget_to_ggsw_ksk_generate: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_key.h	guard GGSW_KEY_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/ggsw/ggsw_key.h	tag ggsw_public_key: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/ggsw_key.h	type GGSWPublicKey: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/ggsw_params.h	function delete_ggsw_params: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function delete_glwegadget_params: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function ggsw_bytes: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function ggsw_coef_number: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function ggsw_coef_number_dft: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function ggsw_num_rows: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function ggsw_params_l_tilde_a: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function ggsw_params_l_tilde_b: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function ggsw_total_n_glwe_limbs: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function glwegadget_coef_number: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function new_ggsw_params: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	function new_glwegadget_params: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/ggsw_params.h	guard bivGGSW_CT_PARAMS_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/ggsw/ggsw_params.h	tag ggsw_ct_params: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/ggsw_params.h	tag glwegadget_params: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/ggsw_params.h	type GGSWParams: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/ggsw_params.h	type GLWEGadgetParams: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwe_automorphism_key_generate: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwe_hom_trace: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwe_ksk_generate: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwe_to_glwe_keyswitch: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwe_trace_expand: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwegadget_automorphism: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwegadget_half_prod: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwegadget_half_prod_dft_to_dft: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function glwegadget_half_prod_prepared_to_dft: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function packed_glwegadget_trace_expand: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function packed_glwegadget_trace_expand_prepared: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	function packed_glwegadget_trace_expand_prepared_single: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_arithmetic.h	guard PARTIAL_GGSW_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function delete_glwegadget: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function delete_glwegadget_prep: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function glwegadget_glwe_view: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function glwegadget_packed_secret_encrypt: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function glwegadget_prepare: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function glwegadget_public_encrypt: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function glwegadget_secret_encrypt: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function new_glwegadget: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function new_glwegadget_prep: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	function print_coefs_gad: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	guard PARTIALGGSW_CIPHERTEXT_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	tag glwegadget_ciphertext: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	tag glwegadget_ciphertext_prepared: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	type GLWEGadgetCiphertext: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/glwegadget_ciphertext.h	type GLWEGadgetCiphertextPrep: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/glwegadget_key.h	function delete_automorphism_key: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	function delete_automorphism_key_collection: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	function delete_glwe_ksk: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	function glwegadget_key_collection_get_key: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	function glwegadget_key_collection_put_key: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	function new_automorphism_key: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	function new_automorphism_key_collection: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	function new_glwe_ksk: function without the pvda_ prefix
+naming	pvda/include/core/ggsw/glwegadget_key.h	guard GLWEGADGET_KEY_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/ggsw/glwegadget_key.h	tag glwe_automorphism_key_collection_t: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/glwegadget_key.h	tag glwe_automorphism_keyswitching_key_t: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/glwegadget_key.h	tag glwe_ksk_t: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/ggsw/glwegadget_key.h	type GLWEAutomorphismKey: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/glwegadget_key.h	type GLWEAutomorphismKeyCollection: type must be Pvda<Words>
+naming	pvda/include/core/ggsw/glwegadget_key.h	type GLWEKSK: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_arithmetic.h	function glwe_add: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_arithmetic.h	function glwe_dft_add: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_arithmetic.h	function glwe_dft_mult_const: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_arithmetic.h	function glwe_mult_const: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_arithmetic.h	function glwe_negate: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_arithmetic.h	function glwe_normalize: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_arithmetic.h	function glwe_sub: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_arithmetic.h	guard GLWE_ARITHMETIC_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function delete_glwe: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function delete_glwe_dft: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_as_biv: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_coef_to_dft: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_copy: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_dft_to_coef: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_extract_poly_view: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_print_coefs: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_secret_decrypt: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_secret_encrypt_phase: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_secret_encrypt_rnx: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function glwe_secret_encrypt_tnx: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function new_glwe: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	function new_glwe_dft: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_ciphertext.h	guard GLWE_CIPHERTEXT_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/glwe/glwe_ciphertext.h	tag glwe_ciphertext: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/glwe/glwe_ciphertext.h	tag glwe_ciphertext_dft: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/glwe/glwe_ciphertext.h	type GLWECiphertext: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_ciphertext.h	type GLWECiphertextDFT: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_key.h	function delete_glwe_secret_key: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function delete_glwe_secret_key_prepared: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function glwe_prepared_sk_extract_poly_prep: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function glwe_sk_extract_poly: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function glwe_sk_prepare: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function glwe_sk_prepared_extract_poly_coefs: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function glwe_sk_random_binary: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function glwe_sk_random_ternary: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function glwe_sk_random_uniform: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function new_glwe_secret_key: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	function new_glwe_secret_key_prepared: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_key.h	guard GLWE_KEY_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/glwe/glwe_key.h	tag glwe_public_key: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/glwe/glwe_key.h	tag glwe_secret_key: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/glwe/glwe_key.h	tag glwe_secret_key_prepared: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/glwe/glwe_key.h	type GLWECiphertext: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_key.h	type GLWEPublicKey: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_key.h	type GLWESecretKey: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_key.h	type GLWESecretKeyPrepared: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_params.h	enum constant NOISE_BINOMIAL: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/core/glwe/glwe_params.h	enum constant NOISE_NORMAL: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/core/glwe/glwe_params.h	enum constant NOISE_UNIFORM: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/core/glwe/glwe_params.h	enum constant NOISE_UNIFORM_POWER_OF_TWO: enum constant must be PVDA_UPPER_SNAKE
+naming	pvda/include/core/glwe/glwe_params.h	function delete_glwe_params: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_bivariate_epsilon: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_coef_number: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_coef_number_dft: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_params_bytes: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_params_l_a: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_params_l_b: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_params_n_limbs: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function glwe_params_stdev: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	function new_glwe_params: function without the pvda_ prefix
+naming	pvda/include/core/glwe/glwe_params.h	guard bivGLWE_CT_PARAMS_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/glwe/glwe_params.h	tag glwe_ct_params: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/glwe/glwe_params.h	tag noise_type_t: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/core/glwe/glwe_params.h	type GLWEParams: type must be Pvda<Words>
+naming	pvda/include/core/glwe/glwe_params.h	type NoiseType: type must be Pvda<Words>
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_add: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_automorphism: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_bytes: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_coef_number: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_dft_coef_number: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_from_dft: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_normalize: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_sub: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_dft: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_prep: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_univ_rnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_univ_tnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_univ_znx_mp: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_view: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function delete_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function delete_biv_dft: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function delete_biv_prep: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_custom_params: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_dft: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_dft_custom_params: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_prep: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_prep_custom_params: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function print_coefs_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function printf_poly_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_rnx_to_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_tnx_to_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_znx_mp_to_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_znx_to_biv: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/bivariate_polynomial.h	guard BIVARIATE_POLYNOMIAL_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/polynomial/random_polynomial.h	function biv_dft_random_uniform_pow2: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_binomial: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_noise: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_normal: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_uniform: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_uniform_pow2: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_rnx_random_normal: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_rnx_random_uniform: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_tnx_random_normal: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_tnx_random_uniform: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_mp_random_uniform: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_binary: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_binomial: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_normal: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_ternary: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_uniform: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_uniform_pow2: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/random_polynomial.h	guard RANDOM_POLYNOMIAL_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_rnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_svp_prep: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_tnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_znx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_znx_dft: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_znx_mp: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_rnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_svp_prep: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_tnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_znx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_znx_dft: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_znx_mp: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_RnX: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_TnX: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_ZnX: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_ZnX_mp: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_dft_to_znx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_rnx_bytes: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_rnx_to_tnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_tnx_bytes: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_tnx_to_rnx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_bytes: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_mp_bytes: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_mp_to_znx: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_to_dft: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_to_svp_prep: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_to_znx_mp: function without the pvda_ prefix
+naming	pvda/include/core/polynomial/univariate_polynomial.h	guard UNIVARIATE_POLYNOMIAL_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/schemes/hebits.h	function hebits_cmux: function without the pvda_ prefix
+naming	pvda/include/schemes/hebits.h	function hebits_cmux_tree: function without the pvda_ prefix
+naming	pvda/include/schemes/hebits.h	function hebits_cmux_unprepared: function without the pvda_ prefix
+naming	pvda/include/schemes/hebits.h	guard HEBITS_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/schemes/hefp.h	function hefp_decode: function without the pvda_ prefix
+naming	pvda/include/schemes/hefp.h	function hefp_encode: function without the pvda_ prefix
+naming	pvda/include/schemes/hefp.h	guard HEFP_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/schemes/heint.h	function heint_decode: function without the pvda_ prefix
+naming	pvda/include/schemes/heint.h	function heint_encode: function without the pvda_ prefix
+naming	pvda/include/schemes/heint.h	function internal_slow_intt_heint: function without the pvda_ prefix
+naming	pvda/include/schemes/heint.h	function internal_slow_ntt_heint: function without the pvda_ prefix
+naming	pvda/include/schemes/heint.h	guard HEINT_H: include guard must be PVDA_<PATH>_H
+naming	pvda/include/types/pvda_types.h	tag poly_biv_t: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/types/pvda_types.h	tag poly_univ_znx_mp_t: struct, union or enum tag must be pvda_<words>
+naming	pvda/include/types/pvda_types.h	type BE_PolyBivDFT: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type BE_PolyBivVmpPrep: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type BE_PolyMatVmpPrep: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type BE_PolyUnivSvpPrep: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type BE_PolyUnivZnxDFT: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type PolyBiv: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type PolyUnivRnX: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type PolyUnivTnX: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type PolyUnivZnx: type must be Pvda<Words>
+naming	pvda/include/types/pvda_types.h	type PolyUnivZnxMP: type must be Pvda<Words>

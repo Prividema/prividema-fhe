@@ -54,6 +54,13 @@ int pvda_os_random_bytes(void* buf, size_t n);
  */
 int pvda_localtime(time_t t, struct tm* out);
 
+/** @brief Marks a printf-like function: argument @p fmt_index is the format, @p first_arg the first value. */
+#if defined(__GNUC__) || defined(__clang__)
+#define PVDA_PRINTF_LIKE(fmt_index, first_arg) __attribute__((format(printf, fmt_index, first_arg)))
+#else
+#define PVDA_PRINTF_LIKE(fmt_index, first_arg)
+#endif
+
 /** @brief Number of leading zero bits of @p x, which must be non-zero. */
 static inline int pvda_clz64(uint64_t x)
 {

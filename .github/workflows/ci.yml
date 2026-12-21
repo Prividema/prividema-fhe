@@ -1,0 +1,96 @@
+name: CI
+
+# Build and test. Cheap checks (formatting, project rules) are in lint.yml.
+on:
+  push:
+    branches: [main, cea-main]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }} ${{ matrix.cc }} ${{ matrix.build_type }}${{ matrix.openssl == 'ON' && ' OpenSSL' || '' }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        cc: [gcc, clang]
+        build_type: [Debug, Release]
+        openssl: ['OFF']
+        include:
+          - {os: macos-15, cc: clang, build_type: Debug, openssl: 'OFF'}
+          - {os: macos-15, cc: clang, build_type: Release, openssl: 'OFF'}
+          - {os: ubuntu-24.04, cc: gcc, build_type: Debug, openssl: 'ON'}
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DPVDA_WARNINGS_AS_ERRORS=ON
+          -DOPENSSL_BACKEND=${{ matrix.openssl }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j 4
+
+  sanitizers:
+    name: ASan + UBSan (Linux clang)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      ASAN_OPTIONS: detect_leaks=1
+      UBSAN_OPTIONS: print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      # ASan fails with DEADLYSIGNAL on kernels with a high mmap randomization
+      - run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DENABLE_ASAN=ON -DENABLE_UBSAN=ON
+          -DPVDA_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j 4
+
+  benchmarks:
+    name: Benchmarks build (compile only)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_BENCHMARKS=ON -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF
+      - name: Build
+        run: cmake --build build

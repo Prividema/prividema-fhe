@@ -119,7 +119,7 @@ int onionpir_fill_bivariate_with_matrix_position(const GLWEParams* params_glwe, 
 int onionpir_fill_column_with_matrix_position(const GLWEParams* params_glwe, PolyBiv* biv, int64_t column,
                                               int64_t biv_depth, int64_t rows)
 {
-	assert(biv->nb_limbs == biv_depth * rows);
+	assert(biv->nb_limbs == (uint64_t)(biv_depth * rows));
 
 	for (int i = 0; i < rows; ++i)
 	{
@@ -194,8 +194,10 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 	// This GLWEParams object is a dummy parameter set that is used only for biv_to_prep to be able to work on a
 	// "bivariate_polynomial" of depth total_depth (= l_tilde * MATRIX_ROWS).
 	//
-	GLWEParams total_params = {db_params->nn, db_params->k, db_params->kappa,
-	                           MATRIX_ROWS * db_params->ciphertext_nb_limbs};
+	GLWEParams total_params = {.nn                  = db_params->nn,
+	                           .k                   = db_params->k,
+	                           .kappa               = db_params->kappa,
+	                           .ciphertext_nb_limbs = MATRIX_ROWS * db_params->ciphertext_nb_limbs};
 
 	//Prepare the column
 	CHECK_CALL(biv_to_prep(module, &total_params, pos_biv_prep, pos_biv),
@@ -214,6 +216,7 @@ int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params
                     const GLWEAutomorphismKeyCollection* auto_key_collection, const GGSWCiphertextPrep** ggsw_ksks,
                     GLWECiphertext* res, const GLWECiphertext* row_query, const GLWECiphertext* col_query)
 {
+	(void)db_params;
 	int status = -1;
 
 	// New parameters used for the concatenation of GLWEGadgets x Concatenation of rows in column optimisation
@@ -558,8 +561,8 @@ int main(int argc, char* argv[])
 		else
 		{
 			printf("Input the row and column to select, space-separated: ");
-			int st = scanf("%d %d", &row, &col);
-			if (st != 2)
+			int n_read = scanf("%d %d", &row, &col);
+			if (n_read != 2)
 			{
 				printf("Wrong selection format\n");
 				exit(1);

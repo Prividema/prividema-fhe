@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "backend.h"
 #include "backend_private.h"  //todo remove
@@ -18,6 +19,8 @@ int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBi
 
 	PolyUnivRnX* tmp = new_univ_rnx(params_glwe);
 	CHECK_ALLOC(tmp, "Tmp vector alloc failed in HE Fixed Point encoding");
+	// The encoding fills only the first 2 * n_slots coefficients: the others must be zero, not leftover memory
+	memset(tmp, 0, params_glwe->nn * sizeof(PolyUnivRnX));
 	CHECK_CALL(hefp_encode_internal(module, tmp, n_slots, in, 0), "HE Fixed Point encoding failed");
 	CHECK_CALL(univ_rnx_to_biv(params_glwe, out, tmp, -scale_bits),
 	           "Biv conversion + scaling in HE Fixed Point encoding failed");

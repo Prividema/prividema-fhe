@@ -39,16 +39,12 @@ int ggsw_normalize(const PvdaBackend* module, GGSWCiphertext* res, const GGSWCip
 	}
 
 	status = 0;
-
-cleanup:
-
 	return status;
 }
 
 void ggsw_add(const PvdaBackend* module, GGSWCiphertext* res, const GGSWCiphertext* ggsw_lhs,
               const GGSWCiphertext* ggsw_rhs)
 {
-	uint64_t nn          = res->params->params_glwe->nn;
 	PolyBiv res_flattened = ggsw_as_biv(res);
 	PolyBiv lhs_flattened = ggsw_as_biv(ggsw_lhs);
 	PolyBiv rhs_flattened = ggsw_as_biv(ggsw_rhs);
@@ -93,7 +89,6 @@ int ggsw_external_product_unprepared(const PvdaBackend* module,
 {
 	int status = -1;
 
-	uint64_t nn = res->params->nn;
 
 	uint64_t nrows     = ggsw_num_rows(ggsw->params);
 	uint64_t ncols_in  = glwe_params_n_limbs(ggsw->params->params_glwe);
@@ -132,7 +127,6 @@ int ggsw_external_product_to_dft(const PvdaBackend* module, GLWECiphertextDFT* r
 {
 	int status = -1;
 
-	uint64_t nn      = res->params->nn;
 	uint64_t nrows   = ggsw_num_rows(ggsw_prep->params);
 	size_t ncols_in  = glwe_params_n_limbs(ggsw_prep->params->params_glwe);
 	size_t ncols_out = glwe_params_n_limbs(res->params);
@@ -170,8 +164,8 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
                                         const GLWEAutomorphismKeyCollection* auto_key_collection,
                                         const GGSWCiphertextPrep** sk_encryptions)
 {
-	assert(ggsw_params_l_tilde_a(results[0]->params) == l_tilde);
-	assert(ggsw_params_l_tilde_b(results[0]->params) == l_tilde);
+	assert(ggsw_params_l_tilde_a(results[0]->params) == (uint64_t)l_tilde);
+	assert(ggsw_params_l_tilde_b(results[0]->params) == (uint64_t)l_tilde);
 	int status = -1;
 	GLWECiphertext** results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(GLWECiphertext*));
 	int64_t k_tilde               = (int64_t)results[0]->params->k_tilde;
@@ -182,9 +176,9 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
 	 * that is, the ones that contain a m * 2^-jK.
 	 * This way, glwe_trace_expand will fill the rows of the GGSWs that need to contain a m * 2^-jK.
 	 */
-	for (uint64_t prec_lvl = 1; prec_lvl <= l_tilde; ++prec_lvl)
+	for (int prec_lvl = 1; prec_lvl <= l_tilde; ++prec_lvl)
 	{
-		for (uint64_t res_num = 0; res_num < res_size; ++res_num)
+		for (int res_num = 0; res_num < res_size; ++res_num)
 		{
 			GLWECiphertext* tmp = malloc(sizeof(GLWECiphertext));
 			CHECK_ALLOC(tmp, "Malloc failed in GGSW trace expansion");
@@ -202,10 +196,10 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
 	// GLWE(-s_i * m * 2^-jK) from the GLWE(m * 2^-jK) we have
 	for (int res_num = 0; res_num < res_size; ++res_num)
 	{
-		for (uint64_t prec_lvl = 1; prec_lvl <= l_tilde; ++prec_lvl)
+		for (int prec_lvl = 1; prec_lvl <= l_tilde; ++prec_lvl)
 		{
 			GLWECiphertext in = ggsw_glwe_view(results[res_num], k_tilde, prec_lvl);
-			for (int i = 0; i < k_tilde; ++i)
+			for (int64_t i = 0; i < k_tilde; ++i)
 			{
 				GLWECiphertext res = ggsw_glwe_view(results[res_num], i, prec_lvl);
 
@@ -220,8 +214,8 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
 	status = 0;
 cleanup:
 	if (results_glwe)
-		for (uint64_t i = 0; i < res_size; ++i)
-			for (uint64_t j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
+		for (int i = 0; i < res_size; ++i)
+			for (int j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
 	free(results_glwe);
 
 	return status;

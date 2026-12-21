@@ -45,6 +45,7 @@ BE_PolyUnivZnxDFT* spqlios_new_univ_znx_dft(const PvdaBackend* module)
 
 void spqlios_delete_univ_znx_dft(const PvdaBackend* module, BE_PolyUnivZnxDFT* pol)
 {
+	(void)module;
 	if (!pol) return;
 	delete_vec_znx_dft((VEC_ZNX_DFT*)pol);
 }
@@ -77,6 +78,7 @@ cleanup:
 // FFT64: a univariate DFT polynomial has the same layout as a bivariate DFT polynomial with one limb.
 const BE_PolyBivDFT* spqlios_univ_dft_as_biv_dft(const PvdaBackend* module, const BE_PolyUnivZnxDFT* pol)
 {
+	(void)module;
 	return (const BE_PolyBivDFT*)pol;
 }
 
@@ -93,6 +95,7 @@ BE_PolyUnivSvpPrep* spqlios_new_univ_svp_prep(const PvdaBackend* module)
 
 void spqlios_delete_univ_svp_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* ppol)
 {
+	(void)module;
 	if (!ppol) return;
 	delete_svp_ppol(((SVP_PPOL*)ppol));
 }
@@ -116,6 +119,7 @@ BE_PolyBivDFT* spqlios_new_biv_dft(const PvdaBackend* module, uint64_t size)
 
 void spqlios_delete_biv_dft(const PvdaBackend* module, BE_PolyBivDFT* pol)
 {
+	(void)module;
 	if (!pol) return;
 	delete_vec_znx_dft((VEC_ZNX_DFT*)pol);
 }
@@ -199,6 +203,7 @@ BE_PolyBivVmpPrep* spqlios_new_biv_vmp_prep(const PvdaBackend* module, uint64_t 
 
 void spqlios_delete_biv_vmp_prep(const PvdaBackend* module, BE_PolyBivVmpPrep* pvec)
 {
+	(void)module;
 	if (!pvec) return;
 	spqlios_free(pvec);
 }
@@ -260,6 +265,7 @@ cleanup:
 
 void spqlios_delete_vmp_pmat(const PvdaBackend* module, BE_PolyMatVmpPrep* pmat)
 {
+	(void)module;
 	if (!pmat) return;
 	delete_vmp_pmat(((VMP_PMAT*)pmat));
 }

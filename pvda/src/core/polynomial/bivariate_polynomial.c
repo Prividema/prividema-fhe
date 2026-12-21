@@ -181,7 +181,7 @@ inline static void biv_decomp_internal(uint64_t stnx_num, int lsb_pos, int64_t* 
 
 	uint64_t mask = 0;
 
-	for (uint64_t i = 1; i <= n_l && (i * kappa - 1 - k_offset) < 64; ++i)
+	for (uint64_t i = 1; i <= (uint64_t)n_l && (i * kappa - 1 - k_offset) < 64; ++i)
 	{
 		mask += 1ULL << (i * kappa - 1 - k_offset);  //hope that the computer optimises this loop
 	}
@@ -279,7 +279,7 @@ inline static void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 	//
 	// Later, the sgn_ext function will be used to retrieve each K-bit group into its own
 	// bivariate coefficient, negating it if its sign is negative
-	for (int p = 0; p < nn; ++p)
+	for (uint64_t p = 0; p < nn; ++p)
 	{
 		mag_vec[p] += mask;
 		mag_vec[p] ^= mask;
@@ -302,7 +302,7 @@ inline static void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 	for (int i = min_i; i < nb_limbs_to_write; ++i)
 	{
 		if (i == 0)
-			for (int p = 0; p < nn; ++p)
+			for (uint64_t p = 0; p < nn; ++p)
 			{
 				// For the least significant limb, take into account the rightmost bits that need to be set to 0 due to
 				// lsb_pos/k_offset
@@ -312,7 +312,7 @@ inline static void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 				dst[(last_l - 1 - i) * dst_sl + p] = s2;
 			}
 		else
-			for (int p = 0; p < nn; ++p)
+			for (uint64_t p = 0; p < nn; ++p)
 			{
 				// Select the corresponding K bit group
 				uint64_t s = select_bits(mag_vec[p], i * kappa - k_offset, kappa);
@@ -360,20 +360,19 @@ int univ_tnx_to_biv(const GLWEParams* params_glwe, PolyBiv* res, const PolyUnivT
 {
 	int status  = -1;
 	uint64_t nn = params_glwe->nn;
-	int kappa   = (int)params_glwe->kappa;
 
 	uint64_t* mag_vec = malloc(sizeof(uint64_t) * nn);
 	uint8_t* sgn_vec  = malloc(sizeof(uint8_t) * nn);
 	CHECK_ALLOC(mag_vec, "Failed malloc in tnx biv conversion");
 	CHECK_ALLOC(sgn_vec, "Failed malloc in tnx biv conversion");
 
-	for (int l = 0; l < res->nb_limbs; ++l)
+	for (uint64_t l = 0; l < res->nb_limbs; ++l)
 	{
 		memset(res->ptr + res->stride * l, 0, sizeof(int64_t) * res->nn);
 	}
 
 	// Decompose the tnx values into sign and magnitude
-	for (int p = 0; p < nn; ++p)
+	for (uint64_t p = 0; p < nn; ++p)
 	{
 		uint64_t tnx_val = pol_univ[p];
 		// The mask is all 1s for negative numbers, all 0 for positive
@@ -405,20 +404,19 @@ int univ_znx_to_biv(const GLWEParams* params_glwe, PolyBiv* res, const PolyUnivZ
 		            "The result will always be 0 in that case");
 	}
 	uint64_t nn = params_glwe->nn;
-	int kappa   = (int)params_glwe->kappa;
 
 	uint64_t* mag_vec = malloc(sizeof(uint64_t) * nn);
 	uint8_t* sgn_vec  = malloc(sizeof(uint8_t) * nn);
 	CHECK_ALLOC(mag_vec, "Failed malloc in tnx biv conversion");
 	CHECK_ALLOC(sgn_vec, "Failed malloc in tnx biv conversion");
 
-	for (int l = 0; l < res->nb_limbs; ++l)
+	for (uint64_t l = 0; l < res->nb_limbs; ++l)
 	{
 		memset(res->ptr + res->stride * l, 0, sizeof(int64_t) * res->nn);
 	}
 
 	// Decompose the znx values into sign and magnitude
-	for (int p = 0; p < nn; ++p)
+	for (uint64_t p = 0; p < nn; ++p)
 	{
 		uint64_t tnx_val = pol_univ[p];
 		// The mask is all 1s for negative numbers, all 0 for positive
@@ -442,7 +440,7 @@ cleanup:
 int univ_rnx_to_biv_low_precision(const GLWEParams* params_glwe, PolyBiv* res, const PolyUnivRnX* pol_univ,
                                   int64_t k_offset)
 {
-	int status = -1;
+	if (k_offset < 0) return -1;
 
 	// bivGLWE parameters
 	uint64_t nn    = params_glwe->nn;
@@ -464,18 +462,15 @@ int univ_rnx_to_biv_low_precision(const GLWEParams* params_glwe, PolyBiv* res, c
 		double tmp = pol_univ[p] + acc;
 
 		if (tmp < 0) tmp -= floor(tmp);
-		for (uint64_t i = 1; i <= k_offset; ++i) res->ptr[(i - 1) * res->stride + p] = 0;
-		for (uint64_t i = 1; i + k_offset <= l && i <= l_max; i++)
+		for (uint64_t i = 1; i <= (uint64_t)k_offset; ++i) res->ptr[(i - 1) * res->stride + p] = 0;
+		for (uint64_t i = 1; i + (uint64_t)k_offset <= l && i <= l_max; i++)
 		{
 			res->ptr[(i + k_offset - 1) * res->stride + p] =
 			    (((int64_t)ldexp(tmp, i * kappa)) & mask) - (1LL << (kappa - 1));
 		}
 	}
 
-	status = 0;
-
-cleanup:
-	return status;
+	return 0;
 }
 
 // IEEE 754 double precision mask for sign (bit 63) and mantissa (bits[51:0])
@@ -484,8 +479,7 @@ cleanup:
 int univ_rnx_to_biv(const GLWEParams* params_glwe, PolyBiv* res, const PolyUnivRnX* pol_univ, int64_t bit_offset)
 {
 	uint64_t nn = params_glwe->nn;
-	int kappa   = (int)params_glwe->kappa;
-	for (int p = 0; p < nn; ++p)
+	for (uint64_t p = 0; p < nn; ++p)
 	{
 		double val = pol_univ[p];
 		uint64_t s_val;
@@ -811,11 +805,11 @@ void printf_poly_biv(PolyBiv* pol)
 
 void print_coefs_biv(const PolyBiv* biv, int max_n, int max_l)
 {
-	for (int l = 0; l < max_l && l < biv->nb_limbs; ++l)
+	for (int l = 0; l < max_l && (uint64_t)l < biv->nb_limbs; ++l)
 	{
 		printf("Biv lvl %03d: ", l);
 
-		for (int p = 0; p < max_n && p < biv->nn; ++p)
+		for (int p = 0; p < max_n && (uint64_t)p < biv->nn; ++p)
 		{
 			printf("%03" PRId64 " ", biv->ptr[l * biv->stride + p]);
 		}

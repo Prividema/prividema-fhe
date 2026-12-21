@@ -53,7 +53,6 @@ int glwe_sub(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertex
 
 int glwe_negate(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe)
 {
-	uint64_t nn           = res->params->nn;
 	PolyBiv glwe_flattened = glwe_as_biv(glwe);
 	PolyBiv res_flattened = glwe_as_biv(res);
 	return pvda_biv_negate(module, &res_flattened, &glwe_flattened);
@@ -65,7 +64,6 @@ int glwe_mult_const(const PvdaBackend* module, GLWECiphertext* res, const BE_Pol
 	int status = -1;
 
 	GLWECiphertextDFT* u_glwe_dft = new_glwe_dft(module, glwe->params);
-	uint64_t nn                   = res->params->nn;
 
 	CHECK_ALLOC(u_glwe_dft, "u_glwe_dft's malloc failed in glwe_mult_const.");
 

@@ -114,7 +114,7 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
 			}
 		}
 
-		for (int c = 0; c < used_cols; ++c)
+		for (c = 0; c < used_cols; ++c)
 		{
 			if (l != 0 || delete_src)
 			{
