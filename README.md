@@ -95,10 +95,12 @@ To ensure adequate security levels, parameter selection should be performed care
 
 Instructions for building the library can be found in [BUILDING.md](BUILDING.md).
 
+Development rules (architecture, naming, memory, errors, tests) are in [docs/GUIDELINES.md](docs/GUIDELINES.md).
+
 ## Testing and benchmarks
 
 The library currently contains both a test suite and some benchmarks.
-The tests use a small harness included in the repository (`tests/harness/`); most of them run over several problem parameter sets (N, K, etc.).
+The tests use a small harness included in the repository (`tests/harness/`). Most of them run over several problem parameter sets (N, K, etc.).
 The benchmarks require a relatively modern C++ compiler as they use Google's benchmark library.
 
 The instructions can also be found in [BUILDING.md](BUILDING.md).

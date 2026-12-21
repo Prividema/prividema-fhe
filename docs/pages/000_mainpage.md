@@ -55,7 +55,7 @@ Instructions for building the library can be found in @ref building_lib
 ## Testing and benchmarks
 
 The library currently contains both a test suite and some benchmarks.
-The tests use a small harness included in the repository (`tests/harness/`); most of them run over several problem parameter sets (\N, \K, etc.).
+The tests use a small harness included in the repository (`tests/harness/`). Most of them run over several problem parameter sets (\N, \K, etc.).
 The benchmarks require a relatively modern C++ compiler as they use Google's benchmark library.
 
 The instructions can be found in @ref build_tests .
