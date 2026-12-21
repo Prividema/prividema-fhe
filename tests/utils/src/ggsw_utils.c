@@ -6,25 +6,25 @@
 #include "adapter/backend_internal.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
-#include "glwe_ciphertext.h"
-#include "glwe_params.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/params.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
-void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const GLWESecretKeyPrepared* sk_prep,
+void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const PvdaGlweSkPrep* sk_prep,
                 const PvdaZnx* expected, double max_err, double critical_err)
 {
-	const GGSWParams* params_ggsw    = ggsw->params;
-	const GLWEParams* params_glwe    = params_ggsw->params_glwe;
-	uint64_t nn                      = params_glwe->nn;
-	PvdaBiv* phase_computed          = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	PvdaRnx* phase_observed_univ_rnx = pvda_rnx_new(params_glwe->nn);
-	PvdaRnx* phase_expected_univ_rnx = pvda_rnx_new(params_glwe->nn);
-	PvdaZnxDft* m_skj_univ_dft       = pvda_znx_dft_new(module);
-	PvdaZnxDft* m_univ_dft           = pvda_znx_dft_new(module);
-	PvdaZnx* m_skj_univ              = pvda_znx_new(params_glwe->nn);
+	const GGSWParams* params_ggsw     = ggsw->params;
+	const PvdaGlweParams* params_glwe = params_ggsw->params_glwe;
+	uint64_t nn                       = params_glwe->nn;
+	PvdaBiv* phase_computed           = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaRnx* phase_observed_univ_rnx  = pvda_rnx_new(params_glwe->nn);
+	PvdaRnx* phase_expected_univ_rnx  = pvda_rnx_new(params_glwe->nn);
+	PvdaZnxDft* m_skj_univ_dft        = pvda_znx_dft_new(module);
+	PvdaZnxDft* m_univ_dft            = pvda_znx_dft_new(module);
+	PvdaZnx* m_skj_univ               = pvda_znx_new(params_glwe->nn);
 
 	pvda_znx_coef_to_dft(module, m_univ_dft, expected);
 
@@ -38,8 +38,8 @@ void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const GLW
 		pvda_rnx_zero(phase_expected_univ_rnx);
 
 		// Retrieves the phase, which should equal -m * sk_j / 2^{kappa_tilde * i}) + err
-		GLWECiphertext glwe_ct = ggsw_glwe_view(ggsw, sk_idx, prec_lvl);
-		int code               = glwe_secret_decrypt(module, &phase_computed->v, sk_prep, &glwe_ct);
+		PvdaGlweView glwe_ct = ggsw_glwe_view(ggsw, sk_idx, prec_lvl);
+		int code             = pvda_glwe_decrypt(module, &phase_computed->v, sk_prep, &glwe_ct);
 		PVDA_ASSERT(code == 0);
 		pvda_biv_to_rnx(module, phase_observed_univ_rnx, &phase_computed->v, 0);
 
@@ -47,7 +47,7 @@ void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const GLW
 		if (sk_idx < params_ggsw->k_tilde)
 		{
 			PVDA_ASSERT(pvdai_biv_dft_svp(module, pvdai_znx_dft_view(module, m_skj_univ_dft), 1,
-			                              glwe_prepared_sk_extract_poly_prep(sk_prep, sk_idx),
+			                              pvda_glwe_sk_prep_get_poly(sk_prep, sk_idx),
 			                              pvdai_znx_dft_view_const(module, m_univ_dft), 1) == 0);
 
 			PVDA_ASSERT(pvda_znx_dft_to_coef(module, m_skj_univ, m_skj_univ_dft) == 0);

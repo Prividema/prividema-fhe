@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "adapter/backend_internal.h"
-#include "glwe_params.h"
 #include "pvda/common/status.h"
+#include "pvda/glwe/params.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
@@ -18,7 +18,7 @@ static inline uint64_t words_for_bits(uint64_t bits) { return (bits + 63) / 64; 
 /** @brief Fills every limb of pol with normalized random digits in [-2^(K-1), 2^(K-1)). */
 static void random_normalized_biv(const PvdaBackend* module, const PvdaBivView* pol)
 {
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform(module, pvdai_backend_get_rng(module), pol), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform(module, pvda_test_rng(module), pol), 0));
 }
 
 // =============================================
@@ -99,8 +99,8 @@ PVDA_TEST_P(znx_mp, single_limb_value, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GLWE(param);
 	const uint64_t nn    = params_glwe->nn;
-	const uint64_t kappa = params_glwe->kappa;
-	const uint64_t l     = glwe_params_l_a(params_glwe);
+	const uint64_t kappa = params_glwe->log2_base;
+	const uint64_t l     = params_glwe->nb_limbs_mask;
 	const uint64_t nw    = words_for_bits(kappa * l);
 
 	// P(X, Y) = Y, i.e. 2^-K as a torus element
@@ -133,11 +133,11 @@ PVDA_TEST_P(znx_mp, biv_round_trip_exact, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GLWE(param);
 	const uint64_t nn = params_glwe->nn;
-	const uint64_t l  = glwe_params_l_a(params_glwe);
-	const uint64_t nw = words_for_bits(params_glwe->kappa * l);
+	const uint64_t l  = params_glwe->nb_limbs_mask;
+	const uint64_t nw = words_for_bits(params_glwe->log2_base * l);
 
-	PvdaBiv* pol  = pvda_biv_new(module, l, params_glwe->kappa);
-	PvdaBiv* back = pvda_biv_new(module, l, params_glwe->kappa);
+	PvdaBiv* pol  = pvda_biv_new(module, l, params_glwe->log2_base);
+	PvdaBiv* back = pvda_biv_new(module, l, params_glwe->log2_base);
 	PvdaZnxMp* mp = pvda_znx_mp_new(nn, nw);
 	random_normalized_biv(module, &pol->v);
 
@@ -158,13 +158,13 @@ PVDA_TEST_P(znx_mp, mp_round_trip_mod_one, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GLWE(param);
 	const uint64_t nn   = params_glwe->nn;
-	const uint64_t bits = params_glwe->kappa * glwe_params_l_a(params_glwe);
+	const uint64_t bits = params_glwe->log2_base * params_glwe->nb_limbs_mask;
 	const uint64_t nw   = words_for_bits(bits) + 1;  // one more word than needed: holds an integer part
 
 	PvdaZnxMp* mp   = pvda_znx_mp_new(nn, nw);
 	PvdaZnxMp* back = pvda_znx_mp_new(nn, nw);
-	PvdaBiv* pol    = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_sample_uniform(pvdai_backend_get_rng(module), mp), 0));
+	PvdaBiv* pol    = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_sample_uniform(pvda_test_rng(module), mp), 0));
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_to_biv(module, &pol->v, mp, (int64_t)bits), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_znx_mp(module, back, &pol->v, (int64_t)bits), 0));
@@ -189,13 +189,13 @@ PVDA_TEST_P(znx_mp, matches_tnx_on_one_word, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GLWE(param);
 	const uint64_t nn = params_glwe->nn;
-	if (params_glwe->kappa * glwe_params_l_a(params_glwe) > 64)
+	if (params_glwe->log2_base * params_glwe->nb_limbs_mask > 64)
 	{
 		DELETE_PVDA_PARAMS_GLWE;
 		PVDA_SKIP("pvda_biv_to_tnx is not exact when K * l_a > 64");
 	}
 
-	PvdaBiv* pol  = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* pol  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaTnx* tnx  = pvda_tnx_new(nn);
 	PvdaZnxMp* mp = pvda_znx_mp_new(nn, 1);
 	random_normalized_biv(module, &pol->v);

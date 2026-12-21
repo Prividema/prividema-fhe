@@ -2,8 +2,8 @@
 #define HEBITS_H
 
 #include "ggsw_ciphertext.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/sk.h"
 
 /**
  * @file hebits.h
@@ -27,8 +27,8 @@
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int hebits_cmux_unprepared(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* c0,
-                           const GLWECiphertext* c1, const GGSWCiphertext* sel, int normalize_sub);
+int hebits_cmux_unprepared(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* c0,
+                           const PvdaGlweView* c1, const GGSWCiphertext* sel, int normalize_sub);
 
 /**
  * @brief Performs a CMux (secret inputs and selector multiplex) operation
@@ -46,7 +46,7 @@ int hebits_cmux_unprepared(const PvdaBackend* module, GLWECiphertext* res, const
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int hebits_cmux(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* c0, const GLWECiphertext* c1,
+int hebits_cmux(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* c0, const PvdaGlweView* c1,
                 const GGSWCiphertextPrep* sel, int normalize_sub);
 
 /**
@@ -63,7 +63,7 @@ int hebits_cmux(const PvdaBackend* module, GLWECiphertext* res, const GLWECipher
  *
  * @param module The backend module
  * @param res The GLWE result
- * @param src A vector of GLWECiphertexts to be selected from
+ * @param src An array of pointers to the GLWEs to select from
  * @param inp_cols The size of the vector, that is, how many GLWEs to select from
  * @param selectors The selection signals
  * @param sel_size The number of provided selection signals
@@ -73,7 +73,7 @@ int hebits_cmux(const PvdaBackend* module, GLWECiphertext* res, const GLWECipher
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphertext** src, int inp_cols,
+int hebits_cmux_tree(const PvdaBackend* module, const PvdaGlweView* res, PvdaGlwe** src, int inp_cols,
                      const GGSWCiphertextPrep** selectors, int sel_size, int delete_src);
 
 #endif

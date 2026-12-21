@@ -4,13 +4,13 @@
 #include <stdint.h>
 
 #include "common/error_internal.h"
-#include "glwe_params.h"
 #include "hefp_private.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/params.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
 
-int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* out, uint64_t n_slots,
+int hefp_encode(const PvdaBackend* module, const PvdaGlweParams* params_glwe, const PvdaBivView* out, uint64_t n_slots,
                 int64_t scale_bits, PvdaComplex* in)
 {
 	int status = -1;
@@ -29,7 +29,7 @@ cleanup:
 	return status;
 }
 
-int hefp_decode(const PvdaBackend* module, const GLWEParams* params_glwe, PvdaComplex* out, uint64_t n_slots,
+int hefp_decode(const PvdaBackend* module, const PvdaGlweParams* params_glwe, PvdaComplex* out, uint64_t n_slots,
                 int64_t scale_bits, const PvdaBivView* in)
 
 {

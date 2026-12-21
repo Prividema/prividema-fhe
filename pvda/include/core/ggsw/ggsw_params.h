@@ -1,7 +1,7 @@
 #ifndef bivGGSW_CT_PARAMS_H
 #define bivGGSW_CT_PARAMS_H
 
-#include "glwe_params.h"
+#include "pvda/glwe/params.h"
 
 /**
  *
@@ -19,7 +19,7 @@
 typedef struct ggsw_ct_params
 {
 	/// GLWE Parameters.
-	const GLWEParams* params_glwe;
+	const PvdaGlweParams* params_glwe;
 	/**
 	 * @brief \f$ \tilde{k} \f$ parameter
 	 *
@@ -57,7 +57,7 @@ typedef struct ggsw_ct_params
  *
  * @return A Pointer to the set of GGSW Parameters, or NULL in case of failure
  */
-GGSWParams* new_ggsw_params(const GLWEParams* params_glwe, uint64_t k_tilde, uint64_t kappa_tilde,
+GGSWParams* new_ggsw_params(const PvdaGlweParams* params_glwe, uint64_t k_tilde, uint64_t kappa_tilde,
                             uint64_t nb_limbs_tilde);
 
 /**
@@ -136,7 +136,7 @@ uint64_t ggsw_total_n_glwe_limbs(const GGSWParams* params_ggsw);
 typedef struct glwegadget_params
 {
 	/// GLWE parameters.
-	const GLWEParams* params_glwe;
+	const PvdaGlweParams* params_glwe;
 	uint64_t kappa_tilde;  ///< \kappa_tilde as in the papers
 	uint64_t l_tilde;      ///< The precision, \f$ \tilde{\ell} \f$ as in the papers
 } GLWEGadgetParams;
@@ -150,7 +150,7 @@ typedef struct glwegadget_params
  *
  * @return A Pointer to the set of GLWEGadget Parameters, or NULL if it failed to create it.
  */
-GLWEGadgetParams* new_glwegadget_params(const GLWEParams* params_glwe, uint64_t kappa_tilde, uint64_t l_tilde);
+GLWEGadgetParams* new_glwegadget_params(const PvdaGlweParams* params_glwe, uint64_t kappa_tilde, uint64_t l_tilde);
 
 /**
  * @brief Deletes a glwegadget's parameters

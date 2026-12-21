@@ -13,8 +13,8 @@
  */
 
 #include "ggsw_params.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/univ.h"
 
 /**
@@ -69,9 +69,9 @@ void delete_ggsw(GGSWCiphertext* ggsw);
  * @param sk_idx      The j in the formulas above, from 0 to k_tilde included.
  * @param prec_lvl    The i in \f$ -m · sk_j · 2^{-i\kappatilde} \f$, 1-based: from 1 to \f$ \tilde{\ell}_a \f$ included.
  *
- * @return A GLWECiphertext view (does NOT own memory) of the associated bivariate GLWE.
+ * @return A PvdaGlweView view (does NOT own memory) of the associated bivariate GLWE.
  */
-GLWECiphertext ggsw_glwe_view(const GGSWCiphertext* ggsw_ct, int64_t sk_idx, int64_t prec_lvl);
+PvdaGlweView ggsw_glwe_view(const GGSWCiphertext* ggsw_ct, int64_t sk_idx, int64_t prec_lvl);
 
 /**
  * @brief Returns a PvdaBivView (view) representing a flattened GGSW: a flat vector with all the limbs in layout order
@@ -94,23 +94,8 @@ PvdaBivView ggsw_as_biv(const GGSWCiphertext* ggsw_ct);
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GLWESecretKeyPrepared* sk_prep,
-                        const PvdaZnx* m_univ);
-
-/**
- * @brief Encrypts univariate \ZnX message m_univ into GGSW ciphertext res with parameters params
- *
- * TODO: implement in a future release
- *
- * @param module The backend module
- * @param res    The resulting GGSWCiphertext
- * @param pk     The public key used for encryption
- * @param m_univ The univariate message to encrypt (in coefficient space)
- *
- * @retval -1 if an error occurs
- * @retval 0 otherwise
- * */
-int ggsw_public_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GLWEPublicKey* pk, const PvdaZnx* m_univ);
+int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const PvdaGlweSkPrep* sk_prep,
+                        const PvdaZnx* m_univ, const PvdaNoise* noise);
 
 // =============================================
 // |                                           |

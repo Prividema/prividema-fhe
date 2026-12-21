@@ -1,10 +1,10 @@
 #ifndef PARTIAL_GGSW_H
 #define PARTIAL_GGSW_H
 
-#include "glwe_ciphertext.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/dft.h"
 
 /**
  * @file glwegadget_arithmetic.h
@@ -25,7 +25,7 @@
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
+int glwegadget_half_prod(const PvdaBackend* module, const PvdaGlweView* res,
                          const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivView* a);
 
 /**
@@ -40,7 +40,7 @@ int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft,
+int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, PvdaGlweDft* res_dft,
                                     const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivDft* a_dft);
 
 /**
@@ -55,7 +55,7 @@ int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, GLWECiphertextDFT
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwegadget_half_prod_prepared_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft,
+int glwegadget_half_prod_prepared_to_dft(const PvdaBackend* module, PvdaGlweDft* res_dft,
                                          const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivPrep* a_prep);
 /**
  * @brief Computes an automorphism key for an automorphism of degree automorphism_p from
@@ -71,7 +71,7 @@ int glwegadget_half_prod_prepared_to_dft(const PvdaBackend* module, GLWECipherte
  * @retval 0 otherwise
  */
 int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKey* automorphism_key,
-                                   const GLWESecretKeyPrepared* sk_prep, int automorphism_p);
+                                   const PvdaGlweSkPrep* sk_prep, int automorphism_p, const PvdaNoise* noise);
 /**
  * @brief Computes a KSK (Key-Switching Key) for GLWE keyswitching from old_key to new_key
  *
@@ -83,8 +83,8 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const GLWESecretKeyPrepared* new_key,
-                      const GLWESecretKeyPrepared* old_key);
+int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const PvdaGlweSkPrep* new_key,
+                      const PvdaGlweSkPrep* old_key, const PvdaNoise* noise);
 /**
  * @brief Performs the automorphism of a GLWE ciphertext, i.e. sets its polynomials a(X, Y) to a(X^p, Y)
  *
@@ -97,8 +97,8 @@ int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const GLWESe
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, const GLWEAutomorphismKey* automorphism_key,
-                            const GLWECiphertext* glwe);
+int glwegadget_automorphism(const PvdaBackend* module, const PvdaGlweView* res,
+                            const GLWEAutomorphismKey* automorphism_key, const PvdaGlweView* glwe);
 /**
  * @brief Performs a key-switch on a GLWE using an already prepared KSK
  *
@@ -110,8 +110,8 @@ int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, cons
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwe_to_glwe_keyswitch(const PvdaBackend* module, GLWECiphertext* res, const GLWEKSK* glwe_ksk,
-                           const GLWECiphertext* glwe_ct);
+int glwe_to_glwe_keyswitch(const PvdaBackend* module, const PvdaGlweView* res, const GLWEKSK* glwe_ksk,
+                           const PvdaGlweView* glwe_ct);
 
 /**
  * @brief Expands a GLWE with at most res_size non-zero coefficients into res_size GLWEs encrypting each coefficient
@@ -124,7 +124,7 @@ int glwe_to_glwe_keyswitch(const PvdaBackend* module, GLWECiphertext* res, const
  *
  *
  * @param module The backend module
- * @param results An array with pointers to the res_size output GLWEs.
+ * @param results An array of the res_size output GLWE views.
  * @param res_size The number of (non-zero) coefficients in the GLWE.
  * @param glwe_ct The packed GLWE
  * @param auto_key_collection The automorphism key collection for trace expansion
@@ -132,7 +132,7 @@ int glwe_to_glwe_keyswitch(const PvdaBackend* module, GLWECiphertext* res, const
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int res_size, const GLWECiphertext* glwe_ct,
+int glwe_trace_expand(const PvdaBackend* module, const PvdaGlweView* results, int res_size, const PvdaGlweView* glwe_ct,
                       const GLWEAutomorphismKeyCollection* auto_key_collection);
 
 /**
@@ -153,8 +153,8 @@ int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int r
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size, uint64_t pos,
-                   const GLWECiphertext* glwe_ct, const GLWEAutomorphismKeyCollection* auto_key_collection);
+int glwe_hom_trace(const PvdaBackend* module, const PvdaGlweView* res, int enc_size, uint64_t pos,
+                   const PvdaGlweView* glwe_ct, const GLWEAutomorphismKeyCollection* auto_key_collection);
 
 /**
  * @brief Expands a packed GLWEGadget into a set of corresponding GLWEGadgets
@@ -174,7 +174,7 @@ int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size,
  * @retval 0 otherwise
  */
 int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCiphertext** results, int res_size, int l_tilde,
-                                   const GLWECiphertext* packed_glwegadget,
+                                   const PvdaGlweView* packed_glwegadget,
                                    const GLWEAutomorphismKeyCollection* auto_key_collection);
 /**
  * @brief Expands a packed GLWEGadget into a set of corresponding prepared GLWEGadgets
@@ -206,7 +206,7 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
  * @retval 0 otherwise
  */
 int packed_glwegadget_trace_expand_prepared(const PvdaBackend* module, GLWEGadgetCiphertextPrep** results, int res_size,
-                                            int l_tilde, const GLWECiphertext* packed_glwegadget,
+                                            int l_tilde, const PvdaGlweView* packed_glwegadget,
                                             const GLWEAutomorphismKeyCollection* auto_key_collection);
 
 /**
@@ -232,6 +232,6 @@ int packed_glwegadget_trace_expand_prepared(const PvdaBackend* module, GLWEGadge
  */
 int packed_glwegadget_trace_expand_prepared_single(const PvdaBackend* module, GLWEGadgetCiphertextPrep* results,
                                                    const GLWEGadgetParams* params_glwegadget, int res_size, int l_tilde,
-                                                   const GLWECiphertext* packed_glwegadget,
+                                                   const PvdaGlweView* packed_glwegadget,
                                                    const GLWEAutomorphismKeyCollection* auto_key_collection);
 #endif

@@ -4,9 +4,9 @@
 #include <stdlib.h>
 
 #include "adapter/backend_internal.h"
-#include "core/glwe/glwe_params.h"
 #include "pvda/adapter/backend.h"
 #include "pvda/common/status.h"
+#include "pvda/glwe/params.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 

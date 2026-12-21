@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-#include "glwe_params.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/params.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
 
@@ -13,7 +13,7 @@
  *        for HEInt arithmetic
  *
  * @param module The computation backend
- * @param params_glwe The GLWEParams, used for knowledge of N the polynomial number of coefficients and the depth of
+ * @param params_glwe The PvdaGlweParams, used for knowledge of N the polynomial number of coefficients and the depth of
  *               the bivariate output
  * @param out    The output bivariate polynomial
  * @param n_slots The number of elements to encode. For now only n_slots = N is supported
@@ -27,14 +27,14 @@
  * @retval -1 in case of error/failure
  *
  */
-int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* out, uint64_t n_slots,
+int heint_encode(const PvdaBackend* module, const PvdaGlweParams* params_glwe, const PvdaBivView* out, uint64_t n_slots,
                  int64_t t, uint64_t* in);
 
 /**
  * @brief Decodes integers from a bivariate polynomial into the "n_slots" slots in Z_t it represents
  *
  * @param module The computation backend
- * @param params_glwe The GLWEParams, used for knowledge of N the polynomial number of coefficients and the depth of
+ * @param params_glwe The PvdaGlweParams, used for knowledge of N the polynomial number of coefficients and the depth of
  *               the bivariate output
  * @param out    The output n_slots-length vector of elements of Z_t
  * @param n_slots The number of slots that were encoded. For now only n_slots = N is supported
@@ -48,8 +48,8 @@ int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const
  * @retval -1 in case of error/failure
  *
  */
-int heint_decode(const PvdaBackend* module, const GLWEParams* params_glwe, uint64_t* out, uint64_t n_slots, int64_t t,
-                 const PvdaBivView* in);
+int heint_decode(const PvdaBackend* module, const PvdaGlweParams* params_glwe, uint64_t* out, uint64_t n_slots,
+                 int64_t t, const PvdaBivView* in);
 
 int internal_slow_intt_heint(const PvdaBackend* module, uint64_t* out_int, uint64_t* in, uint64_t t);
 int internal_slow_ntt_heint(const PvdaBackend* module, uint64_t* out_int, uint64_t* in, uint64_t t);

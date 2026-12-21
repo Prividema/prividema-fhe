@@ -1,15 +1,18 @@
 
 #include "test_utils.h"
 
+#include <inttypes.h>
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "adapter/backend_internal.h"
 #include "common/error_internal.h"
 #include "common/math_internal.h"
-#include "glwe_params.h"
 #include "pvda/adapter/rng.h"
+#include "pvda/glwe/params.h"
+#include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
@@ -20,11 +23,11 @@ double generate_sigma(PvdaTstParams* p)
 	if (p->sigma < 0.0) return ldexp(1.0, (int)p->sigma);
 
 	// If p == 0 default sigma which has arbitrarily chosen to be 4 bits of the last limb: 2^(4-K*l_a)
-	int64_t l_a = ((p->ciphertext_nb_limbs + 1) / (p->k + 1));
+	int64_t l_a = ((p->nb_limbs + 1) / (p->k + 1));
 	return ldexp(1.0, 4 - l_a * p->kappa);
 }
 
-void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PvdaRnx* a, PvdaRnx* b, double max_err,
+void pvda_assert_polynomial_distance(const PvdaGlweParams* params_glwe, PvdaRnx* a, PvdaRnx* b, double max_err,
                                      double critical_err)
 {
 	const int prob_factor = 3;
@@ -70,31 +73,31 @@ PvdaTestParamTable default_params_fn(void)
 	    {.nn                        = 1024,
 		 .k                         = 1,
 		 .kappa                     = 4,
-		 .ciphertext_nb_limbs       = 8l * 2,
+		 .nb_limbs                  = 8l * 2,
 		 .ciphertext_nb_limbs_tilde = 8l * 2,
 		 .sigma                     = 0},  // toy params, let default sigma
 	    {.nn                        = (1 << 14),
 		 .k                         = 1,
 		 .kappa                     = 19,
-		 .ciphertext_nb_limbs       = 15l * 2,
+		 .nb_limbs                  = 15l * 2,
 		 .ciphertext_nb_limbs_tilde = 15l * 2,
 		 .sigma                     = 0},  // lattigo params, default sigma
 	    {.nn                        = 1024,
 		 .k                         = 4,
 		 .kappa                     = 8,
-		 .ciphertext_nb_limbs       = 9l * 5,
+		 .nb_limbs                  = 9l * 5,
 		 .ciphertext_nb_limbs_tilde = 9l * 5,
 		 .sigma                     = 0},  // k > 1 params
 	    {.nn                        = 1024,
 		 .k                         = 4,
 		 .kappa                     = 8,
-		 .ciphertext_nb_limbs       = 9l * 5 - 1,
+		 .nb_limbs                  = 9l * 5 - 1,
 		 .ciphertext_nb_limbs_tilde = 9l * 5 - 1,
 		 .sigma                     = 0},  // k > 1 l_a != l_b params
 	    {.nn                        = 1024,
 		 .k                         = 4,
 		 .kappa                     = 8,
-		 .ciphertext_nb_limbs       = 9l * 5 - 1,
+		 .nb_limbs                  = 9l * 5 - 1,
 		 .ciphertext_nb_limbs_tilde = 9l * 5,
 		 .sigma                     = 0},  // k > 1 l_a != l_b params
 	};
@@ -102,7 +105,7 @@ PvdaTestParamTable default_params_fn(void)
 	return PVDA_TEST_PARAMS(default_params);
 }
 
-int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, GLWEParams* params_glwe)
+int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe)
 {
 	int status = -1;
 
@@ -120,16 +123,16 @@ int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, GLWEParams* params_g
 
 OLD CODE that might be useful later on
 
-void printf_glwe(GLWECiphertext* glwe)
+void printf_glwe(const PvdaGlweView* glwe)
 {
     for (int64_t j = 0; j < KBASE + 1; j++) printf_poly_biv(glwe->vec + j * NBASE, (KBASE + 1) * NBASE, NBASE, LBASE);
 }
 
-void printf_glwe_dft(MODULE* module, GLWECiphertextDFT* glwe_dft)
+void printf_glwe_dft(MODULE* module, PvdaGlweDft* glwe_dft)
 {
-    int64_t* glwe_vec = malloc(glwe_params_bytes(glwe_dft->params));
-    pvda_vec_znx_idft(module, glwe_vec, glwe_params_n_limbs(glwe_dft->params), glwe_dft->vec,
-                      glwe_params_n_limbs(glwe_dft->params));
+    int64_t* glwe_vec = malloc((glwe_dft->params->nb_limbs * glwe_dft->params->nn * sizeof(int64_t)));
+    pvda_vec_znx_idft(module, glwe_vec, glwe_dft->params->nb_limbs, glwe_dft->vec,
+                      glwe_dft->params->nb_limbs);
 
     for (int64_t j = 0; j < KBASE + 1; j++) printf_poly_biv(glwe_vec + j * NBASE, (KBASE + 1) * NBASE, NBASE, LBASE);
 
@@ -166,4 +169,60 @@ PvdaBackend* pvda_test_backend(uint64_t nn)
 		return NULL;
 	}
 	return module;
+}
+
+PvdaGlweParams pvda_test_glwe_params(uint64_t nn, uint64_t k, uint64_t log2_base, uint64_t nb_limbs)
+{
+	PvdaGlweParams p;
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_params_init(&p, nn, k, log2_base, nb_limbs), 0));
+	return p;
+}
+
+const PvdaNoise pvda_test_no_noise = {PVDA_NOISE_NORMAL, 0};
+
+PvdaRng* pvda_test_rng(const PvdaBackend* module) { return pvdai_backend_get_rng(module); }
+
+int pvda_test_glwe_encrypt_tnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
+                               const PvdaTnx* m, const PvdaNoise* noise)
+{
+	PvdaBiv* phase = pvda_biv_new(module, res->params.nb_limbs_mask, res->params.log2_base);
+	if (!phase) return -1;
+	int status = pvda_tnx_to_biv(module, &phase->v, m, 0);
+	if (status == 0) status = pvda_glwe_encrypt(module, pvda_test_rng(module), res, sk, &phase->v, noise);
+	pvda_biv_free(phase);
+	return status;
+}
+
+int pvda_test_glwe_encrypt_rnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
+                               const PvdaRnx* m, const PvdaNoise* noise)
+{
+	PvdaBiv* phase = pvda_biv_new(module, res->params.nb_limbs_mask, res->params.log2_base);
+	if (!phase) return -1;
+	int status = pvda_rnx_to_biv(module, &phase->v, m, 0);
+	if (status == 0) status = pvda_glwe_encrypt(module, pvda_test_rng(module), res, sk, &phase->v, noise);
+	pvda_biv_free(phase);
+	return status;
+}
+
+double pvda_test_glwe_epsilon(const PvdaGlweParams* params)
+{
+	return ldexp(1.0, -(int)(params->nb_limbs_body * params->log2_base));
+}
+
+int pvda_test_glwe_print(const PvdaBackend* module, const PvdaGlweView* a, const PvdaGlweSkPrep* sk, int n, int shft)
+{
+	PvdaBiv* dec = pvda_biv_new(module, a->params.nb_limbs_mask, a->params.log2_base);
+	PvdaTnx* tnx = pvda_tnx_new(a->params.nn);
+	int status   = (dec && tnx) ? pvda_glwe_decrypt(module, &dec->v, sk, a) : -1;
+	if (status == 0) status = pvda_biv_to_tnx(module, tnx, &dec->v, 0);
+	for (int i = 0; status == 0 && i < n; ++i)
+	{
+		if (shft)
+			printf("%" PRIx64 " (%" PRIu64 ")  ", tnx->ptr[i], (tnx->ptr[i] + (UINT64_C(1) << (shft - 1))) >> shft);
+		else
+			printf("%" PRIx64 " (%" PRId64 ") ", tnx->ptr[i], (int64_t)tnx->ptr[i]);
+	}
+	pvda_biv_free(dec);
+	pvda_tnx_free(tnx);
+	return status;
 }

@@ -11,9 +11,9 @@
 
 ## Project layout
 
-- `include/pvda/`: the public headers, one folder per module (`common`, `types`, `adapter`, `poly`), included as `pvda/<module>/<header>.h`.
+- `include/pvda/`: the public headers, one folder per module (`common`, `types`, `adapter`, `poly`, `glwe`), included as `pvda/<module>/<header>.h`.
 - `src/`: the sources, private headers and internal headers of those modules, one folder per module.
-- `pvda/`: the `core` and `schemes` modules, with their `include` and `src`.
+- `pvda/`: the `ggsw` and `schemes` modules, with their `include` and `src`.
 - `backends/`: the computation backends themselves (for now [spqlios-arithmetic](https://github.com/tfhe/spqlios-arithmetic)), used only by `src/adapter/impls/`.
 - `tests/`: the unit tests, one folder per module, with the test harness (`tests/harness/`) and shared helpers (`tests/utils/`).
 - `tools/`: the formatting script and the project rules checker.

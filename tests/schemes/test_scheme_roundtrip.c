@@ -7,10 +7,10 @@
 #include <stdlib.h>
 
 #include "common/complex_internal.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
 #include "hefp.h"
 #include "heint.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda_test.h"
@@ -18,43 +18,38 @@
 
 typedef struct
 {
-	GLWESecretKey* sk;
-	GLWESecretKeyPrepared* sk_prep;
-	GLWECiphertext* ct;
-	PvdaBiv* noise;
+	PvdaGlweSk* sk;
+	PvdaGlweSkPrep* sk_prep;
+	PvdaGlwe* ct;
 	PvdaBiv* dec;
 } Session;
 
-static Session session_new(const PvdaBackend* module, GLWEParams* params_glwe)
+static Session session_new(const PvdaBackend* module, const PvdaGlweParams* params_glwe)
 {
 	Session s;
-	s.sk      = new_glwe_secret_key(params_glwe);
-	s.sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	s.ct      = new_glwe(params_glwe);
-	s.noise   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	s.dec     = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	PVDA_ASSERT(s.sk && s.sk_prep && s.ct && s.noise && s.dec);
-	PVDA_ASSERT(glwe_sk_random_ternary(module, s.sk) == 0);
-	PVDA_ASSERT(glwe_sk_prepare(module, s.sk_prep, s.sk) == 0);
+	s.sk      = pvda_glwe_sk_new(params_glwe);
+	s.sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
+	s.ct      = pvda_glwe_new(module, params_glwe);
+	s.dec     = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PVDA_ASSERT(s.sk && s.sk_prep && s.ct && s.dec);
+	PVDA_ASSERT(pvda_glwe_sk_sample_ternary(pvda_test_rng(module), s.sk) == 0);
+	PVDA_ASSERT(pvda_glwe_sk_prepare(module, s.sk_prep, s.sk) == 0);
 	return s;
 }
 
 static void session_delete(Session* s)
 {
-	delete_glwe_secret_key(s->sk);
-	delete_glwe_secret_key_prepared(s->sk_prep);
-	delete_glwe(s->ct);
-	pvda_biv_free(s->noise);
+	pvda_glwe_sk_free(s->sk);
+	pvda_glwe_sk_prep_free(s->sk_prep);
+	pvda_glwe_free(s->ct);
 	pvda_biv_free(s->dec);
 }
 
-/** @brief Adds fresh noise to the encoded message, encrypts it and decrypts it into s->dec. */
-static void encrypt_decrypt(const PvdaBackend* module, const GLWEParams* params_glwe, Session* s, PvdaBivView* msg)
+/** @brief Encrypts the encoded message with fresh noise and decrypts it into s->dec. */
+static void encrypt_decrypt(const PvdaBackend* module, const PvdaNoise* noise, Session* s, const PvdaBivView* msg)
 {
-	PVDA_ASSERT(pvda_glwe_sample_noise(module, params_glwe, &s->noise->v) == 0);
-	PVDA_ASSERT(pvda_biv_add(module, msg, msg, &s->noise->v) == 0);
-	PVDA_ASSERT(glwe_secret_encrypt_phase(module, s->ct, s->sk_prep, msg) == 0);
-	PVDA_ASSERT(glwe_secret_decrypt(module, &s->dec->v, s->sk_prep, s->ct) == 0);
+	PVDA_ASSERT(pvda_glwe_encrypt(module, pvda_test_rng(module), &s->ct->v, s->sk_prep, msg, noise) == 0);
+	PVDA_ASSERT(pvda_glwe_decrypt(module, &s->dec->v, s->sk_prep, &s->ct->v) == 0);
 }
 
 /** @brief The smallest prime t = 1 mod 2N with t > 2N, which heint needs (t <= 2^31). */
@@ -78,7 +73,7 @@ PVDA_TEST_P(heint_roundtrip, encrypted_random_slots, PvdaTstParams, default_para
 	Session s      = session_new(module, params_glwe);
 	uint64_t* in   = malloc(nn * sizeof(uint64_t));
 	uint64_t* out  = malloc(nn * sizeof(uint64_t));
-	PvdaBiv* coded = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* coded = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PVDA_ASSERT(in && out && coded);
 
 	for (int round = 0; round < 2; ++round)
@@ -89,7 +84,7 @@ PVDA_TEST_P(heint_roundtrip, encrypted_random_slots, PvdaTstParams, default_para
 		in[1] = t - 1;
 
 		PVDA_ASSERT(heint_encode(module, params_glwe, &coded->v, nn, (int64_t)t, in) == 0);
-		encrypt_decrypt(module, params_glwe, &s, &coded->v);
+		encrypt_decrypt(module, &noise, &s, &coded->v);
 		PVDA_ASSERT(heint_decode(module, params_glwe, out, nn, (int64_t)t, &s.dec->v) == 0);
 
 		for (uint64_t i = 0; i < nn; ++i)
@@ -111,11 +106,11 @@ PVDA_TEST_P(hefp_roundtrip, encrypted_random_slots, PvdaTstParams, default_param
 	Session s        = session_new(module, params_glwe);
 	PvdaComplex* in  = malloc(nn / 2 * sizeof(PvdaComplex));
 	PvdaComplex* out = malloc(nn / 2 * sizeof(PvdaComplex));
-	PvdaBiv* coded   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* coded   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PVDA_ASSERT(in && out && coded);
 
 	// Precision left after the noise: bits of the phase above the noise, minus the FFT growth of the decoding
-	uint64_t precision_bits = params_glwe->kappa * glwe_params_l_a(params_glwe);
+	uint64_t precision_bits = params_glwe->log2_base * params_glwe->nb_limbs_mask;
 	for (uint64_t n_slots = 2; n_slots <= nn / 2; n_slots *= 8)  // hefp needs at least 2 slots
 	{
 		// Encoding shifts the coefficients right by `shift` bits (scale_bits = -shift), which keeps every encoded
@@ -130,7 +125,7 @@ PVDA_TEST_P(hefp_roundtrip, encrypted_random_slots, PvdaTstParams, default_param
 		}
 
 		PVDA_ASSERT(hefp_encode(module, params_glwe, &coded->v, n_slots, scale_bits, in) == 0);
-		encrypt_decrypt(module, params_glwe, &s, &coded->v);
+		encrypt_decrypt(module, &noise, &s, &coded->v);
 		PVDA_ASSERT(hefp_decode(module, params_glwe, out, n_slots, scale_bits, &s.dec->v) == 0);
 
 		for (uint64_t i = 0; i < n_slots; ++i)

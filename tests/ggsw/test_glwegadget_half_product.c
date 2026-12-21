@@ -3,12 +3,11 @@
 #include <string.h>
 
 #include "adapter/backend_internal.h"
-#include "core/glwe/glwe_arithmetic.h"
-#include "core/glwe/glwe_ciphertext.h"
-#include "glwe_key.h"
-#include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_ciphertext.h"
+#include "pvda/glwe/glwe.h"
+#include "pvda/glwe/params.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
@@ -19,18 +18,17 @@ PVDA_TEST_P(glwegadget_half_product, without_error, PvdaTstParams, default_param
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
-	sigma                             = 0;
-	params_glwe->fast_uniform_nb_bits = 0;
+	noise.sigma = 0;
 
-	double biv_epsilon = glwe_bivariate_epsilon(params_glwe);
+	double biv_epsilon = pvda_test_glwe_epsilon(params_glwe);
 	double err_length =
-	    params_glwe->nn * (2 * DBL_EPSILON + biv_epsilon) + 2 * glwe_params_l_a(params_glwe) * biv_epsilon;
+	    params_glwe->nn * (2 * DBL_EPSILON + biv_epsilon) + 2 * params_glwe->nb_limbs_mask * biv_epsilon;
 	double critical_err_length =
-	    params_glwe->nn * (3 * DBL_EPSILON + biv_epsilon) + 2 * glwe_params_l_a(params_glwe) * biv_epsilon;
+	    params_glwe->nn * (3 * DBL_EPSILON + biv_epsilon) + 2 * params_glwe->nb_limbs_mask * biv_epsilon;
 
-	GLWESecretKey* sk                      = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep         = new_glwe_secret_key_prepared(module, params_glwe);
-	GLWECiphertext* glwe                   = new_glwe(params_glwe);
+	PvdaGlweSk* sk                         = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep                = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaGlwe* glwe                         = pvda_glwe_new(module, params_glwe);
 	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
 	PvdaZnx* u_univ                        = pvda_znx_new(params_glwe->nn);
@@ -38,17 +36,17 @@ PVDA_TEST_P(glwegadget_half_product, without_error, PvdaTstParams, default_param
 	PvdaRnx* m_univ_rnx                    = pvda_rnx_new(params_glwe->nn);
 	PvdaTnx* um_expected_tnx               = pvda_tnx_new(params_glwe->nn);
 	PvdaRnx* um_expected_rnx               = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* um_observed                   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* um_observed                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* um_observed_rnx               = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* m                             = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* m                             = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
 	// Generate secret key
-	glwe_sk_random_uniform(module, sk, 3);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	//Generate the public vector m and the data that will be in the gadget u
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u_univ, 3);
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u_univ, 3);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
 	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 62);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 
@@ -66,23 +64,23 @@ PVDA_TEST_P(glwegadget_half_product, without_error, PvdaTstParams, default_param
 	pvda_tnx_to_rnx(um_expected_rnx, um_expected_tnx);
 
 	// Generate and prepare a GLWEGadget for u
-	glwegadget_secret_encrypt(module, glwegadget_ct, sk_prep, u_univ);
+	glwegadget_secret_encrypt(module, glwegadget_ct, sk_prep, u_univ, &noise);
 	glwegadget_prepare(module, glwegad_prep, glwegadget_ct);
 
 	//Half product of GLWEGadget(u) with m
-	glwegadget_half_prod(module, glwe, glwegad_prep, &m->v);
-	glwe_normalize(module, glwe, glwe);
+	glwegadget_half_prod(module, &glwe->v, glwegad_prep, &m->v);
+	pvda_glwe_normalize(module, &glwe->v, &glwe->v);
 
 	// Decrypt the result into um_observed, which should be u*m
-	glwe_secret_decrypt(module, &um_observed->v, sk_prep, glwe);
+	pvda_glwe_decrypt(module, &um_observed->v, sk_prep, &glwe->v);
 	pvda_biv_to_rnx(module, um_observed_rnx, &um_observed->v, 0);
 
 	//Assert that the observed and expected values for u*m are close enough
 	pvda_assert_polynomial_distance(params_glwe, um_observed_rnx, um_expected_rnx, err_length, critical_err_length);
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
-	delete_glwe(glwe);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
+	pvda_glwe_free(glwe);
 	delete_glwegadget(glwegadget_ct);
 	delete_glwegadget_prep(glwegad_prep);
 	pvda_znx_free(u_univ);
@@ -100,19 +98,18 @@ PVDA_TEST_P(glwegadget_half_product_dft_to_dft, without_error, PvdaTstParams, de
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
-	sigma                             = 0;
-	params_glwe->fast_uniform_nb_bits = 0;
+	noise.sigma = 0;
 
-	double biv_epsilon = glwe_bivariate_epsilon(params_glwe);
+	double biv_epsilon = pvda_test_glwe_epsilon(params_glwe);
 	double err_length =
-	    params_glwe->nn * (2 * DBL_EPSILON + biv_epsilon) + 2 * glwe_params_l_a(params_glwe) * biv_epsilon;
+	    params_glwe->nn * (2 * DBL_EPSILON + biv_epsilon) + 2 * params_glwe->nb_limbs_mask * biv_epsilon;
 	double critical_err_length =
-	    params_glwe->nn * (3 * DBL_EPSILON + biv_epsilon) + 2 * glwe_params_l_a(params_glwe) * biv_epsilon;
+	    params_glwe->nn * (3 * DBL_EPSILON + biv_epsilon) + 2 * params_glwe->nb_limbs_mask * biv_epsilon;
 
-	GLWESecretKey* sk                      = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep         = new_glwe_secret_key_prepared(module, params_glwe);
-	GLWECiphertextDFT* glwe_dft            = new_glwe_dft(module, params_glwe);
-	GLWECiphertext* glwe                   = new_glwe(params_glwe);
+	PvdaGlweSk* sk                         = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep                = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaGlweDft* glwe_dft                  = pvda_glwe_dft_new(module, params_glwe);
+	PvdaGlwe* glwe                         = pvda_glwe_new(module, params_glwe);
 	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
 	PvdaZnx* u_univ                        = pvda_znx_new(params_glwe->nn);
@@ -120,18 +117,18 @@ PVDA_TEST_P(glwegadget_half_product_dft_to_dft, without_error, PvdaTstParams, de
 	PvdaRnx* m_univ_rnx                    = pvda_rnx_new(params_glwe->nn);
 	PvdaTnx* um_expected_tnx               = pvda_tnx_new(params_glwe->nn);
 	PvdaRnx* um_expected_rnx               = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* um_observed                   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* um_observed                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* um_observed_rnx               = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* m                             = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	PvdaBivDft* m_dft                      = pvda_biv_dft_new(module, glwe_params_l_a(params_glwe));
+	PvdaBiv* m                             = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaBivDft* m_dft                      = pvda_biv_dft_new(module, params_glwe->nb_limbs_mask);
 
 	// Generate secret key
-	glwe_sk_random_uniform(module, sk, 3);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	//Generate the public vector m and the data that will be in the gadget u
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u_univ, 3);
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u_univ, 3);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
 	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 62);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 
@@ -149,28 +146,28 @@ PVDA_TEST_P(glwegadget_half_product_dft_to_dft, without_error, PvdaTstParams, de
 	pvda_tnx_to_rnx(um_expected_rnx, um_expected_tnx);
 
 	// Generate and prepare a GLWEGadget for u
-	glwegadget_secret_encrypt(module, glwegadget_ct, sk_prep, u_univ);
+	glwegadget_secret_encrypt(module, glwegadget_ct, sk_prep, u_univ, &noise);
 	glwegadget_prepare(module, glwegad_prep, glwegadget_ct);
 
 	//Prepare m to be in dft space
-	pvda_biv_coef_to_dft(module, m_dft, &m->v, glwe_params_l_a(params_glwe));
+	pvda_biv_coef_to_dft(module, m_dft, &m->v, params_glwe->nb_limbs_mask);
 
 	//Half product of GLWEGadget(u) with m with prepared and dft inputs
 	glwegadget_half_prod_dft_to_dft(module, glwe_dft, glwegad_prep, m_dft);
-	glwe_dft_to_coef(module, glwe, glwe_dft);  //Return the result GLWE in DFT domain to coefficient domain
-	glwe_normalize(module, glwe, glwe);        // And normalize it
+	pvda_glwe_dft_to_coef(module, &glwe->v, glwe_dft);  //Return the result GLWE in DFT domain to coefficient domain
+	pvda_glwe_normalize(module, &glwe->v, &glwe->v);    // And normalize it
 
 	// Decrypt the result into um_observed, which should be u*m
-	glwe_secret_decrypt(module, &um_observed->v, sk_prep, glwe);
+	pvda_glwe_decrypt(module, &um_observed->v, sk_prep, &glwe->v);
 	pvda_biv_to_rnx(module, um_observed_rnx, &um_observed->v, 0);
 
 	//Assert that the observed and expected values for u*m are close enough
 	pvda_assert_polynomial_distance(params_glwe, um_observed_rnx, um_expected_rnx, err_length, critical_err_length);
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
-	delete_glwe(glwe);
-	delete_glwe_dft(glwe_dft);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
+	pvda_glwe_free(glwe);
+	pvda_glwe_dft_free(glwe_dft);
 	delete_glwegadget(glwegadget_ct);
 	delete_glwegadget_prep(glwegad_prep);
 	pvda_znx_free(u_univ);
@@ -189,19 +186,18 @@ PVDA_TEST_P(glwegadget_half_product_prepared_to_dft, without_error, PvdaTstParam
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
-	sigma                             = 0;
-	params_glwe->fast_uniform_nb_bits = 0;
+	noise.sigma = 0;
 
-	double biv_epsilon = glwe_bivariate_epsilon(params_glwe);
+	double biv_epsilon = pvda_test_glwe_epsilon(params_glwe);
 	double err_length =
-	    params_glwe->nn * (2 * DBL_EPSILON + biv_epsilon) + 2 * glwe_params_l_a(params_glwe) * biv_epsilon;
+	    params_glwe->nn * (2 * DBL_EPSILON + biv_epsilon) + 2 * params_glwe->nb_limbs_mask * biv_epsilon;
 	double critical_err_length =
-	    params_glwe->nn * (3 * DBL_EPSILON + biv_epsilon) + 2 * glwe_params_l_a(params_glwe) * biv_epsilon;
+	    params_glwe->nn * (3 * DBL_EPSILON + biv_epsilon) + 2 * params_glwe->nb_limbs_mask * biv_epsilon;
 
-	GLWESecretKey* sk                      = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep         = new_glwe_secret_key_prepared(module, params_glwe);
-	GLWECiphertextDFT* glwe_dft            = new_glwe_dft(module, params_glwe);
-	GLWECiphertext* glwe                   = new_glwe(params_glwe);
+	PvdaGlweSk* sk                         = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep                = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaGlweDft* glwe_dft                  = pvda_glwe_dft_new(module, params_glwe);
+	PvdaGlwe* glwe                         = pvda_glwe_new(module, params_glwe);
 	GLWEGadgetCiphertext* glwegadget_ct    = new_glwegadget(params_glwegadget);
 	GLWEGadgetCiphertextPrep* glwegad_prep = new_glwegadget_prep(module, params_glwegadget);
 	PvdaZnx* u_univ                        = pvda_znx_new(params_glwe->nn);
@@ -209,18 +205,18 @@ PVDA_TEST_P(glwegadget_half_product_prepared_to_dft, without_error, PvdaTstParam
 	PvdaRnx* m_univ_rnx                    = pvda_rnx_new(params_glwe->nn);
 	PvdaTnx* um_expected_tnx               = pvda_tnx_new(params_glwe->nn);
 	PvdaRnx* um_expected_rnx               = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* um_observed                   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* um_observed                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* um_observed_rnx               = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* m                             = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	PvdaBivPrep* m_prep                    = pvda_biv_prep_new(module, glwe_params_l_a(params_glwe));
+	PvdaBiv* m                             = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaBivPrep* m_prep                    = pvda_biv_prep_new(module, params_glwe->nb_limbs_mask);
 
 	// Generate secret key
-	glwe_sk_random_uniform(module, sk, 3);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	//Generate the public vector m and the data that will be in the gadget u
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u_univ, 3);
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u_univ, 3);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
 	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 62);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 
@@ -238,28 +234,28 @@ PVDA_TEST_P(glwegadget_half_product_prepared_to_dft, without_error, PvdaTstParam
 	pvda_tnx_to_rnx(um_expected_rnx, um_expected_tnx);
 
 	// Generate and prepare a GLWEGadget for u
-	glwegadget_secret_encrypt(module, glwegadget_ct, sk_prep, u_univ);
+	glwegadget_secret_encrypt(module, glwegadget_ct, sk_prep, u_univ, &noise);
 	glwegadget_prepare(module, glwegad_prep, glwegadget_ct);
 
 	// Get the public vector into a "prepared" for half-product format (different from DFT!)
-	pvda_biv_coef_to_prep(module, m_prep, &m->v, glwe_params_l_a(params_glwe));
+	pvda_biv_coef_to_prep(module, m_prep, &m->v, params_glwe->nb_limbs_mask);
 
 	//Half product of GLWEGadget(u) with m, with prepared gadget and prepared public vector, which is different than DFT
 	glwegadget_half_prod_prepared_to_dft(module, glwe_dft, glwegad_prep, m_prep);
-	glwe_dft_to_coef(module, glwe, glwe_dft);
-	glwe_normalize(module, glwe, glwe);
+	pvda_glwe_dft_to_coef(module, &glwe->v, glwe_dft);
+	pvda_glwe_normalize(module, &glwe->v, &glwe->v);
 
 	// Decrypt the result into um_observed, which should be u*m
-	glwe_secret_decrypt(module, &um_observed->v, sk_prep, glwe);
+	pvda_glwe_decrypt(module, &um_observed->v, sk_prep, &glwe->v);
 	pvda_biv_to_rnx(module, um_observed_rnx, &um_observed->v, 0);
 
 	//Assert that the observed and expected values for u*m are close enough
 	pvda_assert_polynomial_distance(params_glwe, um_observed_rnx, um_expected_rnx, err_length, critical_err_length);
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
-	delete_glwe(glwe);
-	delete_glwe_dft(glwe_dft);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
+	pvda_glwe_free(glwe);
+	pvda_glwe_dft_free(glwe_dft);
 	delete_glwegadget(glwegadget_ct);
 	delete_glwegadget_prep(glwegad_prep);
 	pvda_znx_free(u_univ);

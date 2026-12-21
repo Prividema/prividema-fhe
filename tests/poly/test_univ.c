@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include "adapter/backend_internal.h"
-#include "glwe_params.h"
+#include "pvda/glwe/params.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
@@ -25,7 +25,7 @@ PVDA_TEST_P(coef_dft_back_forth, basic, PvdaTstParams, default_params_fn)
 	PvdaZnx* a_t        = pvda_znx_new(params_glwe->nn);
 	PvdaZnxDft* res_dft = pvda_znx_dft_new(module);
 
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), a, 8);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), a, 8);
 
 	pvda_znx_coef_to_dft(module, res_dft, a);
 	pvda_znx_dft_to_coef(module, a_t, res_dft);
@@ -113,8 +113,8 @@ PVDA_TEST_P(tnx_rnx_encoding, back_and_forth_tnx, PvdaTstParams, default_params_
 	PvdaTnx* tnx_final  = pvda_tnx_new(params_glwe->nn);
 
 	uint64_t precision = (1l << (64 - 53));
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
-	                             &(PvdaZnx){.nn = vec_size, .ptr = (int64_t*)tnx_values->ptr}, 64);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), &(PvdaZnx){.nn = vec_size, .ptr = (int64_t*)tnx_values->ptr},
+	                             64);
 
 	pvda_tnx_to_rnx(rnx_values, tnx_values);
 	pvda_rnx_to_tnx(tnx_final, rnx_values);
@@ -234,9 +234,9 @@ PVDA_TEST(univ_svp_prep, prepared_product_is_negacyclic_product)
 	PvdaBivDft* res_dft = pvdai_biv_dft_new(module, 1);
 	PVDA_ASSERT((s_p) != NULL);
 
-	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_sample_ternary(pvdai_backend_get_rng(module), s), 0));
-	PVDA_ASSERT(PVDA_EQ(
-	    int, pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &(PvdaZnx){.nn = nn, .ptr = a}, 12), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_sample_ternary(pvda_test_rng(module), s), 0));
+	PVDA_ASSERT(
+	    PVDA_EQ(int, pvda_znx_sample_uniform_pow2(pvda_test_rng(module), &(PvdaZnx){.nn = nn, .ptr = a}, 12), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_coef_to_prep(module, s_p, s), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, res_dft, 1, s_p, &a_biv), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &got_biv, res_dft, 1, NULL), 0));

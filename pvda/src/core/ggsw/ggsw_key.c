@@ -4,12 +4,13 @@
 #include <stdlib.h>
 
 #include "common/error_internal.h"
-#include "glwe_key.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 
 int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPrep** ggsw_ksks,
-                                    const GGSWParams* params_ggsw, const GLWESecretKeyPrepared* sk_prep)
+                                    const GGSWParams* params_ggsw, const PvdaGlweSkPrep* sk_prep,
+                                    const PvdaNoise* noise)
 {
 	int status  = -1;
 	uint64_t nn = params_ggsw->params_glwe->nn;
@@ -31,9 +32,9 @@ int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPre
 		}
 		for (uint64_t p = 0; p < nn; ++p)
 		{
-			neg_sk_i->ptr[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)->ptr[p];
+			neg_sk_i->ptr[p] = -pvda_glwe_sk_prep_get_coef(sk_prep, i).ptr[p];
 		}
-		CHECK_CALL(ggsw_secret_encrypt(module, tmp_ggsw, sk_prep, neg_sk_i),
+		CHECK_CALL(ggsw_secret_encrypt(module, tmp_ggsw, sk_prep, neg_sk_i, noise),
 		           "GGSW encryption failed in GGSW KSK generation");
 		CHECK_CALL(ggsw_prepare(module, ggsw_ksks[i], tmp_ggsw), "GGSW preparation failed in GGSW KSK generation");
 	}

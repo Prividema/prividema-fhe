@@ -34,7 +34,7 @@ PVDA_TEST(heint_helpers, inverse_via_euclid)
 		for (size_t r = 0; r < 100; ++r)
 		{
 			uint64_t x;
-			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvda_test_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
 
 			uint64_t x_inv = pvdai_i64_invert_mod(x, pi);
 			uint64_t prd   = (x * x_inv) % pi;
@@ -60,8 +60,8 @@ PVDA_TEST(heint_helpers, mont_mult)
 		for (size_t r = 0; r < 100; ++r)
 		{
 			uint64_t x, y;
-			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
-			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&y), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvda_test_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvda_test_rng(module), (int64_t*)(&y), 1, 1, pi - 1);
 
 			uint64_t x_m, y_m;
 			x_m = pvdai_montgomery_encode(x, pi, p_tild, r2modp);
@@ -94,8 +94,8 @@ PVDA_TEST(heint_helpers, mont_pow)
 		for (size_t r = 0; r < 100; ++r)
 		{
 			uint64_t x, ex;
-			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
-			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&ex), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvda_test_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
+			pvda_rng_sample_uniform(pvda_test_rng(module), (int64_t*)(&ex), 1, 1, pi - 1);
 
 			uint64_t x_m;
 			x_m = pvdai_montgomery_encode(x, pi, p_tild, r2modp);

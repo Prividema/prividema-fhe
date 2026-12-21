@@ -9,11 +9,11 @@
 #include "common/error_internal.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
-#include "glwe_arithmetic.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
-#include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/glwe.h"
+#include "pvda/glwe/params.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
@@ -32,10 +32,10 @@ int ggsw_normalize(const PvdaBackend* module, GGSWCiphertext* res, const GGSWCip
 		uint64_t j = (limb_i % (params_ggsw->k_tilde + 1));
 
 		// View on biGLWE(-m * sk_j * Y^i)
-		GLWECiphertext glwe_normalized  = ggsw_glwe_view(res, j, i);
-		GLWECiphertext input_normalized = ggsw_glwe_view(ggsw, j, i);
+		PvdaGlweView glwe_normalized  = ggsw_glwe_view(res, j, i);
+		PvdaGlweView input_normalized = ggsw_glwe_view(ggsw, j, i);
 
-		glwe_normalize(module, &glwe_normalized, &input_normalized);
+		pvda_glwe_normalize(module, &glwe_normalized, &input_normalized);
 	}
 
 	status = 0;
@@ -82,16 +82,16 @@ cleanup:
 }
 
 int ggsw_external_product_unprepared(const PvdaBackend* module,
-                                     GLWECiphertext* res,         // result
-                                     const GLWECiphertext* glwe,  // bivGLWE ciphertext
-                                     const GGSWCiphertext* ggsw   // bivGGSW ciphertext
+                                     const PvdaGlweView* res,    // result
+                                     const PvdaGlweView* glwe,   // bivGLWE ciphertext
+                                     const GGSWCiphertext* ggsw  // bivGGSW ciphertext
 )
 {
 	int status = -1;
 
 	uint64_t nrows     = ggsw_num_rows(ggsw->params);
-	uint64_t ncols_in  = glwe_params_n_limbs(ggsw->params->params_glwe);
-	uint64_t ncols_out = glwe_params_n_limbs(res->params);
+	uint64_t ncols_in  = ggsw->params->params_glwe->nb_limbs;
+	uint64_t ncols_out = res->params.nb_limbs;
 
 	PvdaMatPrep* ggsw_pmat = NULL;  // Prepared bivGGSW ciphertext
 	PvdaBivDft* result_dft = NULL;  // ExternalProduct(glwe, ggsw)
@@ -105,11 +105,11 @@ int ggsw_external_product_unprepared(const PvdaBackend* module,
 	CHECK_CALL(pvdai_mat_coef_to_prep(module, ggsw_pmat, &ggsw_flattened, nrows, ncols_in, NULL),
 	           "VMP matrix preparation failed in ggsw_external_product");
 
-	PvdaBivView glwe_flattened = glwe_as_biv(glwe);
+	PvdaBivView glwe_flattened = pvda_glwe_get_biv(glwe);
 	CHECK_CALL(pvdai_biv_vmp(module, result_dft, ncols_out, &glwe_flattened, ggsw_pmat, nrows, ncols_in, NULL),
 	           "vmp_apply_dft_p failed in ggsw_external_product");
 
-	PvdaBivView result_flattened = glwe_as_biv(res);
+	PvdaBivView result_flattened = pvda_glwe_get_biv(res);
 	CHECK_CALL(pvdai_biv_dft_to_coef(module, &result_flattened, result_dft, ncols_out, NULL),
 	           "vec_znx_idft_p failed in ggsw_external_product");
 
@@ -121,17 +121,17 @@ cleanup:
 
 	return status;
 }
-int ggsw_external_product_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res, const GLWECiphertext* glwe,
+int ggsw_external_product_to_dft(const PvdaBackend* module, PvdaGlweDft* res, const PvdaGlweView* glwe,
                                  const GGSWCiphertextPrep* ggsw_prep)
 {
 	int status = -1;
 
 	uint64_t nrows   = ggsw_num_rows(ggsw_prep->params);
-	size_t ncols_in  = glwe_params_n_limbs(ggsw_prep->params->params_glwe);
-	size_t ncols_out = glwe_params_n_limbs(res->params);
+	size_t ncols_in  = ggsw_prep->params->params_glwe->nb_limbs;
+	size_t ncols_out = res->params.nb_limbs;
 
-	PvdaBivView glwe_flattened = glwe_as_biv(glwe);
-	CHECK_CALL(pvdai_biv_vmp(module, res->vec, ncols_out, &glwe_flattened, ggsw_prep->mat, nrows, ncols_in, NULL),
+	PvdaBivView glwe_flattened = pvda_glwe_get_biv(glwe);
+	CHECK_CALL(pvdai_biv_vmp(module, res->dft, ncols_out, &glwe_flattened, ggsw_prep->mat, nrows, ncols_in, NULL),
 	           "vmp_apply_dft_p failed in ggsw_external_product");
 
 	status = 0;
@@ -140,38 +140,38 @@ cleanup:
 
 	return status;
 }
-int ggsw_external_product(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe,
+int ggsw_external_product(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* glwe,
                           const GGSWCiphertextPrep* ggsw_prep)
 {
 	int status = -1;
 
-	GLWECiphertextDFT* tmp_dft = new_glwe_dft(module, res->params);
+	PvdaGlweDft* tmp_dft = pvda_glwe_dft_new(module, &res->params);
 	CHECK_ALLOC(tmp_dft, "Failed allocation in ggsw external product to non-dft");
 
 	CHECK_CALL(ggsw_external_product_to_dft(module, tmp_dft, glwe, ggsw_prep), "External product failed");
-	CHECK_CALL(glwe_dft_to_coef(module, res, tmp_dft), "Failed iDFT in ggsw product");
+	CHECK_CALL(pvda_glwe_dft_to_coef(module, res, tmp_dft), "Failed iDFT in ggsw product");
 
 	status = 0;
 cleanup:
-	delete_glwe_dft(tmp_dft);
+	pvda_glwe_dft_free(tmp_dft);
 
 	return status;
 }
 
 int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertext** results, int res_size, int l_tilde,
-                                        const GLWECiphertext* packed_glwegadget,
+                                        const PvdaGlweView* packed_glwegadget,
                                         const GLWEAutomorphismKeyCollection* auto_key_collection,
                                         const GGSWCiphertextPrep** sk_encryptions)
 {
 	assert(ggsw_params_l_tilde_a(results[0]->params) == (uint64_t)l_tilde);
 	assert(ggsw_params_l_tilde_b(results[0]->params) == (uint64_t)l_tilde);
-	int status                    = -1;
-	GLWECiphertext** results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(GLWECiphertext*));
-	int64_t k_tilde               = (int64_t)results[0]->params->k_tilde;
+	int status                 = -1;
+	PvdaGlweView* results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(PvdaGlweView));
+	int64_t k_tilde            = (int64_t)results[0]->params->k_tilde;
 	CHECK_ALLOC(results_glwe, "Allocation failed in GGSW trace expansion");
 
 	/*
-	 * Create dummy GLWECiphertext views for the k_tilde'th GLWE in each GGSW,
+	 * Create dummy PvdaGlweView views for the k_tilde'th GLWE in each GGSW,
 	 * that is, the ones that contain a m * 2^-jK.
 	 * This way, glwe_trace_expand will fill the rows of the GGSWs that need to contain a m * 2^-jK.
 	 */
@@ -179,11 +179,7 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
 	{
 		for (int res_num = 0; res_num < res_size; ++res_num)
 		{
-			GLWECiphertext* tmp = malloc(sizeof(GLWECiphertext));
-			CHECK_ALLOC(tmp, "Malloc failed in GGSW trace expansion");
-			tmp->params                                       = results[res_num]->params->params_glwe;
-			tmp->vec                                          = ggsw_glwe_view(results[res_num], k_tilde, prec_lvl).vec;
-			results_glwe[(prec_lvl - 1) * res_size + res_num] = tmp;
+			results_glwe[(prec_lvl - 1) * res_size + res_num] = ggsw_glwe_view(results[res_num], k_tilde, prec_lvl);
 		}
 	}
 
@@ -197,24 +193,21 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
 	{
 		for (int prec_lvl = 1; prec_lvl <= l_tilde; ++prec_lvl)
 		{
-			GLWECiphertext in = ggsw_glwe_view(results[res_num], k_tilde, prec_lvl);
+			PvdaGlweView in = ggsw_glwe_view(results[res_num], k_tilde, prec_lvl);
 			for (int64_t i = 0; i < k_tilde; ++i)
 			{
-				GLWECiphertext res = ggsw_glwe_view(results[res_num], i, prec_lvl);
+				PvdaGlweView res = ggsw_glwe_view(results[res_num], i, prec_lvl);
 
 				// GGSW(-sk_i) HALFPROD GLWE(m * 2^-jK) = GLWE(-s_i * m * 2^-jK)
 				CHECK_CALL(ggsw_external_product(module, &res, &in, sk_encryptions[i]),
 				           "Relinearization external product failed in GGSW trace expansion");
-				CHECK_CALL(glwe_normalize(module, &res, &res), "Normalization failed in GGSW trace expansion");
+				CHECK_CALL(pvda_glwe_normalize(module, &res, &res), "Normalization failed in GGSW trace expansion");
 			}
 		}
 	}
 
 	status = 0;
 cleanup:
-	if (results_glwe)
-		for (int i = 0; i < res_size; ++i)
-			for (int j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
 	free(results_glwe);
 
 	return status;
@@ -222,7 +215,7 @@ cleanup:
 
 int packed_glwegadget_trace_expand_ggsw_prepared(const PvdaBackend* module, GGSWCiphertextPrep** results,
                                                  const GGSWParams* params_ggsw, int res_size, int l_tilde,
-                                                 const GLWECiphertext* packed_glwegadget,
+                                                 const PvdaGlweView* packed_glwegadget,
                                                  const GLWEAutomorphismKeyCollection* auto_key_collection,
                                                  const GGSWCiphertextPrep** sk_encryptions)
 {

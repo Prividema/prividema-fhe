@@ -5,21 +5,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "glwe_ciphertext.h"
+#include "pvda/glwe/dft.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
 void check_glwegadget(const PvdaBackend* module, const GLWEGadgetCiphertext* glwegadget_ct,
-                      const GLWESecretKeyPrepared* sk_prep, const PvdaZnx* expected, double max_err,
-                      double critical_err)
+                      const PvdaGlweSkPrep* sk_prep, const PvdaZnx* expected, double max_err, double critical_err)
 {
 	const GLWEGadgetParams* params_glwegadget = glwegadget_ct->params;
-	const GLWEParams* params_glwe             = params_glwegadget->params_glwe;
-	PvdaBiv* phase_computed                   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	PvdaRnx* phase_observed_univ_rnx          = pvda_rnx_new(params_glwe->nn);
-	PvdaRnx* phase_expected_univ_rnx          = pvda_rnx_new(params_glwe->nn);
+	const PvdaGlweParams* params_glwe         = params_glwegadget->params_glwe;
+	PvdaBiv* phase_computed          = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaRnx* phase_observed_univ_rnx = pvda_rnx_new(params_glwe->nn);
+	PvdaRnx* phase_expected_univ_rnx = pvda_rnx_new(params_glwe->nn);
 
 	for (uint64_t prec_lvl = 1; prec_lvl < params_glwegadget->l_tilde; ++prec_lvl)
 	{
@@ -27,8 +26,8 @@ void check_glwegadget(const PvdaBackend* module, const GLWEGadgetCiphertext* glw
 		pvda_rnx_zero(phase_observed_univ_rnx);
 		pvda_rnx_zero(phase_expected_univ_rnx);
 
-		GLWECiphertext glwe_ct = glwegadget_glwe_view(glwegadget_ct, prec_lvl);
-		int code               = glwe_secret_decrypt(module, &phase_computed->v, sk_prep, &glwe_ct);
+		PvdaGlweView glwe_ct = glwegadget_glwe_view(glwegadget_ct, prec_lvl);
+		int code             = pvda_glwe_decrypt(module, &phase_computed->v, sk_prep, &glwe_ct);
 		PVDA_ASSERT(code == 0);
 		pvda_biv_to_rnx(module, phase_observed_univ_rnx, &phase_computed->v, 0);
 
@@ -45,9 +44,9 @@ void check_glwegadget(const PvdaBackend* module, const GLWEGadgetCiphertext* glw
 	pvda_rnx_free(phase_observed_univ_rnx);
 }
 
-int64_t info_bits_half_prod(const GLWEParams* params_glwe, const GLWEGadgetParams* params_glwegadget)
+int64_t info_bits_half_prod(const PvdaGlweParams* params_glwe, const GLWEGadgetParams* params_glwegadget)
 {
-	int decomp_info_bits = params_glwe->kappa * glwe_params_l_b(params_glwe);
+	int decomp_info_bits = params_glwe->log2_base * params_glwe->nb_limbs_body;
 
 	int log2n   = ceil(log2(params_glwe->nn));
 	int log2nlt = ceil(log2(params_glwe->nn * params_glwegadget->l_tilde));

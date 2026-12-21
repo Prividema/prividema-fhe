@@ -2,9 +2,9 @@
 #define bivGGSW_H
 
 #include "ggsw_ciphertext.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
 #include "glwegadget_key.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/sk.h"
 
 /**
  *
@@ -62,7 +62,7 @@ int ggsw_mult_const(const PvdaBackend* module, GGSWCiphertext* res, const GGSWCi
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int ggsw_external_product_unprepared(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe,
+int ggsw_external_product_unprepared(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* glwe,
                                      const GGSWCiphertext* ggsw);
 
 /**
@@ -76,7 +76,7 @@ int ggsw_external_product_unprepared(const PvdaBackend* module, GLWECiphertext* 
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int ggsw_external_product_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res, const GLWECiphertext* glwe,
+int ggsw_external_product_to_dft(const PvdaBackend* module, PvdaGlweDft* res, const PvdaGlweView* glwe,
                                  const GGSWCiphertextPrep* ggsw_prep);
 
 /**
@@ -90,7 +90,7 @@ int ggsw_external_product_to_dft(const PvdaBackend* module, GLWECiphertextDFT* r
  * @retval -1 if an error occurs.
  * @retval 0 otherwise.
  */
-int ggsw_external_product(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe,
+int ggsw_external_product(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* glwe,
                           const GGSWCiphertextPrep* ggsw_prep);
 
 /**
@@ -109,7 +109,7 @@ int ggsw_external_product(const PvdaBackend* module, GLWECiphertext* res, const 
  * @retval 0 otherwise
  */
 int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertext** results, int res_size, int l_tilde,
-                                        const GLWECiphertext* packed_glwegadget,
+                                        const PvdaGlweView* packed_glwegadget,
                                         const GLWEAutomorphismKeyCollection* auto_key_collection,
                                         const GGSWCiphertextPrep** sk_encryptions);
 
@@ -145,7 +145,7 @@ int packed_glwegadget_trace_expand_ggsw(const PvdaBackend* module, GGSWCiphertex
  */
 int packed_glwegadget_trace_expand_ggsw_prepared(const PvdaBackend* module, GGSWCiphertextPrep** results,
                                                  const GGSWParams* params_ggsw, int res_size, int l_tilde,
-                                                 const GLWECiphertext* packed_glwegadget,
+                                                 const PvdaGlweView* packed_glwegadget,
                                                  const GLWEAutomorphismKeyCollection* auto_key_collection,
                                                  const GGSWCiphertextPrep** sk_encryptions);
 #endif  // bivGGSW_H

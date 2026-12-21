@@ -4,9 +4,9 @@
 #include <stdlib.h>
 
 #include "adapter/backend_internal.h"
-#include "glwe_params.h"
 #include "hefp.h"
 #include "hefp_private.h"
+#include "pvda/glwe/params.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
@@ -106,7 +106,7 @@ PVDA_TEST_P(hefp_encoding, forth_and_back, PvdaTstParams, default_params_fn)
 	INIT_PVDA_PARAMS_GGSW(param);
 	PvdaRnx* initial_vec = pvda_rnx_new(params_glwe->nn);
 	PvdaRnx* final_vec   = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* interm_vec  = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* interm_vec  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaTnx* tmp_tnx     = pvda_tnx_new(params_glwe->nn);
 
 	uint64_t nn = params_glwe->nn;
@@ -114,8 +114,8 @@ PVDA_TEST_P(hefp_encoding, forth_and_back, PvdaTstParams, default_params_fn)
 	// (ab)use the fact that tnx and Z mod 2^64 are isomorphic and
 	// the memory representation is the same for isomorphic values
 	// We need to limit the bits to less than 64 due to the shift we will do
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
-	                             &(PvdaZnx){.nn = tmp_tnx->nn, .ptr = (int64_t*)tmp_tnx->ptr}, 52);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), &(PvdaZnx){.nn = tmp_tnx->nn, .ptr = (int64_t*)tmp_tnx->ptr},
+	                             52);
 
 	// Test for different scaling values
 	for (int i = -9; i <= 0; ++i)
@@ -142,7 +142,7 @@ PVDA_TEST_P(hefp_encoding, forth_and_back_not_all_slots, PvdaTstParams, default_
 	INIT_PVDA_PARAMS_GGSW(param);
 	PvdaRnx* initial_vec = pvda_rnx_new(params_glwe->nn);
 	PvdaRnx* final_vec   = pvda_rnx_new(params_glwe->nn);
-	PvdaBiv* interm_vec  = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* interm_vec  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaTnx* tmp_tnx     = pvda_tnx_new(params_glwe->nn);
 
 	uint64_t nn = params_glwe->nn;
@@ -150,8 +150,8 @@ PVDA_TEST_P(hefp_encoding, forth_and_back_not_all_slots, PvdaTstParams, default_
 	// (ab)use the fact that tnx and Z mod 2^64 are isomorphic and
 	// the memory representation is the same for isomorphic values
 	// We need to limit the bits to less than 64 due to the shift we will do
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
-	                             &(PvdaZnx){.nn = tmp_tnx->nn, .ptr = (int64_t*)tmp_tnx->ptr}, 52);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), &(PvdaZnx){.nn = tmp_tnx->nn, .ptr = (int64_t*)tmp_tnx->ptr},
+	                             52);
 
 	// Test for different number of slots, from 2 to nn/2
 	for (uint64_t i = 2; i < nn; i *= 2)
@@ -163,8 +163,8 @@ PVDA_TEST_P(hefp_encoding, forth_and_back_not_all_slots, PvdaTstParams, default_
 
 		// Create a new params object so that we only compare the first "i*2" coefficients,
 		// which is actually the first i complex slots
-		GLWEParams compar_params = *params_glwe;
-		compar_params.nn         = i * 2;
+		PvdaGlweParams compar_params = *params_glwe;
+		compar_params.nn             = i * 2;
 		pvda_assert_polynomial_distance(&compar_params, initial_vec, final_vec, 0.0001, 0.0001);
 	}
 

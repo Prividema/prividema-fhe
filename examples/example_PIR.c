@@ -11,15 +11,15 @@
 #include "ggsw_ciphertext.h"
 #include "ggsw_key.h"
 #include "ggsw_params.h"
-#include "glwe_arithmetic.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
-#include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
 #include "pvda/adapter/backend.h"
 #include "pvda/common/log.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/glwe.h"
+#include "pvda/glwe/params.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
 #include "schemes/hebits.h"
@@ -105,11 +105,34 @@
 #define DB_PRINT_SUBMAT 4
 #define DB_PRINT_COEFS  4
 
+// GLWE layout of NBASE, KBASE and KAPPABASE with nb_limbs limbs, exiting on invalid parameters
+static PvdaGlweParams glwe_params(uint64_t nb_limbs)
+{
+	PvdaGlweParams res;
+	if (pvda_glwe_params_init(&res, NBASE, KBASE, KAPPABASE, nb_limbs) != 0) exit(1);
+	return res;
+}
+
+// Decrypts a and prints its first n coefficients, as torus values and rounded to their 64 - shft high bits
+static int print_decrypted(const PvdaBackend* module, const PvdaGlweView* a, const PvdaGlweSkPrep* sk, int n, int shft)
+{
+	PvdaBiv* dec = pvda_biv_new(module, a->params.nb_limbs_mask, a->params.log2_base);
+	PvdaTnx* tnx = pvda_tnx_new(a->params.nn);
+	int status   = (dec && tnx) ? pvda_glwe_decrypt(module, &dec->v, sk, a) : -1;
+	if (status == 0) status = pvda_biv_to_tnx(module, tnx, &dec->v, 0);
+	for (int i = 0; status == 0 && i < n; ++i)
+		printf("%" PRIx64 " (%" PRIu64 ")  ", tnx->ptr[i], (tnx->ptr[i] + (UINT64_C(1) << (shft - 1))) >> shft);
+	printf("\n");
+	pvda_biv_free(dec);
+	pvda_tnx_free(tnx);
+	return status;
+}
+
 // Function that generates the data for a certain matrix position
 // Replace with desired placeholder for the example, or with actual data
 // when going to production
 // At present, it places a polynomial with alternating column number and row number coefficients
-int onionpir_fill_bivariate_with_matrix_position(const PvdaBackend* module, const GLWEParams* params_glwe,
+int onionpir_fill_bivariate_with_matrix_position(const PvdaBackend* module, const PvdaGlweParams* params_glwe,
                                                  const PvdaBivView* biv, int64_t row, int64_t column)
 {
 	PvdaTnx* test = pvda_tnx_new(params_glwe->nn);
@@ -139,7 +162,7 @@ int onionpir_fill_bivariate_with_matrix_position(const PvdaBackend* module, cons
 }
 
 // Creates a matrix-column bivariate polynomial by generating each of its elements and concatenating them
-int onionpir_fill_column_with_matrix_position(const PvdaBackend* module, const GLWEParams* params_glwe,
+int onionpir_fill_column_with_matrix_position(const PvdaBackend* module, const PvdaGlweParams* params_glwe,
                                               const PvdaBivView* biv, int64_t column, int64_t biv_depth, int64_t rows)
 {
 	assert(biv->nb_limbs == (uint64_t)(biv_depth * rows));
@@ -179,11 +202,11 @@ PvdaBivPrep* onionpir_get_prepared_column(int64_t column)
 // Column 0 is stored in columns_prep[1], and so on until columns_prep[IN_MEMORY_DFT_COLS]
 // columns_prep[0] is used to store a 0-valued column placeholder used for columns that are
 // greater than or equal to IN_MEMORY_DFT_COLS
-int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* db_params,
+int prepare_column(const PvdaBackend* module, int64_t column, const PvdaGlweParams* db_params,
                    const GLWEGadgetParams* query1_params)
 {
 	int status = -1;
-	assert(query1_params->l_tilde == glwe_params_l_a(db_params));
+	assert(query1_params->l_tilde == db_params->nb_limbs_mask);
 	uint64_t total_depth = query1_params->l_tilde * MATRIX_ROWS;
 	if (column >= IN_MEMORY_DFT_COLS)
 	{
@@ -209,7 +232,7 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 	// Custom-depth bivariate polynomials, since each "bivariate polynomial" actually corresponds
 	// to the concatenation of all the bivariate polynomials in the column
 	PvdaBivPrep* pos_biv_prep = pvda_biv_prep_new(module, total_depth);
-	PvdaBiv* pos_biv          = pvda_biv_new(module, total_depth, db_params->kappa);
+	PvdaBiv* pos_biv          = pvda_biv_new(module, total_depth, db_params->log2_base);
 	CHECK_ALLOC(pos_biv_prep, "column 'bivariate' polynomial (prepared) allocation failed");
 	CHECK_ALLOC(pos_biv, "column 'bivariate' polynomial allocation failed");
 
@@ -220,16 +243,8 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 	                                                     MATRIX_ROWS),
 	           "Filling the onionPIR column failed");
 
-	// This GLWEParams object is a dummy parameter set that is used only for biv_to_prep to be able to work on a
-	// "bivariate_polynomial" of depth total_depth (= l_tilde * MATRIX_ROWS).
-	//
-	GLWEParams total_params = {.nn                  = db_params->nn,
-	                           .k                   = db_params->k,
-	                           .kappa               = db_params->kappa,
-	                           .ciphertext_nb_limbs = MATRIX_ROWS * db_params->ciphertext_nb_limbs};
-
 	//Prepare the column
-	CHECK_CALL(pvda_biv_coef_to_prep(module, pos_biv_prep, &pos_biv->v, glwe_params_l_a(&total_params)),
+	CHECK_CALL(pvda_biv_coef_to_prep(module, pos_biv_prep, &pos_biv->v, total_depth),
 	           "Column preparation (preprocessing) failed");
 	status = 0;
 cleanup:
@@ -241,9 +256,9 @@ cleanup:
 // unpack them (expand them), do the Half-product per each column, and finally
 // select a column with the CMux tree
 int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params, const GLWEGadgetParams* query1_params,
-                    const GLWEParams* db_params, const GLWEParams* aggregation_params,
+                    const PvdaGlweParams* db_params, const PvdaGlweParams* aggregation_params,
                     const GLWEAutomorphismKeyCollection* auto_key_collection, const GGSWCiphertextPrep** ggsw_ksks,
-                    GLWECiphertext* res, const GLWECiphertext* row_query, const GLWECiphertext* col_query)
+                    const PvdaGlweView* res, const PvdaGlweView* row_query, const PvdaGlweView* col_query)
 {
 	(void)db_params;
 	int status = -1;
@@ -266,7 +281,7 @@ int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params
 	GLWEGadgetCiphertextPrep* glwegad_trace = new_glwegadget_prep(module, mega_params);
 
 	// Temporary DFT glwe for the result for each column
-	GLWECiphertextDFT* tmp_glwe_dft = new_glwe_dft(module, aggregation_params);
+	PvdaGlweDft* tmp_glwe_dft = pvda_glwe_dft_new(module, aggregation_params);
 
 	CHECK_ALLOC_LABEL(mega_params, "Parameter allocation failed in onionpir server", cleanup1);
 	CHECK_ALLOC_LABEL(glwegad_trace, "GLWEGadget trace allocation failed in onionpir server", cleanup1);
@@ -280,10 +295,10 @@ int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params
 	// Half products
 	// Due to the optimisation, we only have one per column
 
-	GLWECiphertext* glwe_tree_first_level[MATRIX_COLS] = {0};
+	PvdaGlwe* glwe_tree_first_level[MATRIX_COLS] = {0};
 	for (int c = 0; c < MATRIX_COLS; ++c)
 	{
-		glwe_tree_first_level[c] = new_glwe(aggregation_params);
+		glwe_tree_first_level[c] = pvda_glwe_new(module, aggregation_params);
 		CHECK_ALLOC_LABEL(glwe_tree_first_level[c], "GLWE allocation failed in onionpir server", cleanup2);
 	}
 	// We record and report the time spent in the column half-products, since for non-small matrices it is the main performance bottleneck
@@ -295,9 +310,9 @@ int onionpir_server(const PvdaBackend* module, const GGSWParams* ggsw_ksk_params
 		// We do just one half-product per column, and then convert it to coefficient-space for later selection with the CMux tree
 		st = glwegadget_half_prod_prepared_to_dft(module, tmp_glwe_dft, glwegad_trace, onionpir_get_prepared_column(c));
 		CHECK_CALL_LABEL(st, "Trace by column half-product failed in onionpir server", cleanup2);
-		st = glwe_dft_to_coef(module, glwe_tree_first_level[c], tmp_glwe_dft);
+		st = pvda_glwe_dft_to_coef(module, &glwe_tree_first_level[c]->v, tmp_glwe_dft);
 		CHECK_CALL_LABEL(st, "DFT to coefficient form failed after column half-product in onionpir server", cleanup2);
-		st = glwe_normalize(module, glwe_tree_first_level[c], glwe_tree_first_level[c]);
+		st = pvda_glwe_normalize(module, &glwe_tree_first_level[c]->v, &glwe_tree_first_level[c]->v);
 		CHECK_CALL_LABEL(st, "normalization failed after column half-product in onionpir server", cleanup2);
 	}
 
@@ -344,24 +359,25 @@ cleanup3:
 cleanup2:
 	for (int c = 0; c < MATRIX_COLS; ++c)
 	{
-		delete_glwe(glwe_tree_first_level[c]);
+		pvda_glwe_free(glwe_tree_first_level[c]);
 	}
 cleanup1:
 	delete_glwegadget_prep(glwegad_trace);
-	delete_glwe_dft(tmp_glwe_dft);
+	pvda_glwe_dft_free(tmp_glwe_dft);
 	delete_glwegadget_params(mega_params);
 	return status;
 }
 
 // Setup phase for the client in the protocol: secret and evaluation key generation
-int onionpir_client_phase0(PvdaBackend* module, GLWESecretKeyPrepared** sk_prep_out, int sk_bits, GLWEParams* sk_params,
+int onionpir_client_phase0(PvdaBackend* module, PvdaRng* rng, const PvdaNoise* noise, PvdaGlweSkPrep** sk_prep_out,
+                           int sk_bits, const PvdaGlweParams* sk_params,
                            GLWEAutomorphismKeyCollection** auto_key_collection_out,
                            const GLWEGadgetParams* auto_ksk_params, GGSWCiphertextPrep*** ggsw_ksks_out,
                            const GGSWParams* auto_ggsw_params)
 {
 	int status                                         = -1;
-	GLWESecretKey* sk                                  = new_glwe_secret_key(sk_params);
-	GLWESecretKeyPrepared* sk_prep                     = new_glwe_secret_key_prepared(module, sk_params);
+	PvdaGlweSk* sk                                     = pvda_glwe_sk_new(sk_params);
+	PvdaGlweSkPrep* sk_prep                            = pvda_glwe_sk_prep_new(module, sk_params);
 	GLWEAutomorphismKeyCollection* auto_key_collection = new_automorphism_key_collection(2ul * NBASE);
 	GGSWCiphertextPrep** ggsw_ksks = (GGSWCiphertextPrep**)calloc(KBASE, sizeof(GGSWCiphertextPrep*));
 	CHECK_ALLOC(sk, "Secret key allocation failed in phase 0 of OnionPIR");
@@ -374,8 +390,8 @@ int onionpir_client_phase0(PvdaBackend* module, GLWESecretKeyPrepared** sk_prep_
 	*ggsw_ksks_out           = ggsw_ksks;
 
 	// Secret key
-	CHECK_CALL(glwe_sk_random_uniform(module, sk, sk_bits), "GLWE secret key generation failed in onionpir phase 0");
-	glwe_sk_prepare(module, sk_prep, sk);
+	CHECK_CALL(pvda_glwe_sk_sample_uniform(rng, sk, sk_bits), "GLWE secret key generation failed in onionpir phase 0");
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	// Automorphism-expand keys
 	for (uint64_t i = 1; (1ULL << i) <= NBASE; ++i)
@@ -384,7 +400,7 @@ int onionpir_client_phase0(PvdaBackend* module, GLWESecretKeyPrepared** sk_prep_
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, auto_ksk_params);
 		CHECK_ALLOC(automorphism_key, "Automorphism key allocation failed in onionpir phase 0");
 
-		int st = glwe_automorphism_key_generate(module, automorphism_key, sk_prep, (int)p);
+		int st = glwe_automorphism_key_generate(module, automorphism_key, sk_prep, (int)p, noise);
 		glwegadget_key_collection_put_key(
 		    auto_key_collection, automorphism_key,
 		    p);  // Put key in collection before error checking to avoid memory leak on fail
@@ -392,30 +408,30 @@ int onionpir_client_phase0(PvdaBackend* module, GLWESecretKeyPrepared** sk_prep_
 	}
 
 	// GGSW(-s) for gadget to GGSW conversion
-	CHECK_CALL(glwegadget_to_ggsw_ksk_generate(module, ggsw_ksks, auto_ggsw_params, sk_prep),
+	CHECK_CALL(glwegadget_to_ggsw_ksk_generate(module, ggsw_ksks, auto_ggsw_params, sk_prep, noise),
 	           "GLWEGadget to GGSW KSK generation failed in onionpir phase 0");
 
 	status = 0;
 cleanup:
-	delete_glwe_secret_key(sk);
+	pvda_glwe_sk_free(sk);
 	return status;
 }
 
 // Initial client phase: generate the row and column packed GLWEGadgets according to the
 // desired row and column to select
-int onionpir_client_phase1(const PvdaBackend* module, GLWECiphertext** row_query, GLWECiphertext** col_query,
-                           const GLWESecretKeyPrepared* sk_prep, int row, int column,
-                           const GLWEParams* params_row_query, const GLWEParams* params_col_query,
+int onionpir_client_phase1(const PvdaBackend* module, const PvdaNoise* noise, PvdaGlwe** row_query,
+                           PvdaGlwe** col_query, const PvdaGlweSkPrep* sk_prep, int row, int column,
+                           const PvdaGlweParams* params_row_query, const PvdaGlweParams* params_col_query,
                            const GLWEGadgetParams* row_query_gad_params, const GLWEGadgetParams* col_query_gad_params)
 {
 	int status       = -1;
-	*row_query       = new_glwe(params_row_query);
-	*col_query       = new_glwe(params_col_query);
+	*row_query       = pvda_glwe_new(module, params_row_query);
+	*col_query       = pvda_glwe_new(module, params_col_query);
 	PvdaZnx* sel_row = pvda_znx_new(params_row_query->nn);
 	PvdaZnx* sel_col = pvda_znx_new(params_col_query->nn);
 
-	CHECK_ALLOC(row_query, "GLWE allocation failed in onionpir phase 1");
-	CHECK_ALLOC(col_query, "GLWE allocation failed in onionpir phase 1");
+	CHECK_ALLOC(*row_query, "GLWE allocation failed in onionpir phase 1");
+	CHECK_ALLOC(*col_query, "GLWE allocation failed in onionpir phase 1");
 	CHECK_ALLOC(sel_row, "Univariate polynomial allocation failed in onionpir phase 1");
 	CHECK_ALLOC(sel_col, "Univariate polynomial allocation failed in onionpir phase 1");
 
@@ -435,10 +451,11 @@ int onionpir_client_phase1(const PvdaBackend* module, GLWECiphertext** row_query
 	// Set sel_row to be all-zeroes except on the selected row number
 	sel_row->ptr[row_num] = 1;
 
-	CHECK_CALL(
-	    glwegadget_packed_secret_encrypt(module, *row_query, row_query_gad_params, sk_prep, sel_row, MATRIX_ROWS),
-	    "Row query packing and encryption failed in onionpir phase 1");
-	CHECK_CALL(glwegadget_packed_secret_encrypt(module, *col_query, col_query_gad_params, sk_prep, sel_col, LOG2_COLS),
+	CHECK_CALL(glwegadget_packed_secret_encrypt(module, &(*row_query)->v, row_query_gad_params, sk_prep, sel_row,
+	                                            MATRIX_ROWS, noise),
+	           "Row query packing and encryption failed in onionpir phase 1");
+	CHECK_CALL(glwegadget_packed_secret_encrypt(module, &(*col_query)->v, col_query_gad_params, sk_prep, sel_col,
+	                                            LOG2_COLS, noise),
 	           "Column query packing and encryption failed in onionpir phase 1");
 
 	status = 0;
@@ -462,79 +479,59 @@ int main(int argc, char* argv[])
 	printf("General parameters: N = %d, k = %d, K = %d\n", NBASE, KBASE, KAPPABASE);
 	printf("\n");
 
-	// We set a minimum of 2 bits of noise standard deviation,
-	// that is, a stdev of at least 4 (in units of the last limb),
-	// compared to the standard 3.2.
-	// (when we interpret the torus discretized in 2^-L = 2 ^ -(l*K) to the isomorphic Z_q[x] / (x^N + 1) with q = 2^L
-	// to be able to use standard security estimations)
-	// Due to using the NOISE_UNIFORM_POWER_OF_TWO
-	// generator, this will select the closest power of 2 that has a uniform distribution
-	// at least as secure as the standard one with the parameter, since
-	// Standard: 3.2*sqrt(3) = 5.54 ==> 8
-	// 2 bits:   4 * sqrt(3) = 6.9 ==> 8
-	//
-	// In other words: these values of sigma all correspond to the same security level
-	// We need different values since we change the torus precision (similar to modulo switching)
-	double sigma8       = ldexp(1.0, 2 - 8 * KAPPABASE);
-	double sigma5       = ldexp(1.0, 2 - 5 * KAPPABASE);
-	double sigma6       = ldexp(1.0, 2 - 6 * KAPPABASE);
-	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
+	// Every encryption below (keys and queries) uses 16 limbs, that is l_a = 8, so the noise is placed on the
+	// 8th limb. sigma is 4 in units of that limb: PVDA_NOISE_UNIFORM_POW2 then samples uniformly in [-4, 4).
+	const PvdaNoise noise = {PVDA_NOISE_UNIFORM_POW2, ldexp(1.0, 2 - 8 * KAPPABASE)};
+	PvdaBackend* module   = pvda_backend_new_spqlios(NBASE);
+	PvdaRng* rng          = pvda_rng_new(pvda_rng_get_default_type(), NULL);
+	if (!module || !rng)
+	{
+		printf("Backend or random generator creation failed\n");
+		exit(1);
+	}
 
 	// Automorphism keys
-	double auto_key_sigma = sigma8;
-	GLWEParams* params_glwe_autokey =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, 16, auto_key_sigma, NOISE_UNIFORM_POWER_OF_TWO);
-	GLWEGadgetParams* auto_key_params = new_glwegadget_params(params_glwe_autokey, KAPPABASE, 8);
+	PvdaGlweParams params_glwe_autokey_val    = glwe_params(16);
+	const PvdaGlweParams* params_glwe_autokey = &params_glwe_autokey_val;
+	GLWEGadgetParams* auto_key_params         = new_glwegadget_params(params_glwe_autokey, KAPPABASE, 8);
 
 	//GGSW keys
-	// Note: params_ggsw_change_key is currently unused. The GGSW KSKs (and thus the column expansion)
-	// use auto_ggsw_params, built on params_glwe_autokey.
-	double ggsw_ksk_sigma = sigma8;
-	GLWEParams* params_ggsw_change_key =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, 16, ggsw_ksk_sigma, NOISE_UNIFORM_POWER_OF_TWO);
+	// The GGSW KSKs, and thus the column expansion, use the automorphism key layout
 	GGSWParams* auto_ggsw_params = new_ggsw_params(params_glwe_autokey, KBASE, KAPPABASE, 16);
 
 	//Input queries
 
 	//row query (Input GLWEGadget and packed GLWE form)
-	double row_sigma             = sigma8;
-	GLWEParams* params_row_query = new_glwe_params(NBASE, KBASE, KAPPABASE, 16, row_sigma, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaGlweParams params_row_query_val    = glwe_params(16);
+	const PvdaGlweParams* params_row_query = &params_row_query_val;
 	GLWEGadgetParams* row_query_gad_params = new_glwegadget_params(params_row_query, KAPPABASE, L_TILDE_Q1);
 	//col query (Input GLWEGadget and packed GLWE form)
-	double col_sigma             = sigma8;
-	GLWEParams* params_col_query = new_glwe_params(NBASE, KBASE, KAPPABASE, 16, col_sigma, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaGlweParams params_col_query_val    = glwe_params(16);
+	const PvdaGlweParams* params_col_query = &params_col_query_val;
 	GLWEGadgetParams* col_query_gad_params = new_glwegadget_params(params_col_query, KAPPABASE, 8);
 
 	//Expanded queries (parameters for the unpacked form)
 	// row expansion
-	double row_exp_sigma = sigma6;
-	GLWEParams* row_exp_params =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, 12, row_exp_sigma, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaGlweParams row_exp_params_val    = glwe_params(12);
+	const PvdaGlweParams* row_exp_params = &row_exp_params_val;
 	GLWEGadgetParams* row_exp_gad_params = new_glwegadget_params(row_exp_params, KAPPABASE, L_TILDE_Q1);
 
-	// col expansion
-	// Note: col_exp_params and col_exp_ggsw_params are currently unused. The server expands the
-	// column query with auto_ggsw_params (see the "GGSW keys" parameters above).
-	double col_exp_sigma = sigma6;
-	GLWEParams* col_exp_params =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, 12, col_exp_sigma, NOISE_UNIFORM_POWER_OF_TWO);
-	GGSWParams* col_exp_ggsw_params = new_ggsw_params(col_exp_params, KBASE, KAPPABASE, 10);
-
 	// Parameters used for the aggregation and/or final result for each column after the half-external products
-	double col_sum_sigma = sigma6;
-	GLWEParams* col_sum_params =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, 12, col_sum_sigma, NOISE_UNIFORM_POWER_OF_TWO);
-	GLWEParams* final_params = new_glwe_params(NBASE, KBASE, KAPPABASE, 10, sigma5, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaGlweParams col_sum_params_val    = glwe_params(12);
+	const PvdaGlweParams* col_sum_params = &col_sum_params_val;
+	PvdaGlweParams final_params_val      = glwe_params(10);
+	const PvdaGlweParams* final_params   = &final_params_val;
 
-	GLWEParams* db_params = new_glwe_params(NBASE, KBASE, KAPPABASE, 8, 0, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaGlweParams db_params_val    = glwe_params(8);
+	const PvdaGlweParams* db_params = &db_params_val;
 
 	//Client phase 0: secret and evaluation key generation
-	GLWESecretKeyPrepared* sk_prep;
+	PvdaGlweSkPrep* sk_prep;
 	GLWEAutomorphismKeyCollection* auto_key_collection;
 	GGSWCiphertextPrep** ggsw_ksks;
 
-	int st = onionpir_client_phase0(module, &sk_prep, 2, final_params, &auto_key_collection, auto_key_params,
-	                                &ggsw_ksks, auto_ggsw_params);
+	int st = onionpir_client_phase0(module, rng, &noise, &sk_prep, 2, final_params, &auto_key_collection,
+	                                auto_key_params, &ggsw_ksks, auto_ggsw_params);
 
 	CHECK_CALL(st, "OnionPIR phase 0 (key generation) failed");
 
@@ -545,7 +542,7 @@ int main(int argc, char* argv[])
 	printf("Database size (cleartext): %.1f MiB\n", (double)db_size_bits / 8 / 1024 / 1024);
 
 	uint64_t prep_db_size_bytes =
-	    MATRIX_COLS * MATRIX_ROWS * glwe_params_l_a(db_params) * db_params->nn * sizeof(int64_t);
+	    MATRIX_COLS * MATRIX_ROWS * db_params->nb_limbs_mask * db_params->nn * sizeof(int64_t);
 
 	printf("Preprocessed DB size (plaintext in prepared form): %.1f MiB\n", (double)prep_db_size_bytes / 1024 / 1024);
 	printf(
@@ -555,14 +552,16 @@ int main(int argc, char* argv[])
 
 	printf("\n");
 
-	printf("Row query size: %.1f KiB\n", (double)glwe_params_bytes(params_row_query) / 1024);
-	printf("Column query size: %.1f KiB\n", (double)glwe_params_bytes(params_col_query) / 1024);
-	printf("Response size: %.1f KiB\n", (double)glwe_params_bytes(final_params) / 1024);
+	printf("Row query size: %.1f KiB\n",
+	       (double)(params_row_query->nb_limbs * params_row_query->nn * sizeof(int64_t)) / 1024);
+	printf("Column query size: %.1f KiB\n",
+	       (double)(params_col_query->nb_limbs * params_col_query->nn * sizeof(int64_t)) / 1024);
+	printf("Response size: %.1f KiB\n", (double)(final_params->nb_limbs * final_params->nn * sizeof(int64_t)) / 1024);
 
 	printf("\n");
 
 	// Server pre-processing: generate the database columns
-	GLWECiphertext* res = new_glwe(final_params);
+	PvdaGlwe* res = pvda_glwe_new(module, final_params);
 	printf("Filling database...\n");
 	for (int c = 0; c <= IN_MEMORY_DFT_COLS; ++c)
 	{
@@ -574,8 +573,8 @@ int main(int argc, char* argv[])
 	    "readability\n",
 	    MATRIX_ROWS, MATRIX_COLS);
 
-	GLWECiphertext* row_query;
-	GLWECiphertext* col_query;
+	PvdaGlwe* row_query;
+	PvdaGlwe* col_query;
 
 	printf("\nPreparation/preprocessing stage done. You can now perform as many queries to the DB as desired\n");
 	while (1)
@@ -609,7 +608,7 @@ int main(int argc, char* argv[])
 			printf("Note: selected a column that has blank data, expect the output to be 0\n");
 		}
 
-		st = onionpir_client_phase1(module, &row_query, &col_query, sk_prep, row, col, params_row_query,
+		st = onionpir_client_phase1(module, &noise, &row_query, &col_query, sk_prep, row, col, params_row_query,
 		                            params_col_query, row_query_gad_params, col_query_gad_params);
 		CHECK_CALL(st, "OnionPIR phase 1 (query generation from row and column numbers) failed");
 
@@ -620,7 +619,8 @@ int main(int argc, char* argv[])
 		timespec_get(&server_start, TIME_UTC);
 
 		st = onionpir_server(module, auto_ggsw_params, row_exp_gad_params, db_params, col_sum_params,
-		                     auto_key_collection, (const GGSWCiphertextPrep**)ggsw_ksks, res, row_query, col_query);
+		                     auto_key_collection, (const GGSWCiphertextPrep**)ggsw_ksks, &res->v, &row_query->v,
+		                     &col_query->v);
 		CHECK_CALL(st, "OnionPIR server phase failed");
 
 		struct timespec server_end;
@@ -629,10 +629,10 @@ int main(int argc, char* argv[])
 		double ms_elapsed =
 		    (server_end.tv_sec - server_start.tv_sec) * 1000 + (server_end.tv_nsec - server_start.tv_nsec) / 1000000;
 
-		//Client phase 2: receive and decrypt result (done as part of glwe_print_coefs)
+		//Client phase 2: receive and decrypt result (done by print_decrypted)
 
 		printf("Result     encoded (decoded):\n");
-		glwe_print_coefs(module, res, sk_prep, 4, SHFT_AMT);
+		CHECK_CALL(print_decrypted(module, &res->v, sk_prep, 4, SHFT_AMT), "Decryption of the result failed");
 
 		// Compute the online throughput, in terms of bits of useful database data (size of the unprepared database)
 		// A throughput of 500MB/s would mean that a query to a database that stores 1GB of data, which might be using,
@@ -644,16 +644,16 @@ int main(int argc, char* argv[])
 		printf("Server throughput (cleartext DB MiB per second): %.2f MiB/s\n", throughput_bits_sec / 8 / 1024 / 1024);
 		fflush(stdout);
 
-		delete_glwe(row_query);
+		pvda_glwe_free(row_query);
 		row_query = NULL;
-		delete_glwe(col_query);
+		pvda_glwe_free(col_query);
 		col_query = NULL;
 
 		if (argc == 3) break;
 		printf("\n");
 	}
 
-	delete_glwe(res);
+	pvda_glwe_free(res);
 	for (int c = 0; c <= IN_MEMORY_DFT_COLS; ++c)
 	{
 		pvda_biv_prep_free(module, columns_prep[c]);
@@ -665,29 +665,19 @@ int main(int argc, char* argv[])
 	}
 	free(ggsw_ksks);
 
-	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_glwe_sk_prep_free(sk_prep);
 
+	pvda_rng_free(rng);
 	pvda_backend_free(module);
 
-	delete_glwe_params(params_glwe_autokey);
 	delete_glwegadget_params(auto_key_params);
 
-	delete_glwe_params(params_ggsw_change_key);
 	delete_ggsw_params(auto_ggsw_params);
 
-	delete_glwe_params(params_row_query);
 	delete_glwegadget_params(row_query_gad_params);
-	delete_glwe_params(params_col_query);
 	delete_glwegadget_params(col_query_gad_params);
 
-	delete_glwe_params(row_exp_params);
 	delete_glwegadget_params(row_exp_gad_params);
-	delete_glwe_params(col_exp_params);
-	delete_ggsw_params(col_exp_ggsw_params);
-
-	delete_glwe_params(col_sum_params);
-	delete_glwe_params(final_params);
-	delete_glwe_params(db_params);
 
 	return 0;
 

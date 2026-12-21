@@ -4,9 +4,9 @@
 #include <stdint.h>
 
 #include "ggsw_params.h"
-#include "glwe_params.h"
 #include "glwegadget_ciphertext.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/params.h"
 
 /**
  * @brief Test utility function to check that a GLWEGadget is a valid and "close enough" ciphertext of a certain plaintext
@@ -20,8 +20,7 @@
  *
  */
 void check_glwegadget(const PvdaBackend* module, const GLWEGadgetCiphertext* glwegadget_ct,
-                      const GLWESecretKeyPrepared* sk_prep, const PvdaZnx* expected, double max_err,
-                      double critical_err);
+                      const PvdaGlweSkPrep* sk_prep, const PvdaZnx* expected, double max_err, double critical_err);
 
 /**
  * @brief Very rough estimate of the number of bits that are not noisy after a half product
@@ -34,6 +33,6 @@ void check_glwegadget(const PvdaBackend* module, const GLWEGadgetCiphertext* glw
  * @param params_glwegadget The parameters of the GLWEGadget being multiplied
  *
  */
-int64_t info_bits_half_prod(const GLWEParams* params_glwe, const GLWEGadgetParams* params_glwegadget);
+int64_t info_bits_half_prod(const PvdaGlweParams* params_glwe, const GLWEGadgetParams* params_glwegadget);
 
 #endif

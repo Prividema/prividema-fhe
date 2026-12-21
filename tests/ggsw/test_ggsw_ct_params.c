@@ -2,15 +2,14 @@
 #include <math.h>
 
 #include "ggsw_params.h"
-#include "glwe_params.h"
+#include "pvda/glwe/params.h"
 #include "pvda_test.h"
+#include "test_utils.h"
 
 #define NBASE            1024
 #define KBASE            8
 #define KAPPABASE        4
 #define NLIMBSBASE       45
-#define LBASE            NLIMBSBASE / (KBASE + 1)
-#define SIGMABASE        1e-7
 
 #define K_TILDEBASE      1
 #define KAPPA_TILDEBASE  4
@@ -24,12 +23,11 @@
 // Test ggsw_normalize
 PVDA_TEST(new_ggsw_params, basic)
 {
-	GLWEParams* params_glwe = new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, ldexp(1.0, 4 - KAPPABASE * LBASE),
-	                                          NOISE_UNIFORM_POWER_OF_TWO);
-	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, K_TILDEBASE, KAPPA_TILDEBASE, NLIMBS_TILDEBASE);
+	PvdaGlweParams params_glwe_val    = pvda_test_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	GGSWParams* params_ggsw           = new_ggsw_params(params_glwe, K_TILDEBASE, KAPPA_TILDEBASE, NLIMBS_TILDEBASE);
 
 	PVDA_ASSERT(params_ggsw != NULL);
 
-	delete_glwe_params(params_glwe);
 	delete_ggsw_params(params_ggsw);
 }

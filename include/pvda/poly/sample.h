@@ -65,6 +65,35 @@ int pvda_biv_sample_normal(const PvdaBackend* be, PvdaRng* rng, const PvdaBivVie
 /** @brief Last limb from the centered binomial distribution of parameter eta, other limbs zero. */
 int pvda_biv_sample_binomial(const PvdaBackend* be, PvdaRng* rng, const PvdaBivView* res, uint64_t eta);
 
+/** @brief Noise distributions, on the torus. */
+typedef enum pvda_noise_type {
+	PVDA_NOISE_UNIFORM_POW2,  ///< Uniform in [-2^(b-1), 2^(b-1)), b = ceil(log2(sqrt(3) * sigma)), stdev in [sigma/2, sigma)
+	PVDA_NOISE_UNIFORM,       ///< Uniform in [-B, B], with B chosen from sigma
+	PVDA_NOISE_BINOMIAL,  ///< Centered binomial of variance n/4, with n chosen from sigma
+	PVDA_NOISE_NORMAL     ///< Rounded normal (Box-Muller, not constant-time)
+} PvdaNoiseType;
+
+/** @brief A noise distribution of standard deviation about sigma on the torus. sigma = 0 means no noise. */
+typedef struct pvda_noise
+{
+	PvdaNoiseType type;
+	double sigma;
+} PvdaNoise;
+
+/**
+ * @brief Noise in the last limb of res, other limbs zero.
+ *
+ * The distribution is scaled to the precision of res, 2^-(log2_base * nb_limbs).
+ * @retval PVDA_STATUS_INVALID_ARGUMENT if sigma is negative or not finite, or does not fit in the last limb.
+ */
+int pvda_biv_sample_noise(const PvdaBackend* be, PvdaRng* rng, const PvdaBivView* res, const PvdaNoise* noise);
+
+/**
+ * @brief Standard deviation, on the torus, of the noise pvda_biv_sample_noise draws at a precision of 2^-precision_bits.
+ * @return NaN for PVDA_NOISE_UNIFORM_POW2 or an invalid noise.
+ */
+double pvda_noise_get_stdev(const PvdaNoise* noise, uint64_t precision_bits);
+
 /** @brief DFT of size polynomials with coefficients uniform in [-2^(nb_bits-1), 2^(nb_bits-1)). */
 int pvda_biv_dft_sample_uniform_pow2(const PvdaBackend* be, PvdaRng* rng, PvdaBivDft* res, uint64_t size,
                                      uint64_t nb_bits);

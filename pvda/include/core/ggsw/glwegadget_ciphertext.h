@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 #include "ggsw_params.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/sk.h"
 
 /**
  * @file glwegadget_ciphertext.h
@@ -40,7 +40,7 @@ typedef struct glwegadget_ciphertext
 
 	/// @brief internal GLWEGadget data
 	/// GLWEGadget data stored as a flattened row-major
-	/// matrix of size l_tilde * n_limbs, each row the contents of a GLWECiphertext
+	/// matrix of size l_tilde * n_limbs, each row the contents of a PvdaGlweView
 	///
 	/// See \ref glwegadget_encoding "GLWEGadget's memory layout explanation" for more details
 	int64_t* mat;
@@ -72,23 +72,9 @@ void delete_glwegadget(GLWEGadgetCiphertext* glwegadget_ct);
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwegadget_secret_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* res,
-                              const GLWESecretKeyPrepared* sk_prep, const PvdaZnx* m_univ);
+int glwegadget_secret_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* res, const PvdaGlweSkPrep* sk_prep,
+                              const PvdaZnx* m_univ, const PvdaNoise* noise);
 
-/**
- * @brief Encrypts a univariate integer polynomial into a GLWEGadget
- * (also known as halfGGSW in the k=1 case)
- *
- *  TODO: not yet implemented
- *
- * @param module The underlying compute module
- * @param res    The resulting GLWEGadget ciphertext
- * @param pk     A public key
- * @param m_univ The univariate plaintext
- *
- */
-void glwegadget_public_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* res, const GLWEPublicKey* pk,
-                               const PvdaZnx* m_univ);
 /**
  *
  * Encrypts a univariate polynomial with at most d non-zero coefficients
@@ -101,9 +87,9 @@ void glwegadget_public_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* 
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  */
-int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* res,
-                                     const GLWEGadgetParams* params_glwegadget, const GLWESecretKeyPrepared* sk_prep,
-                                     const PvdaZnx* m_univ, uint64_t d);
+int glwegadget_packed_secret_encrypt(const PvdaBackend* module, const PvdaGlweView* res,
+                                     const GLWEGadgetParams* params_glwegadget, const PvdaGlweSkPrep* sk_prep,
+                                     const PvdaZnx* m_univ, uint64_t d, const PvdaNoise* noise);
 
 /**
  * @brief Retrieve a GLWE from a GLWEGadget (halfGGSW for k = 1).
@@ -111,9 +97,9 @@ int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* 
  * @param glwegadget_ct     The GLWEGadget ciphertext.
  * @param i                 The index of the GLWE to retrieve, from 1 to l_tilde included.
  *
- * @return a GLWECiphertext view (does NOT own memory) of the i-th GLWE.
+ * @return a PvdaGlweView view (does NOT own memory) of the i-th GLWE.
  */
-GLWECiphertext glwegadget_glwe_view(const GLWEGadgetCiphertext* glwegadget_ct, uint64_t i);
+PvdaGlweView glwegadget_glwe_view(const GLWEGadgetCiphertext* glwegadget_ct, uint64_t i);
 
 // =============================================
 // |                                           |
@@ -170,23 +156,5 @@ int glwegadget_prepare(const PvdaBackend* module, GLWEGadgetCiphertextPrep* glwe
 // |        	  Debug Functions              |
 // |                                           |
 // =============================================
-
-/**
- * @brief Debugging function to inspect GLWEGadgets
- *
- * Intended to inspect GLWEGadget contents for debugging.
- * It takes as input a secret key to decrypt. For debugging, a global variable could
- * be used to store the reference.
- *
- * Prints the n first (lowest degree) coefficients of the decryption.
- * Only able to output the 64 MSBs of the encrypted message/phase
- *
- * @param module The backend module
- * @param glwegadget_ct The GLWEGadget to print
- * @param sk_prep The prepared secret key for the GLWEGadget
- * @param n How many coefficients to print
- */
-int print_coefs_gad(const PvdaBackend* module, const GLWEGadgetCiphertext* glwegadget_ct,
-                    const GLWESecretKeyPrepared* sk_prep, int n);
 
 #endif  // PARTIALGGSW_CIPHERTEXT_H

@@ -13,12 +13,12 @@ extern "C" {
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
-#include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_key.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/params.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
@@ -30,27 +30,28 @@ extern "C" {
 
 void test_expand_trace(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module                 = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val      = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe   = &params_glwe_val;
+	PvdaNoise noise                     = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
-	params_glwe->fast_uniform_nb_bits   = 0;
+	noise.sigma                         = 0;
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	PvdaRnx* m_univ_rnx     = pvda_rnx_new(params_glwe->nn);
-	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
+	PvdaRnx* m_univ_rnx = pvda_rnx_new(params_glwe->nn);
+	PvdaGlwe* glwe_ct   = pvda_glwe_new(module, params_glwe);
 
-	glwe_sk_random_uniform(module, sk, 1);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	GLWEAutomorphismKeyCollection* auto_key_collection = new_automorphism_key_collection(2 * params_glwe->nn);
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
 		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
-		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
+		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p, &noise);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
 	}
 	int bund = D;
@@ -59,37 +60,39 @@ void test_expand_trace(benchmark::State& state)
 
 	rnx_random_vec(module, m_univ_rnx, params_glwe);
 
-	glwe_secret_encrypt_rnx(module, glwe_ct, sk_prep, m_univ_rnx);
+	bm_glwe_encrypt_rnx(module, &glwe_ct->v, sk_prep, m_univ_rnx, &noise);
 
-	GLWECiphertext** results = (GLWECiphertext**)calloc(bund, sizeof(GLWECiphertext*));
+	PvdaGlwe** results  = (PvdaGlwe**)calloc(bund, sizeof(PvdaGlwe*));
+	PvdaGlweView* views = (PvdaGlweView*)calloc(bund, sizeof(PvdaGlweView));
 	for (int i = 0; i < bund; ++i)
 	{
-		results[i] = new_glwe(params_glwe);
+		results[i] = pvda_glwe_new(module, params_glwe);
+		views[i]   = results[i]->v;
 	}
 
 	for (auto _ : state)
 	{
-		glwe_trace_expand(module, results, bund, glwe_ct, auto_key_collection);
+		glwe_trace_expand(module, views, bund, &glwe_ct->v, auto_key_collection);
 
-		benchmark::DoNotOptimize(results);
+		benchmark::DoNotOptimize(views);
 	}
 
 	for (int i = 0; i < bund; ++i)
 	{
-		delete_glwe(results[i]);
+		pvda_glwe_free(results[i]);
 	}
+	free(views);
 	free(results);
 
 	delete_automorphism_key_collection(auto_key_collection, 1);
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
 
 	pvda_rnx_free(m_univ_rnx);
-	delete_glwe(glwe_ct);
+	pvda_glwe_free(glwe_ct);
 
 	pvda_backend_free(module);
-	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 }
 
@@ -97,27 +100,28 @@ BENCHMARK(test_expand_trace);
 
 void test_hom_trace(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module                 = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val      = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe   = &params_glwe_val;
+	PvdaNoise noise                     = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
-	params_glwe->fast_uniform_nb_bits   = 0;
+	noise.sigma                         = 0;
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	PvdaRnx* m_univ_rnx     = pvda_rnx_new(params_glwe->nn);
-	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
+	PvdaRnx* m_univ_rnx = pvda_rnx_new(params_glwe->nn);
+	PvdaGlwe* glwe_ct   = pvda_glwe_new(module, params_glwe);
 
-	glwe_sk_random_uniform(module, sk, 1);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	GLWEAutomorphismKeyCollection* auto_key_collection = new_automorphism_key_collection(2 * params_glwe->nn);
 	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
 	{
 		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
-		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
+		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p, &noise);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
 	}
 	int bund = D;
@@ -126,30 +130,29 @@ void test_hom_trace(benchmark::State& state)
 
 	rnx_random_vec(module, m_univ_rnx, params_glwe);
 
-	glwe_secret_encrypt_rnx(module, glwe_ct, sk_prep, m_univ_rnx);
+	bm_glwe_encrypt_rnx(module, &glwe_ct->v, sk_prep, m_univ_rnx, &noise);
 
-	GLWECiphertext* result;
-	result = new_glwe(params_glwe);
+	PvdaGlwe* result;
+	result = pvda_glwe_new(module, params_glwe);
 
 	for (auto _ : state)
 	{
-		glwe_hom_trace(module, result, bund, D / 2, glwe_ct, auto_key_collection);
+		glwe_hom_trace(module, &result->v, bund, D / 2, &glwe_ct->v, auto_key_collection);
 
-		benchmark::DoNotOptimize(result);
+		benchmark::DoNotOptimize(&result->v);
 	}
 
-	delete_glwe(result);
+	pvda_glwe_free(result);
 
 	delete_automorphism_key_collection(auto_key_collection, 1);
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
 
 	pvda_rnx_free(m_univ_rnx);
-	delete_glwe(glwe_ct);
+	pvda_glwe_free(glwe_ct);
 
 	pvda_backend_free(module);
-	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 }
 
@@ -157,24 +160,25 @@ BENCHMARK(test_hom_trace);
 
 void test_expand_compressed_trace(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module                 = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val      = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe   = &params_glwe_val;
+	PvdaNoise noise                     = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
 	GGSWParams* params_ggsw             = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
 
 	uint64_t k  = params_glwe->k;
 	uint64_t nn = params_glwe->nn;
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
-	PvdaBiv* biv_tmp        = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
+	PvdaZnx* m_univ   = pvda_znx_new(params_glwe->nn);
+	PvdaBiv* biv_tmp  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	glwe_sk_random_uniform(module, sk, 1);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	GLWEAutomorphismKeyCollection* automorphism_keys = new_automorphism_key_collection(2 * params_glwe->nn);
 
@@ -182,7 +186,7 @@ void test_expand_compressed_trace(benchmark::State& state)
 	{
 		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
-		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
+		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p, &noise);
 		glwegadget_key_collection_put_key(automorphism_keys, automorphism_key, p);
 	}
 
@@ -194,9 +198,9 @@ void test_expand_compressed_trace(benchmark::State& state)
 		ggsw_ksks[i] = new_ggsw_prep(module, params_ggsw);
 		for (uint64_t p = 0; p < nn; ++p)
 		{
-			neg_sk_i->ptr[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)->ptr[p];
+			neg_sk_i->ptr[p] = -pvda_glwe_sk_prep_get_coef(sk_prep, i).ptr[p];
 		}
-		ggsw_secret_encrypt(module, ggsw_tmp, sk_prep, neg_sk_i);
+		ggsw_secret_encrypt(module, ggsw_tmp, sk_prep, neg_sk_i, &noise);
 		ggsw_prepare(module, ggsw_ksks[i], ggsw_tmp);
 	}
 	pvda_znx_free(neg_sk_i);
@@ -207,7 +211,7 @@ void test_expand_compressed_trace(benchmark::State& state)
 
 	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, 1);
 
-	glwegadget_packed_secret_encrypt(module, glwe_ct, params_glwegadget, sk_prep, m_univ, bund);
+	glwegadget_packed_secret_encrypt(module, &glwe_ct->v, params_glwegadget, sk_prep, m_univ, bund, &noise);
 
 	GGSWCiphertext** results = (GGSWCiphertext**)calloc(bund, sizeof(GGSWCiphertext*));
 	for (int i = 0; i < bund; ++i)
@@ -217,7 +221,7 @@ void test_expand_compressed_trace(benchmark::State& state)
 
 	for (auto _ : state)
 	{
-		packed_glwegadget_trace_expand_ggsw(module, results, bund, params_glwegadget->l_tilde, glwe_ct,
+		packed_glwegadget_trace_expand_ggsw(module, results, bund, params_glwegadget->l_tilde, &glwe_ct->v,
 		                                    automorphism_keys, (const GGSWCiphertextPrep**)ggsw_ksks);
 		benchmark::DoNotOptimize(results);
 	}
@@ -227,13 +231,12 @@ void test_expand_compressed_trace(benchmark::State& state)
 	}
 	delete_automorphism_key_collection(automorphism_keys, 1);
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
 
 	pvda_biv_free(biv_tmp);
-	delete_glwe(glwe_ct);
+	pvda_glwe_free(glwe_ct);
 	pvda_backend_free(module);
-	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 	delete_ggsw_params(params_ggsw);
 	pvda_znx_free(m_univ);
@@ -242,24 +245,25 @@ BENCHMARK(test_expand_compressed_trace);
 
 void test_expand_compressed_trace_gad(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module                 = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val      = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe   = &params_glwe_val;
+	PvdaNoise noise                     = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
 	GGSWParams* params_ggsw             = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
 
 	uint64_t k  = params_glwe->k;
 	uint64_t nn = params_glwe->nn;
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
+	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
-	PvdaBiv* biv_tmp        = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
-	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
+	PvdaZnx* m_univ   = pvda_znx_new(params_glwe->nn);
+	PvdaBiv* biv_tmp  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	glwe_sk_random_uniform(module, sk, 1);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	GLWEAutomorphismKeyCollection* auto_key_collection = new_automorphism_key_collection(2 * params_glwe->nn);
 
@@ -267,7 +271,7 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	{
 		int64_t p                             = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
-		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p);
+		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, p, &noise);
 		glwegadget_key_collection_put_key(auto_key_collection, automorphism_key, p);
 	}
 
@@ -278,9 +282,9 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 		ggsw_ksks[i] = new_ggsw(params_ggsw);
 		for (uint64_t p = 0; p < nn; ++p)
 		{
-			neg_sk_i->ptr[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)->ptr[p];
+			neg_sk_i->ptr[p] = -pvda_glwe_sk_prep_get_coef(sk_prep, i).ptr[p];
 		}
-		ggsw_secret_encrypt(module, ggsw_ksks[i], sk_prep, neg_sk_i);
+		ggsw_secret_encrypt(module, ggsw_ksks[i], sk_prep, neg_sk_i, &noise);
 	}
 	pvda_znx_free(neg_sk_i);
 
@@ -291,9 +295,9 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	// Get the message in univariate RnX form for expected result
 	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, 1);
 
-	glwegadget_packed_secret_encrypt(module, glwe_ct, params_glwegadget, sk_prep, m_univ, bund);
+	glwegadget_packed_secret_encrypt(module, &glwe_ct->v, params_glwegadget, sk_prep, m_univ, bund, &noise);
 
-	GLWEGadgetCiphertext** results = (GLWEGadgetCiphertext**)calloc(bund, sizeof(GGSWCiphertext*));
+	GLWEGadgetCiphertext** results = (GLWEGadgetCiphertext**)calloc(bund, sizeof(GLWEGadgetCiphertext*));
 	for (int i = 0; i < bund; ++i)
 	{
 		results[i] = new_glwegadget(params_glwegadget);
@@ -301,7 +305,8 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 
 	for (auto _ : state)
 	{
-		packed_glwegadget_trace_expand(module, results, bund, params_glwegadget->l_tilde, glwe_ct, auto_key_collection);
+		packed_glwegadget_trace_expand(module, results, bund, params_glwegadget->l_tilde, &glwe_ct->v,
+		                               auto_key_collection);
 
 		benchmark::DoNotOptimize(results);
 	}
@@ -311,13 +316,12 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	}
 	delete_automorphism_key_collection(auto_key_collection, 1);
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
 
 	pvda_biv_free(biv_tmp);
-	delete_glwe(glwe_ct);
+	pvda_glwe_free(glwe_ct);
 	pvda_backend_free(module);
-	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 	delete_ggsw_params(params_ggsw);
 	pvda_znx_free(m_univ);

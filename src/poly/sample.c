@@ -177,3 +177,93 @@ cleanup:
 	pvda_biv_free(tmp);
 	return status;
 }
+
+// =============================================
+// |                                           |
+// |                   Noise                   |
+// |                                           |
+// =============================================
+
+/** @brief The integer parameter of a noise at a precision of 2^-precision_bits: bits, range or binomial n. */
+static int noise_parameter(const PvdaNoise* noise, uint64_t precision_bits, double* rescaled, uint64_t* param)
+{
+	if (!isfinite(noise->sigma) || noise->sigma < 0)
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "noise sigma must be finite and non-negative");
+	*rescaled = ldexp(noise->sigma, (int)precision_bits);
+	*param    = 0;
+	if (noise->sigma == 0) return 0;
+	if (*rescaled > 0x1p63) return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "noise too big for its limb");
+	if (*rescaled < 1) return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "noise too small for its limb");
+	switch (noise->type)
+	{
+		case PVDA_NOISE_UNIFORM_POW2:
+			*param = (uint64_t)ceil(log2(sqrt(3.0) * *rescaled));
+			return 0;
+		case PVDA_NOISE_UNIFORM:
+			// Uniform on [-B, B] has variance B(B+1)/3 ~ B^2/3
+			*param = (uint64_t)llround(sqrt(3.0) * *rescaled);
+			return 0;
+		case PVDA_NOISE_BINOMIAL: {
+			// Centered binomial B(n, 1/2) - n/2 has variance n/4, with n even
+			double n = 4.0 * *rescaled * *rescaled;
+			if (n > 0x1p30)
+				return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT,
+				                             "noise too big for binomial sampling (n > 2^30), use PVDA_NOISE_NORMAL");
+			*param = 2 * (uint64_t)ceil(n / 2.0);
+			return 0;
+		}
+		case PVDA_NOISE_NORMAL:
+			return 0;
+	}
+	return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "unknown noise type");
+}
+
+int pvda_biv_sample_noise(const PvdaBackend* be, PvdaRng* rng, const PvdaBivView* res, const PvdaNoise* noise)
+{
+	PvdaStatus status = PVDA_STATUS_OK;
+	int64_t* buf      = NULL;
+	double rescaled;
+	uint64_t param;
+	PVDA_TRY(check_biv(res));
+	PVDA_TRY(noise_parameter(noise, res->log2_base * res->nb_limbs, &rescaled, &param));
+	buf = calloc(res->nb_limbs * res->nn, sizeof(int64_t));
+	PVDA_TRY_ALLOC(buf);
+
+	PvdaZnx last = {.nn = res->nn, .ptr = buf + (res->nb_limbs - 1) * res->nn};
+	if (noise->sigma == 0)
+		pvdai_log_print(PVDA_LOG_WARN, "Using noise with standard deviation 0");
+	else if (noise->type == PVDA_NOISE_UNIFORM_POW2)
+		PVDA_TRY(pvda_znx_sample_uniform_pow2(rng, &last, param));
+	else if (noise->type == PVDA_NOISE_UNIFORM)
+		PVDA_TRY(pvda_znx_sample_uniform(rng, &last, -(int64_t)param, (int64_t)param));
+	else if (noise->type == PVDA_NOISE_BINOMIAL)
+		PVDA_TRY(pvda_znx_sample_binomial(rng, &last, param / 2));
+	else
+		PVDA_TRY(pvda_znx_sample_normal(rng, &last, rescaled));
+	PVDA_TRY(pvdai_biv_load(be, res, buf));
+
+cleanup:
+	free(buf);
+	return status;
+}
+
+double pvda_noise_get_stdev(const PvdaNoise* noise, uint64_t precision_bits)
+{
+	double rescaled;
+	uint64_t param;
+	if (noise_parameter(noise, precision_bits, &rescaled, &param) < 0) return NAN;
+	if (noise->sigma == 0) return 0;
+	switch (noise->type)
+	{
+		case PVDA_NOISE_UNIFORM: {
+			double b = (double)param;
+			return ldexp(sqrt(b * (b + 1.0) / 3.0), -(int)precision_bits);
+		}
+		case PVDA_NOISE_BINOMIAL:
+			return ldexp(0.5 * sqrt((double)param), -(int)precision_bits);
+		case PVDA_NOISE_NORMAL:
+			return noise->sigma;
+		default:
+			return NAN;
+	}
+}

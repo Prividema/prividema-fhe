@@ -4,8 +4,11 @@
 #include <stdint.h>
 
 #include "ggsw_params.h"
-#include "glwe_params.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/glwe.h"
+#include "pvda/glwe/params.h"
+#include "pvda/glwe/sk.h"
+#include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
 
@@ -30,7 +33,7 @@
  *
  */
 
-void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PvdaRnx* a, PvdaRnx* b, double max_err,
+void pvda_assert_polynomial_distance(const PvdaGlweParams* params_glwe, PvdaRnx* a, PvdaRnx* b, double max_err,
                                      double critical_err);
 
 /**
@@ -60,7 +63,7 @@ typedef struct pvda_tst_params_t
 	uint64_t nn;
 	uint64_t k;
 	uint64_t kappa;
-	uint64_t ciphertext_nb_limbs;
+	uint64_t nb_limbs;
 	uint64_t ciphertext_nb_limbs_tilde;
 
 	/** Can be :
@@ -86,15 +89,14 @@ double generate_sigma(PvdaTstParams* p);
 
 #define DELETE_PVDA_PARAMS_BASE    pvda_backend_free(module);
 
-#define INIT_PVDA_PARAMS_GLWE(PRS)                                                                                  \
-	INIT_PVDA_PARAMS_BASE((PRS))                                                                                    \
-	double sigma            = generate_sigma((PRS));                                                                \
-	GLWEParams* params_glwe = new_glwe_params((PRS)->nn, (PRS)->k, (PRS)->kappa, (PRS)->ciphertext_nb_limbs, sigma, \
-	                                          NOISE_UNIFORM_POWER_OF_TWO);
+#define INIT_PVDA_PARAMS_GLWE(PRS)                                                                                    \
+	INIT_PVDA_PARAMS_BASE((PRS))                                                                                      \
+	const PvdaGlweParams params_glwe_val = pvda_test_glwe_params((PRS)->nn, (PRS)->k, (PRS)->kappa, (PRS)->nb_limbs); \
+	const PvdaGlweParams* params_glwe    = &params_glwe_val;                                                          \
+	PvdaNoise noise                      = {PVDA_NOISE_UNIFORM_POW2, generate_sigma((PRS))};                          \
+	(void)noise;
 
-#define DELETE_PVDA_PARAMS_GLWE \
-	DELETE_PVDA_PARAMS_BASE     \
-	delete_glwe_params(params_glwe);
+#define DELETE_PVDA_PARAMS_GLWE DELETE_PVDA_PARAMS_BASE
 
 #define INIT_PVDA_PARAMS_GGSW(PRS) \
 	INIT_PVDA_PARAMS_GLWE((PRS))   \
@@ -142,5 +144,27 @@ PvdaTestParamTable default_params_fn(void);
  * @retval 0 otherwise.
 
  */
-int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, GLWEParams* params_glwe);
+int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe);
+/** @brief GLWE layout, asserted valid. */
+PvdaGlweParams pvda_test_glwe_params(uint64_t nn, uint64_t k, uint64_t log2_base, uint64_t nb_limbs);
+
+/** @brief A noise of standard deviation 0. */
+extern const PvdaNoise pvda_test_no_noise;
+
+/** @brief The backend's random generator. */
+PvdaRng* pvda_test_rng(const PvdaBackend* module);
+
+/** @brief Encrypts a TnX message, converted to the nb_limbs_mask limbs of res. */
+int pvda_test_glwe_encrypt_tnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
+                               const PvdaTnx* m, const PvdaNoise* noise);
+
+/** @brief Encrypts an RnX message, converted to the nb_limbs_mask limbs of res. */
+int pvda_test_glwe_encrypt_rnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
+                               const PvdaRnx* m, const PvdaNoise* noise);
+
+/** @brief 2^-(log2_base * nb_limbs_body), the precision of the body of a ciphertext. */
+double pvda_test_glwe_epsilon(const PvdaGlweParams* params);
+
+/** @brief Decrypts a and prints its first n coefficients, rounded to shft bits if shft > 0. */
+int pvda_test_glwe_print(const PvdaBackend* module, const PvdaGlweView* a, const PvdaGlweSkPrep* sk, int n, int shft);
 #endif

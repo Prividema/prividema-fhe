@@ -174,7 +174,7 @@ cleanup:
 	return status;
 }
 
-int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* out, uint64_t slots,
+int heint_encode(const PvdaBackend* module, const PvdaGlweParams* params_glwe, const PvdaBivView* out, uint64_t slots,
                  int64_t t, uint64_t* in)
 {
 	int status  = -1;
@@ -218,7 +218,7 @@ cleanup:
 	return status;
 }
 
-int heint_decode(const PvdaBackend* module, const GLWEParams* params_glwe, uint64_t* out, uint64_t slots, int64_t t,
+int heint_decode(const PvdaBackend* module, const PvdaGlweParams* params_glwe, uint64_t* out, uint64_t slots, int64_t t,
                  const PvdaBivView* in)
 {
 	int status  = -1;

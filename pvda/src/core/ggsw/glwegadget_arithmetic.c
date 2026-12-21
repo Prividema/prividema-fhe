@@ -8,50 +8,50 @@
 #include "adapter/backend_internal.h"
 #include "common/error_internal.h"
 #include "ggsw_params.h"
-#include "glwe_arithmetic.h"
-#include "glwe_ciphertext.h"
-#include "glwe_key.h"
-#include "glwe_params.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/dft.h"
+#include "pvda/glwe/glwe.h"
+#include "pvda/glwe/params.h"
+#include "pvda/glwe/sk.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
 
-int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
+int glwegadget_half_prod(const PvdaBackend* module, const PvdaGlweView* res,
                          const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivView* a)
 {
 	int status = -1;
 
 	size_t nrows     = glwegadget_prep_ct->params->l_tilde;
-	size_t ncols_in  = glwe_params_n_limbs(glwegadget_prep_ct->params->params_glwe);
-	size_t ncols_out = glwe_params_n_limbs(res->params);
+	size_t ncols_in  = glwegadget_prep_ct->params->params_glwe->nb_limbs;
+	size_t ncols_out = res->params.nb_limbs;
 
-	GLWECiphertextDFT* glwe_dft = new_glwe_dft(module, res->params);
+	PvdaGlweDft* glwe_dft = pvda_glwe_dft_new(module, &res->params);
 	CHECK_ALLOC(glwe_dft, "Allocation failed in half-product");
 
-	CHECK_CALL(pvdai_biv_vmp(module, glwe_dft->vec, ncols_out, a, glwegadget_prep_ct->mat, nrows, ncols_in, NULL),
+	CHECK_CALL(pvdai_biv_vmp(module, glwe_dft->dft, ncols_out, a, glwegadget_prep_ct->mat, nrows, ncols_in, NULL),
 	           "vmp apply failed in half product");
 
-	CHECK_CALL(glwe_dft_to_coef(module, res, glwe_dft),
+	CHECK_CALL(pvda_glwe_dft_to_coef(module, res, glwe_dft),
 	           "conversion from GLWE DFT to coefs failed in GLWEGadget half product");
 	status = 0;
 cleanup:
-	delete_glwe_dft(glwe_dft);
+	pvda_glwe_dft_free(glwe_dft);
 
 	return status;
 }
 
-int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft,
+int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, PvdaGlweDft* res_dft,
                                     const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivDft* a_dft)
 {
 	int status = -1;
 
 	size_t nrows     = glwegadget_prep_ct->params->l_tilde;
-	size_t ncols_in  = glwe_params_n_limbs(glwegadget_prep_ct->params->params_glwe);
-	size_t ncols_out = glwe_params_n_limbs(res_dft->params);
+	size_t ncols_in  = glwegadget_prep_ct->params->params_glwe->nb_limbs;
+	size_t ncols_out = res_dft->params.nb_limbs;
 
-	CHECK_CALL(pvdai_biv_dft_vmp(module, res_dft->vec, ncols_out, a_dft, nrows, glwegadget_prep_ct->mat, nrows,
+	CHECK_CALL(pvdai_biv_dft_vmp(module, res_dft->dft, ncols_out, a_dft, nrows, glwegadget_prep_ct->mat, nrows,
 	                             ncols_in, NULL),
 	           "vmp apply failed in half product");
 
@@ -60,16 +60,16 @@ cleanup:
 	return status;
 }
 
-int glwegadget_half_prod_prepared_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft,
+int glwegadget_half_prod_prepared_to_dft(const PvdaBackend* module, PvdaGlweDft* res_dft,
                                          const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivPrep* a_prep)
 {
 	int status = -1;
 
 	size_t nrows     = glwegadget_prep_ct->params->l_tilde;
-	size_t ncols_in  = glwe_params_n_limbs(glwegadget_prep_ct->params->params_glwe);
-	size_t ncols_out = glwe_params_n_limbs(res_dft->params);
+	size_t ncols_in  = glwegadget_prep_ct->params->params_glwe->nb_limbs;
+	size_t ncols_out = res_dft->params.nb_limbs;
 
-	CHECK_CALL(pvdai_biv_prep_vmp(module, res_dft->vec, ncols_out, a_prep, nrows, glwegadget_prep_ct->mat, nrows,
+	CHECK_CALL(pvdai_biv_prep_vmp(module, res_dft->dft, ncols_out, a_prep, nrows, glwegadget_prep_ct->mat, nrows,
 	                              ncols_in, NULL),
 	           "vmp apply failed in half product");
 
@@ -78,8 +78,8 @@ cleanup:
 	return status;
 }
 
-int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const GLWESecretKeyPrepared* new_key,
-                      const GLWESecretKeyPrepared* old_key)
+int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const PvdaGlweSkPrep* new_key,
+                      const PvdaGlweSkPrep* old_key, const PvdaNoise* noise)
 {
 	int status = -1;
 
@@ -94,9 +94,9 @@ int glwe_ksk_generate(const PvdaBackend* module, GLWEKSK* glwe_ksk, const GLWESe
 		GLWEGadgetCiphertextPrep* gadget_ciph = glwe_ksk->enc_s[i];
 
 		//GLWEGadget(sigma_p(sk_i))
-		CHECK_CALL(
-		    glwegadget_secret_encrypt(module, glwegad_tmp, new_key, glwe_sk_prepared_extract_poly_coefs(old_key, i)),
-		    "GLWEGadget encryption failed in KSK preparation");
+		PvdaZnx old_i = pvda_glwe_sk_prep_get_coef(old_key, i);
+		CHECK_CALL(glwegadget_secret_encrypt(module, glwegad_tmp, new_key, &old_i, noise),
+		           "GLWEGadget encryption failed in KSK preparation");
 		CHECK_CALL(glwegadget_prepare(module, gadget_ciph, glwegad_tmp),
 		           "GLWEGadget preparation failed in KSK preparation");
 	}
@@ -108,7 +108,7 @@ cleanup:
 }
 
 int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKey* automorphism_key,
-                                   const GLWESecretKeyPrepared* sk_prep, int automorphism_p)
+                                   const PvdaGlweSkPrep* sk_prep, int automorphism_p, const PvdaNoise* noise)
 {
 	int status = -1;
 
@@ -137,7 +137,8 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 		GLWEGadgetCiphertextPrep* gadget_ciph = automorphism_key->glwe_ksk->enc_s[i];
 
 		//sigma_p (sk_i)
-		pvdai_znx_automorphism(module, auto_sk_tmp, glwe_sk_prepared_extract_poly_coefs(sk_prep, i), automorphism_p);
+		PvdaZnx sk_i = pvda_glwe_sk_prep_get_coef(sk_prep, i);
+		pvdai_znx_automorphism(module, auto_sk_tmp, &sk_i, automorphism_p);
 
 		for (uint64_t j = 0; j < nn; ++j)
 		{
@@ -145,7 +146,7 @@ int glwe_automorphism_key_generate(const PvdaBackend* module, GLWEAutomorphismKe
 		}
 
 		//GLWEGadget(sigma_p(sk_i))
-		CHECK_CALL(glwegadget_secret_encrypt(module, glwegad_tmp, sk_prep, auto_sk_tmp),
+		CHECK_CALL(glwegadget_secret_encrypt(module, glwegad_tmp, sk_prep, auto_sk_tmp, noise),
 		           "GLWEGadget encryption failed in automorphism key computation");
 		CHECK_CALL(glwegadget_prepare(module, gadget_ciph, glwegad_tmp),
 		           "GLWEGadget preparation failed in automorphism key computation");
@@ -158,14 +159,14 @@ cleanup:
 	return status;
 }
 
-int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, const GLWEAutomorphismKey* automorphism_key,
-                            const GLWECiphertext* glwe)
+int glwegadget_automorphism(const PvdaBackend* module, const PvdaGlweView* res,
+                            const GLWEAutomorphismKey* automorphism_key, const PvdaGlweView* glwe)
 {
 	int status = -1;
 
-	uint64_t k             = res->params->k;
+	uint64_t k             = res->params.k;
 	size_t nrows           = automorphism_key->glwe_ksk->params->l_tilde;
-	uint64_t l_b_result    = glwe_params_l_b(res->params);
+	uint64_t l_b_result    = res->params.nb_limbs_body;
 	int64_t automorphism_p = automorphism_key->automorphism_p;
 
 	// This is the maximum internal precision of the result.
@@ -174,11 +175,11 @@ int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, cons
 	uint64_t biv_l = l_b_result > nrows ? l_b_result : nrows;
 	if (k == 1)
 	{
-		PvdaBiv* auto_tmp = pvda_biv_new(module, biv_l, res->params->kappa);
+		PvdaBiv* auto_tmp = pvda_biv_new(module, biv_l, res->params.log2_base);
 		CHECK_ALLOC(auto_tmp, "Allocation failed in automorphism");
 
 		// auto_tmp = auto_p(a)
-		PvdaBivView a = glwe_extract_poly_view(glwe, 0);
+		PvdaBivView a = pvda_glwe_get_poly(glwe, 0);
 		pvda_biv_automorphism(module, &auto_tmp->v, &a, automorphism_p);
 
 		// result = halfProd(C_auto(-s), auto(a)) = -halfProd(C_auto(s), a)
@@ -186,11 +187,11 @@ int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, cons
 		           "half product in automorphism failed");
 
 		// auto_tmp = auto_p(b)
-		PvdaBivView b = glwe_extract_poly_view(glwe, k);
+		PvdaBivView b = pvda_glwe_get_poly(glwe, k);
 		pvda_biv_automorphism(module, &auto_tmp->v, &b, automorphism_p);
 
 		// result += auto_tmp ==> result = -halfProd(c_auto(s), auto(a)) + (0, auto(b))
-		PvdaBivView result_b = glwe_extract_poly_view(res, k);
+		PvdaBivView result_b = pvda_glwe_get_poly(res, k);
 		pvda_biv_add(module, &result_b, &result_b, &auto_tmp->v);
 
 		status = 0;
@@ -199,14 +200,14 @@ int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, cons
 	}
 	else
 	{
-		PvdaBiv* auto_tmp        = pvda_biv_new(module, biv_l, res->params->kappa);
-		GLWECiphertext* glwe_tmp = new_glwe(res->params);
+		PvdaBiv* auto_tmp  = pvda_biv_new(module, biv_l, res->params.log2_base);
+		PvdaGlwe* glwe_tmp = pvda_glwe_new(module, &res->params);
 
 		CHECK_ALLOC_LABEL(auto_tmp, "Allocation failed in automorphism", cleanup2);
 		CHECK_ALLOC_LABEL(glwe_tmp, "GLWE allocation failed in automorphism", cleanup2);
 
 		// auto_tmp = auto_p(a_0)
-		PvdaBivView a_0 = glwe_extract_poly_view(glwe, 0);
+		PvdaBivView a_0 = pvda_glwe_get_poly(glwe, 0);
 		pvda_biv_automorphism(module, &auto_tmp->v, &a_0, automorphism_p);
 
 		// result = halfProd(C_auto(-s_0), auto(a_0))
@@ -216,51 +217,52 @@ int glwegadget_automorphism(const PvdaBackend* module, GLWECiphertext* res, cons
 		for (uint64_t i = 1; i < k; ++i)
 		{
 			// auto_tmp = auto_p(a_i)
-			PvdaBivView a_i = glwe_extract_poly_view(glwe, i);
+			PvdaBivView a_i = pvda_glwe_get_poly(glwe, i);
 			pvda_biv_automorphism(module, &auto_tmp->v, &a_i, automorphism_p);
 
 			// result = halfProd(C_auto(-s_i), auto(a_i)) = -halfProd(C_auto(s_i), a_i)
-			CHECK_CALL_LABEL(glwegadget_half_prod(module, glwe_tmp, automorphism_key->glwe_ksk->enc_s[i], &auto_tmp->v),
-			                 "half product in automorphism failed", cleanup2);
+			CHECK_CALL_LABEL(
+			    glwegadget_half_prod(module, &glwe_tmp->v, automorphism_key->glwe_ksk->enc_s[i], &auto_tmp->v),
+			    "half product in automorphism failed", cleanup2);
 
-			glwe_add(module, res, res, glwe_tmp);
+			pvda_glwe_add(module, res, res, &glwe_tmp->v);
 		}
 
 		// auto_tmp = auto_p(b)
-		PvdaBivView b = glwe_extract_poly_view(glwe, k);
+		PvdaBivView b = pvda_glwe_get_poly(glwe, k);
 		pvda_biv_automorphism(module, &auto_tmp->v, &b, automorphism_p);
 
 		// result += auto_tmp ==> result = -sum_i(halfProd(c_auto(s), auto(a_i))) + (0, auto(b))
-		PvdaBivView result_b = glwe_extract_poly_view(res, k);
+		PvdaBivView result_b = pvda_glwe_get_poly(res, k);
 		pvda_biv_add(module, &result_b, &result_b, &auto_tmp->v);
 		status = 0;
 	cleanup2:
 		pvda_biv_free(auto_tmp);
-		delete_glwe(glwe_tmp);
+		pvda_glwe_free(glwe_tmp);
 	}
 
 	return status;
 }
 
-int glwe_to_glwe_keyswitch(const PvdaBackend* module, GLWECiphertext* res, const GLWEKSK* glwe_ksk,
-                           const GLWECiphertext* glwe_ct)
+int glwe_to_glwe_keyswitch(const PvdaBackend* module, const PvdaGlweView* res, const GLWEKSK* glwe_ksk,
+                           const PvdaGlweView* glwe_ct)
 {
 	int status = -1;
 
-	uint64_t k = res->params->k;
+	uint64_t k = res->params.k;
 
 	if (k == 1)
 	{
-		PvdaBivView a = glwe_extract_poly_view(glwe_ct, 0);
+		PvdaBivView a = pvda_glwe_get_poly(glwe_ct, 0);
 		//result = GLWE_k(k_new) \hp a
 		//result = C_k(k_new) \hp a
 		CHECK_CALL(glwegadget_half_prod(module, res, glwe_ksk->enc_s[0], &a), "half product in automorphism failed");
 
 		// result = - (C_k(k_new) \hp a)
-		glwe_negate(module, res, res);
+		pvda_glwe_neg(module, res, res);
 
-		PvdaBivView b        = glwe_extract_poly_view(glwe_ct, k);
-		PvdaBivView result_b = glwe_extract_poly_view(res, k);
+		PvdaBivView b        = pvda_glwe_get_poly(glwe_ct, k);
+		PvdaBivView result_b = pvda_glwe_get_poly(res, k);
 		//result = (0, b) - result = (0, b) - (C_k(k_new) \hp a)
 		pvda_biv_add(module, &result_b, &result_b, &b);
 
@@ -269,11 +271,11 @@ int glwe_to_glwe_keyswitch(const PvdaBackend* module, GLWECiphertext* res, const
 	}
 	else
 	{
-		GLWECiphertext* glwe_tmp = new_glwe(res->params);
+		PvdaGlwe* glwe_tmp = pvda_glwe_new(module, &res->params);
 
 		CHECK_ALLOC_LABEL(glwe_tmp, "GLWE allocation failed in automorphism", cleanup2);
 
-		PvdaBivView a_0 = glwe_extract_poly_view(glwe_ct, 0);
+		PvdaBivView a_0 = pvda_glwe_get_poly(glwe_ct, 0);
 
 		//result = GLWE_k(k_new[0]) \hp a_0
 		//result = C_k(k_new[0]) \hp a_0
@@ -282,58 +284,60 @@ int glwe_to_glwe_keyswitch(const PvdaBackend* module, GLWECiphertext* res, const
 
 		for (uint64_t i = 1; i < k; ++i)
 		{
-			PvdaBivView a_i = glwe_extract_poly_view(glwe_ct, i);
+			PvdaBivView a_i = pvda_glwe_get_poly(glwe_ct, i);
 
 			//result += C_k(k_new[i]) \hp a_i
 			//result = sum_{j=0}^{j=i} (C_k(k_new[j]) \hp a_j) (LOOP INVARIANT)
-			CHECK_CALL_LABEL(glwegadget_half_prod(module, glwe_tmp, glwe_ksk->enc_s[i], &a_i),
+			CHECK_CALL_LABEL(glwegadget_half_prod(module, &glwe_tmp->v, glwe_ksk->enc_s[i], &a_i),
 			                 "half product in automorphism failed", cleanup2);
 
-			glwe_add(module, res, res, glwe_tmp);
+			pvda_glwe_add(module, res, res, &glwe_tmp->v);
 		}
 
 		//result = -sum_{j=0}^{j=k-1} (C_k(k_new[j]) \hp a_j)
-		glwe_negate(module, res, res);
+		pvda_glwe_neg(module, res, res);
 
-		PvdaBivView b        = glwe_extract_poly_view(glwe_ct, k);
-		PvdaBivView result_b = glwe_extract_poly_view(res, k);
+		PvdaBivView b        = pvda_glwe_get_poly(glwe_ct, k);
+		PvdaBivView result_b = pvda_glwe_get_poly(res, k);
 		pvda_biv_add(module, &result_b, &result_b, &b);
 		status = 0;
 	cleanup2:
-		delete_glwe(glwe_tmp);
+		pvda_glwe_free(glwe_tmp);
 	}
 
 	return status;
 }
 
-int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int res_size, const GLWECiphertext* glwe_ct,
+int glwe_trace_expand(const PvdaBackend* module, const PvdaGlweView* results, int res_size, const PvdaGlweView* glwe_ct,
                       const GLWEAutomorphismKeyCollection* auto_key_collection)
 {
 	int status = -1;
 
-	uint64_t nn = glwe_ct->params->nn;
+	uint64_t nn = glwe_ct->params.nn;
 
-	glwe_copy(results[0], glwe_ct);
+	status = pvda_glwe_copy(module, &results[0], glwe_ct);
+	if (status != 0) return status;
+	status = -1;
 
 	// m = 2^ceil(log2(1)) = 1: the input already is the (only) output
 	if (res_size == 1) return 0;
 
-	GLWECiphertext* tmp_glwe  = new_glwe(glwe_ct->params);
-	GLWECiphertext* tmp_glwe2 = new_glwe(glwe_ct->params);
+	PvdaGlwe* tmp_glwe  = pvda_glwe_new(module, &glwe_ct->params);
+	PvdaGlwe* tmp_glwe2 = pvda_glwe_new(module, &glwe_ct->params);
 	CHECK_ALLOC(tmp_glwe, "Temp memory alloc in trace expansion failed");
 	CHECK_ALLOC(tmp_glwe2, "Temp memory alloc in trace expansion failed");
 
 	// Step 0:
-	glwegadget_automorphism(module, tmp_glwe, glwegadget_key_collection_get_key(auto_key_collection, nn + 1),
-	                        results[0]);
+	glwegadget_automorphism(module, &tmp_glwe->v, glwegadget_key_collection_get_key(auto_key_collection, nn + 1),
+	                        &results[0]);
 
-	glwe_add(module, tmp_glwe2, results[0], tmp_glwe);
+	pvda_glwe_add(module, &tmp_glwe2->v, &results[0], &tmp_glwe->v);
 
-	glwe_sub(module, tmp_glwe, results[0], tmp_glwe);
-	PvdaBivView tmp_flattened = glwe_as_biv(tmp_glwe);
+	pvda_glwe_sub(module, &tmp_glwe->v, &results[0], &tmp_glwe->v);
+	PvdaBivView tmp_flattened = pvda_glwe_get_biv(&tmp_glwe->v);
 	pvdai_biv_rotate(module, &tmp_flattened, &tmp_flattened, -1);
-	glwe_normalize(module, results[1], tmp_glwe);
-	glwe_normalize(module, results[0], tmp_glwe2);
+	pvda_glwe_normalize(module, &results[1], &tmp_glwe->v);
+	pvda_glwe_normalize(module, &results[0], &tmp_glwe2->v);
 
 	// Rest of the steps
 	for (uint64_t p = 2; p < (uint64_t)res_size; p *= 2)
@@ -346,63 +350,65 @@ int glwe_trace_expand(const PvdaBackend* module, GLWECiphertext** results, int r
 			assert(b < (uint64_t)res_size);
 			GLWEAutomorphismKey* automorphism_key = glwegadget_key_collection_get_key(auto_key_collection, auto_p);
 			CHECK_ALLOC(automorphism_key, "KSK retrieval failed in trace expand");
-			glwegadget_automorphism(module, tmp_glwe, automorphism_key, results[b]);
+			glwegadget_automorphism(module, &tmp_glwe->v, automorphism_key, &results[b]);
 
-			glwe_add(module, tmp_glwe2, results[b], tmp_glwe);
+			pvda_glwe_add(module, &tmp_glwe2->v, &results[b], &tmp_glwe->v);
 
-			glwe_sub(module, tmp_glwe, results[b], tmp_glwe);
+			pvda_glwe_sub(module, &tmp_glwe->v, &results[b], &tmp_glwe->v);
 			pvdai_biv_rotate(module, &tmp_flattened, &tmp_flattened, -(int64_t)p);
-			glwe_normalize(module, results[b + dist], tmp_glwe);
-			glwe_normalize(module, results[b], tmp_glwe2);
+			pvda_glwe_normalize(module, &results[b + dist], &tmp_glwe->v);
+			pvda_glwe_normalize(module, &results[b], &tmp_glwe2->v);
 		}
 		for (; b < p; ++b)
 		{
 			assert(b < (uint64_t)res_size);
 			GLWEAutomorphismKey* automorphism_key = glwegadget_key_collection_get_key(auto_key_collection, auto_p);
 			CHECK_ALLOC(automorphism_key, "KSK retrieval failed in trace expand");
-			glwegadget_automorphism(module, tmp_glwe, automorphism_key, results[b]);
+			glwegadget_automorphism(module, &tmp_glwe->v, automorphism_key, &results[b]);
 
-			glwe_add(module, tmp_glwe, results[b], tmp_glwe);
+			pvda_glwe_add(module, &tmp_glwe->v, &results[b], &tmp_glwe->v);
 
-			glwe_normalize(module, results[b], tmp_glwe);
+			pvda_glwe_normalize(module, &results[b], &tmp_glwe->v);
 		}
 	}
 
 	status = 0;
 cleanup:
-	delete_glwe(tmp_glwe);
-	delete_glwe(tmp_glwe2);
+	pvda_glwe_free(tmp_glwe);
+	pvda_glwe_free(tmp_glwe2);
 	return status;
 }
 
-int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size, uint64_t pos,
-                   const GLWECiphertext* glwe_ct, const GLWEAutomorphismKeyCollection* auto_key_collection)
+int glwe_hom_trace(const PvdaBackend* module, const PvdaGlweView* res, int enc_size, uint64_t pos,
+                   const PvdaGlweView* glwe_ct, const GLWEAutomorphismKeyCollection* auto_key_collection)
 
 {
 	int status = -1;
 
-	uint64_t nn = glwe_ct->params->nn;
+	uint64_t nn = glwe_ct->params.nn;
 
-	glwe_copy(res, glwe_ct);
+	status = pvda_glwe_copy(module, res, glwe_ct);
+	if (status != 0) return status;
+	status = -1;
 
-	GLWECiphertext* tmp_glwe = new_glwe(glwe_ct->params);
+	PvdaGlwe* tmp_glwe = pvda_glwe_new(module, &glwe_ct->params);
 	CHECK_ALLOC(tmp_glwe, "Temp memory alloc in trace expansion failed");
 
-	PvdaBivView tmp_flattened = glwe_as_biv(tmp_glwe);
+	PvdaBivView tmp_flattened = pvda_glwe_get_biv(&tmp_glwe->v);
 
 	// Step 0:
-	glwegadget_automorphism(module, tmp_glwe, glwegadget_key_collection_get_key(auto_key_collection, nn + 1), res);
+	glwegadget_automorphism(module, &tmp_glwe->v, glwegadget_key_collection_get_key(auto_key_collection, nn + 1), res);
 
 	if (pos & 1)
 	{
-		glwe_sub(module, tmp_glwe, res, tmp_glwe);
+		pvda_glwe_sub(module, &tmp_glwe->v, res, &tmp_glwe->v);
 		pvdai_biv_rotate(module, &tmp_flattened, &tmp_flattened, -1);
 	}
 	else
-		glwe_add(module, tmp_glwe, res, tmp_glwe);
+		pvda_glwe_add(module, &tmp_glwe->v, res, &tmp_glwe->v);
 	pos >>= 1;
 
-	glwe_normalize(module, res, tmp_glwe);
+	pvda_glwe_normalize(module, res, &tmp_glwe->v);
 
 	// Rest of the steps
 	for (uint64_t p = 2; p < (uint64_t)enc_size; p *= 2)
@@ -410,38 +416,38 @@ int glwe_hom_trace(const PvdaBackend* module, GLWECiphertext* res, int enc_size,
 		int64_t auto_p                        = (int64_t)nn / p + 1;
 		GLWEAutomorphismKey* automorphism_key = glwegadget_key_collection_get_key(auto_key_collection, auto_p);
 		CHECK_ALLOC(automorphism_key, "KSK retrieval failed in trace expand");
-		glwegadget_automorphism(module, tmp_glwe, automorphism_key, res);
+		glwegadget_automorphism(module, &tmp_glwe->v, automorphism_key, res);
 
 		if (pos & 1)
 		{
-			glwe_sub(module, tmp_glwe, res, tmp_glwe);
+			pvda_glwe_sub(module, &tmp_glwe->v, res, &tmp_glwe->v);
 			pvdai_biv_rotate(module, &tmp_flattened, &tmp_flattened, -(int64_t)p);
 		}
 		else
-			glwe_add(module, tmp_glwe, res, tmp_glwe);
+			pvda_glwe_add(module, &tmp_glwe->v, res, &tmp_glwe->v);
 		pos >>= 1;
 
-		glwe_normalize(module, res, tmp_glwe);
+		pvda_glwe_normalize(module, res, &tmp_glwe->v);
 	}
 
 	status = 0;
 cleanup:
-	delete_glwe(tmp_glwe);
+	pvda_glwe_free(tmp_glwe);
 	return status;
 }
 
 int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCiphertext** results, int res_size, int l_tilde,
-                                   const GLWECiphertext* packed_glwegadget,
+                                   const PvdaGlweView* packed_glwegadget,
                                    const GLWEAutomorphismKeyCollection* auto_key_collection)
 
 {
 	int status = -1;
 	// TODO: add assertion/case to check if result has l_tilde less than l_tilde itself
-	GLWECiphertext** results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(GLWECiphertext*));
+	PvdaGlweView* results_glwe = calloc((size_t)res_size * (size_t)l_tilde, sizeof(PvdaGlweView));
 	CHECK_ALLOC(results_glwe, "Allocation failed in GLWEGadget trace expansion");
 
 	/*
-	 * Create dummy GLWECiphertext for the k'th GLWEs in each GGSW, that is, the ones that contain a
+	 * Create dummy PvdaGlweView for the k'th GLWEs in each GGSW, that is, the ones that contain a
 	 * m * 2^-jK.
 	 * In other words, we are storing the results as GLWEGadgets inside the GGSWs by using only
 	 * one every k GLWEs in a GGSW.
@@ -453,11 +459,7 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
 	{
 		for (int res_num = 0; res_num < res_size; ++res_num)
 		{
-			GLWECiphertext* tmp = malloc(sizeof(GLWECiphertext));
-			CHECK_ALLOC(tmp, "Malloc failed in GGSW trace expansion");
-			tmp->params                                       = results[res_num]->params->params_glwe;
-			tmp->vec                                          = glwegadget_glwe_view(results[res_num], prec_lvl).vec;
-			results_glwe[(prec_lvl - 1) * res_size + res_num] = tmp;
+			results_glwe[(prec_lvl - 1) * res_size + res_num] = glwegadget_glwe_view(results[res_num], prec_lvl);
 		}
 	}
 
@@ -466,9 +468,6 @@ int packed_glwegadget_trace_expand(const PvdaBackend* module, GLWEGadgetCipherte
 
 	status = 0;
 cleanup:
-	if (results_glwe)
-		for (int i = 0; i < res_size; ++i)
-			for (int j = 0; j < l_tilde; ++j) free(results_glwe[i * l_tilde + j]);
 	free(results_glwe);
 
 	return status;
@@ -476,7 +475,7 @@ cleanup:
 
 int packed_glwegadget_trace_expand_prepared_single(const PvdaBackend* module, GLWEGadgetCiphertextPrep* results,
                                                    const GLWEGadgetParams* params_glwegadget, int res_size, int l_tilde,
-                                                   const GLWECiphertext* packed_glwegadget,
+                                                   const PvdaGlweView* packed_glwegadget,
                                                    const GLWEAutomorphismKeyCollection* auto_key_collection)
 {
 	int status = -1;
@@ -491,7 +490,7 @@ int packed_glwegadget_trace_expand_prepared_single(const PvdaBackend* module, GL
 	for (int r = 0; r < res_size; ++r)
 	{
 		gadgets[r].params = params_glwegadget;
-		gadgets[r].mat    = glwegadget_glwe_view(results_unprep, 1 + r * params_glwegadget->l_tilde).vec;
+		gadgets[r].mat    = glwegadget_glwe_view(results_unprep, 1 + r * params_glwegadget->l_tilde).ptr;
 		gptrs[r]          = &gadgets[r];
 	}
 
@@ -509,7 +508,7 @@ cleanup:
 }
 
 int packed_glwegadget_trace_expand_prepared(const PvdaBackend* module, GLWEGadgetCiphertextPrep** results, int res_size,
-                                            int l_tilde, const GLWECiphertext* packed_glwegadget,
+                                            int l_tilde, const PvdaGlweView* packed_glwegadget,
                                             const GLWEAutomorphismKeyCollection* auto_key_collection)
 {
 	int status = -1;

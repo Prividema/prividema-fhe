@@ -9,7 +9,7 @@
  */
 
 #include "ggsw_ciphertext.h"
-#include "glwe_key.h"
+#include "pvda/glwe/sk.h"
 
 /**
  * @brief A GGSW public key
@@ -34,6 +34,7 @@ typedef struct ggsw_public_key
  * @param sk_prep     The secret key to use to prepare the KSK
  */
 int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPrep** ggsw_ksks,
-                                    const GGSWParams* params_ggsw, const GLWESecretKeyPrepared* sk_prep);
+                                    const GGSWParams* params_ggsw, const PvdaGlweSkPrep* sk_prep,
+                                    const PvdaNoise* noise);
 
 #endif  // GGSW_KEY_H

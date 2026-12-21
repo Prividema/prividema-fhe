@@ -5,7 +5,7 @@
 
 #include "common/error_internal.h"
 
-GGSWParams* new_ggsw_params(const GLWEParams* params_glwe, uint64_t k_tilde, uint64_t kappa_tilde,
+GGSWParams* new_ggsw_params(const PvdaGlweParams* params_glwe, uint64_t k_tilde, uint64_t kappa_tilde,
                             uint64_t nb_limbs_tilde)
 {
 	assert(params_glwe);
@@ -24,7 +24,7 @@ cleanup:
 
 void delete_ggsw_params(GGSWParams* params_ggsw) { free(params_ggsw); }
 
-GLWEGadgetParams* new_glwegadget_params(const GLWEParams* params_glwe, uint64_t kappa_tilde, uint64_t l_tilde)
+GLWEGadgetParams* new_glwegadget_params(const PvdaGlweParams* params_glwe, uint64_t kappa_tilde, uint64_t l_tilde)
 {
 	assert(params_glwe);
 	GLWEGadgetParams* params_glwegadget = malloc(sizeof(GLWEGadgetParams));
@@ -43,7 +43,7 @@ void delete_glwegadget_params(GLWEGadgetParams* params_glwegadget) { free(params
 
 uint64_t glwegadget_coef_number(const GLWEGadgetParams* params_glwegadget)
 {
-	return params_glwegadget->l_tilde * glwe_coef_number(params_glwegadget->params_glwe);
+	return params_glwegadget->l_tilde * (params_glwegadget->params_glwe->nb_limbs * params_glwegadget->params_glwe->nn);
 }
 
 uint64_t ggsw_num_rows(const GGSWParams* params_ggsw) { return params_ggsw->ciphertext_nb_limbs_tilde; }
@@ -59,7 +59,7 @@ uint64_t ggsw_params_l_tilde_b(const GGSWParams* params_ggsw)
 
 uint64_t ggsw_coef_number(const GGSWParams* params_ggsw)
 {
-	return ggsw_num_rows(params_ggsw) * glwe_coef_number(params_ggsw->params_glwe);
+	return ggsw_num_rows(params_ggsw) * (params_ggsw->params_glwe->nb_limbs * params_ggsw->params_glwe->nn);
 }
 
 uint64_t ggsw_bytes(const GGSWParams* params_ggsw)
@@ -70,5 +70,5 @@ uint64_t ggsw_bytes(const GGSWParams* params_ggsw)
 
 uint64_t ggsw_total_n_glwe_limbs(const GGSWParams* params_ggsw)
 {
-	return ggsw_num_rows(params_ggsw) * glwe_params_n_limbs(params_ggsw->params_glwe);
+	return ggsw_num_rows(params_ggsw) * params_ggsw->params_glwe->nb_limbs;
 }

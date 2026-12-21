@@ -1,12 +1,10 @@
 # ----------------------------------------
-# Build GLWE and GGSW modules and CORE interface
+# Build the GGSW module and the CORE interface
 # ----------------------------------------
 
-# Build GLWE library
-add_subdirectory(glwe)
 add_subdirectory(ggsw)
 
-# Create CORE interface library and link GLWE
+# CORE interface library
 add_library(PVDA_CORE INTERFACE)
 target_link_libraries(PVDA_CORE INTERFACE PVDA_GGSW PVDA_GLWE)
 

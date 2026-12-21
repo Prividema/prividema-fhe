@@ -14,7 +14,7 @@
  * @param critical_err  Error tolerance as in pvda_assert_polynomial_distance
  *
  */
-void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const GLWESecretKeyPrepared* sk_prep,
+void check_ggsw(const PvdaBackend* module, const GGSWCiphertext* ggsw, const PvdaGlweSkPrep* sk_prep,
                 const PvdaZnx* expected, double max_err, double critical_err);
 
 #endif

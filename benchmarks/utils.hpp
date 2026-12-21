@@ -2,11 +2,23 @@
 #define PVDA_BM_UTILS
 
 extern "C" {
-#include "glwe_params.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/glwe/glwe.h"
+#include "pvda/glwe/params.h"
+#include "pvda/glwe/sk.h"
+#include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 };
 
-int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, GLWEParams* params_glwe);
+/** @brief The GLWE layout of the given sizes, aborting on invalid sizes. */
+PvdaGlweParams bm_glwe_params(uint64_t nn, uint64_t k, uint64_t log2_base, uint64_t nb_limbs);
+
+int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe);
+
+/** @brief Encrypts a TnX or RnX message, converted to a bivariate of the mask's limbs. */
+int bm_glwe_encrypt_tnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk, const PvdaTnx* m,
+                        const PvdaNoise* noise);
+int bm_glwe_encrypt_rnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk, const PvdaRnx* m,
+                        const PvdaNoise* noise);
 
 #endif  //PVDA_BM_UTILS
