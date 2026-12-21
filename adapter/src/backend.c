@@ -4,14 +4,15 @@
 
 #include "backend_internal.h"
 #include "backend_private.h"
-#include "logger.h"
+#include "common/log_internal.h"
 
 // Rejects a PolyBiv whose ring dimension is not the one of the backend.
-#define CHECK_RING(module, biv)                                                                               \
-	do                                                                                                        \
-	{                                                                                                         \
-		if ((biv)->nn != (module)->nn)                                                                        \
-			return log_message(LOG_ERROR, "adapter: ring dimension of the input does not match the backend"); \
+#define CHECK_RING(module, biv)                                                                              \
+	do                                                                                                       \
+	{                                                                                                        \
+		if ((biv)->nn != (module)->nn)                                                                       \
+			return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH,                                          \
+			                             "adapter: ring dimension of the input does not match the backend"); \
 	} while (0)
 
 // =============================================
@@ -25,7 +26,7 @@ PvdaBackend* pvdai_backend_new(uint64_t nn)
 	PvdaBackend* module = calloc(1, sizeof(PvdaBackend));
 	if (!module)
 	{
-		log_perror("backend allocation failed");
+		pvdai_log_print_error(PVDA_STATUS_ALLOC, "%s", "backend allocation failed");
 		return NULL;
 	}
 	module->nn  = nn;
@@ -246,7 +247,8 @@ int pvdai_mat_coef_to_prep(const PvdaBackend* module, BE_PolyMatVmpPrep* res, co
 {
 	CHECK_RING(module, a);
 	if (a->nb_limbs != nrows * ncols)
-		return log_message(LOG_ERROR, "adapter: the matrix must hold exactly nrows * ncols polynomials");
+		return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH,
+		                             "adapter: the matrix must hold exactly nrows * ncols polynomials");
 	return module->vt.mat_coef_to_prep(module, res, a, nrows, ncols, scratch);
 }
 

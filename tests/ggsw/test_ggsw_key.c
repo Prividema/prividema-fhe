@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "bivariate_polynomial.h"
+#include "common/math_internal.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_key.h"
@@ -10,7 +11,6 @@
 #include "glwe_arithmetic.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
-#include "math_utils.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 #include "univariate_polynomial.h"
@@ -93,8 +93,9 @@ PVDA_TEST(ggsw_key, ksk_encrypts_minus_each_key_component)
 		decrypt_tnx(&c, res, got);
 		const PolyUnivZnx* s_i = glwe_sk_extract_poly(c.sk, i);
 		for (int p = 0; p < CN; ++p)
-			PVDA_ASSERT_MSG(PVDA_LT(u64, tnx_torus_distance(got[p], (uint64_t)(-s_i[p]) << 62), UINT64_C(1) << 46),
-			                "component %d coef %d", i, p);
+			PVDA_ASSERT_MSG(
+			    PVDA_LT(u64, pvdai_tnx_get_torus_distance(got[p], (uint64_t)(-s_i[p]) << 62), UINT64_C(1) << 46),
+			    "component %d coef %d", i, p);
 	}
 
 	delete_glwe(res);

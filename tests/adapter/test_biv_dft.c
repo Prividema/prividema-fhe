@@ -6,6 +6,7 @@
 #include "backend.h"
 #include "backend_internal.h"
 #include "core/glwe/glwe_params.h"
+#include "pvda/common/status.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
@@ -58,7 +59,7 @@ PVDA_TEST(biv_dft, prepared_vector_rejects_small_ring)
 	PolyBiv a               = {4, 1, 4, in};
 	BE_PolyBivVmpPrep* pvec = pvdai_biv_prep_new(module, 1);
 	PVDA_ASSERT(pvec != NULL);
-	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_coef_to_prep(module, pvec, 1, &a, NULL), -1));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_coef_to_prep(module, pvec, 1, &a, NULL), PVDA_STATUS_BACKEND));
 	pvdai_biv_prep_free(module, pvec);
 	pvda_delete_backend(module);
 }

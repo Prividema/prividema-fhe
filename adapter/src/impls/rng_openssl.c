@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "logger.h"
+#include "common/log_internal.h"
 
 // =============================================
 // |                                           |
@@ -21,7 +21,7 @@ static int openssl_system_bytes(PvdaRng* rng, void* buf, size_t n)
 	while (n > 0)
 	{
 		int len = n > INT_MAX ? INT_MAX : (int)n;
-		if (RAND_bytes(p, len) != 1) return log_message(LOG_ERROR, "OpenSSL RAND_bytes failed");
+		if (RAND_bytes(p, len) != 1) return pvdai_log_print_error(PVDA_STATUS_RNG, "OpenSSL RAND_bytes failed");
 		p += len;
 		n -= (size_t)len;
 	}
@@ -46,7 +46,7 @@ static int openssl_ctr_bytes(PvdaRng* rng, void* buf, size_t n)
 		int len  = n > (INT_MAX / 2) ? (INT_MAX / 2) : (int)n;
 		int outl = 0;
 		if (EVP_EncryptUpdate(ctx, p, &outl, p, len) != 1 || outl != len)
-			return log_message(LOG_ERROR, "OpenSSL AES-256-CTR keystream generation failed");
+			return pvdai_log_print_error(PVDA_STATUS_RNG, "OpenSSL AES-256-CTR keystream generation failed");
 		p += len;
 		n -= (size_t)len;
 	}
@@ -70,14 +70,14 @@ int pvdai_rng_openssl_init(PvdaRng* rng, const PvdaSeed* seed)
 	}
 
 	EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
-	if (!ctx) return log_message(LOG_ERROR, "OpenSSL cipher context allocation failed");
+	if (!ctx) return pvdai_log_print_error(PVDA_STATUS_ALLOC, "OpenSSL cipher context allocation failed");
 
 	// Seed conversion: the 32 seed bytes are the AES-256 key, the counter block starts at 0.
 	static const uint8_t iv[16] = {0};
 	if (EVP_EncryptInit_ex(ctx, EVP_aes_256_ctr(), NULL, seed->bytes, iv) != 1)
 	{
 		EVP_CIPHER_CTX_free(ctx);
-		return log_message(LOG_ERROR, "OpenSSL AES-256-CTR initialization failed");
+		return pvdai_log_print_error(PVDA_STATUS_RNG, "OpenSSL AES-256-CTR initialization failed");
 	}
 
 	rng->state         = ctx;

@@ -7,9 +7,9 @@
 
 #include "backend.h"
 #include "backend_internal.h"
+#include "common/error_internal.h"
 #include "glwe_params.h"
 #include "random_polynomial.h"
-#include "utils.h"
 
 // =============================================
 // |                                           |

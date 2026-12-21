@@ -7,9 +7,9 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
-#include "logger.h"
+#include "common/error_internal.h"
+#include "common/log_internal.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 // =============================================
 // |                                           |
@@ -257,10 +257,10 @@ static int sample_last_limb_noise(const PvdaBackend* module, const GLWEParams* p
 			return univ_znx_random_normal(module, err, nn, rescaled);
 		}
 		default:
-			return log_message(LOG_ERROR, "Noise type not implemented");
+			return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "Noise type not implemented");
 	}
 
-	log_message(LOG_WARN, "Using error/noise with stdev 0");
+	pvdai_log_print(PVDA_LOG_WARN, "Using error/noise with stdev 0");
 	memset(err, 0, nn * sizeof(int64_t));
 	return 0;
 }

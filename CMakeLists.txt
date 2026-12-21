@@ -93,9 +93,11 @@ include(${PROJECT_SOURCE_DIR}/cmake/PvdaTarget.cmake)
 # Project layout
 #
 #   backends/  Third-party computation backends (spqlios-arithmetic, ...)
+#   include/   Public headers (include/pvda/<module>/)
+#   src/       Sources, private and internal headers, one folder per module
 #   adapter/   Links between prividema and the backends: converts prividema data
 #              into backend data and dispatches calls to the selected backend
-#   pvda/      The prividema library itself (common, core, schemes)
+#   pvda/      The prividema library itself (core, schemes)
 # ----------------------------------------
 set(PVDA_INCLUDE_DIR    ${PROJECT_SOURCE_DIR}/pvda/include)
 set(ADAPTER_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/adapter/include)
@@ -113,6 +115,7 @@ endif()
 # Backends, adapter and library
 # ----------------------------------------
 add_subdirectory(backends)
+add_subdirectory(src)
 add_subdirectory(adapter)
 add_subdirectory(pvda)
 if(BUILD_TESTS)

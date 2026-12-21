@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#include "scratch.h"
+#include "pvda/common/scratch.h"
 
 #ifdef __cplusplus
 extern "C" {

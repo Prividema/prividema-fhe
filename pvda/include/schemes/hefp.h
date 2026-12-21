@@ -6,7 +6,7 @@
 #include "backend.h"
 #include "bivariate_polynomial.h"
 #include "glwe_params.h"
-#include "pvda_complex.h"
+#include "pvda/common/complex.h"
 #include "univariate_polynomial.h"
 
 /**

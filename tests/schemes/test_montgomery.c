@@ -1,11 +1,11 @@
 #include <inttypes.h>
 #include <stdint.h>
 
-#include "montgomery_arith.h"
+#include "montgomery_private.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
-// Tests of montgomery_arith.h (radix R = 2^32), checked against plain 128-bit modular arithmetic.
+// Tests of the Montgomery arithmetic (radix R = 2^32), checked against plain 128-bit modular arithmetic.
 
 // Odd moduli below the 2^31 limit, from the smallest one to 2^31 - 1.
 static const uint64_t moduli[] = {3, 5, 97, 7681, 12289, 65537, 1073741827, 2147483647};
@@ -37,7 +37,7 @@ PVDA_TEST(montgomery, tild_is_minus_inverse_of_q)
 	for (size_t i = 0; i < NB_MODULI; ++i)
 	{
 		uint64_t q      = moduli[i];
-		uint64_t q_tild = montgomery_tild_32bit(q);
+		uint64_t q_tild = pvdai_montgomery_get_tilde(q);
 		PVDA_ASSERT(PVDA_LT(u64, q_tild, UINT64_C(1) << R_BITS));
 		// q * q_tild = -1 mod 2^32
 		PVDA_ASSERT_MSG(PVDA_EQ(u64, (q * q_tild) & 0xFFFFFFFFu, 0xFFFFFFFFu), "q = %" PRIu64, q);
@@ -51,7 +51,7 @@ PVDA_TEST(montgomery, r2modq)
 		uint64_t q = moduli[i];
 		// R^2 = 2^64 mod q
 		uint64_t r2 = pvda_test_mulmod(UINT64_C(1) << 32, UINT64_C(1) << 32, q);
-		PVDA_ASSERT_MSG(PVDA_EQ(u64, montgomery_r2modq_32bit(q), r2), "q = %" PRIu64, q);
+		PVDA_ASSERT_MSG(PVDA_EQ(u64, pvdai_montgomery_get_r2(q), r2), "q = %" PRIu64, q);
 	}
 }
 
@@ -60,13 +60,13 @@ PVDA_TEST(montgomery, red_is_division_by_R)
 	for (size_t i = 0; i < NB_MODULI; ++i)
 	{
 		uint64_t q      = moduli[i];
-		uint64_t q_tild = montgomery_tild_32bit(q);
+		uint64_t q_tild = pvdai_montgomery_get_tilde(q);
 		// Inputs in [0, q * R)
 		const uint64_t inputs[] = {
 		    0, 1, q - 1, q, (q << R_BITS) - 1, (q << R_BITS) / 3, UINT64_C(12345678901) % (q << R_BITS)};
 		for (size_t j = 0; j < sizeof(inputs) / sizeof(inputs[0]); ++j)
 		{
-			uint64_t r = montgomery_red_32bit(inputs[j], q, q_tild);
+			uint64_t r = pvdai_montgomery_reduce(inputs[j], q, q_tild);
 			PVDA_ASSERT_MSG(PVDA_LT(u64, r, q), "q = %" PRIu64 ", m = %" PRIu64, q, inputs[j]);
 			// r * R = m mod q
 			PVDA_ASSERT_MSG(PVDA_EQ(u64, pvda_test_mulmod(r, UINT64_C(1) << R_BITS, q), inputs[j] % q),
@@ -80,17 +80,17 @@ PVDA_TEST(montgomery, encode_decode_round_trip)
 	for (size_t i = 0; i < NB_MODULI; ++i)
 	{
 		uint64_t q      = moduli[i];
-		uint64_t q_tild = montgomery_tild_32bit(q);
-		uint64_t r2     = montgomery_r2modq_32bit(q);
+		uint64_t q_tild = pvdai_montgomery_get_tilde(q);
+		uint64_t r2     = pvdai_montgomery_get_r2(q);
 		for (int s = 0; s < NB_SAMPLES; ++s)
 		{
 			uint64_t x   = sample_value(q, s);
-			uint64_t x_m = montgomery_encode_32bit(x, q, q_tild, r2);
+			uint64_t x_m = pvdai_montgomery_encode(x, q, q_tild, r2);
 			PVDA_ASSERT(PVDA_LT(u64, x_m, q));
 			// x_m = x * R mod q
 			PVDA_ASSERT_MSG(PVDA_EQ(u64, x_m, pvda_test_mulmod(x, UINT64_C(1) << R_BITS, q)),
 			                "q = %" PRIu64 ", x = %" PRIu64, q, x);
-			PVDA_ASSERT_MSG(PVDA_EQ(u64, montgomery_decode_32bit(x_m, q, q_tild), x), "q = %" PRIu64 ", x = %" PRIu64,
+			PVDA_ASSERT_MSG(PVDA_EQ(u64, pvdai_montgomery_decode(x_m, q, q_tild), x), "q = %" PRIu64 ", x = %" PRIu64,
 			                q, x);
 		}
 	}
@@ -101,15 +101,15 @@ PVDA_TEST(montgomery, mult_matches_modular_product)
 	for (size_t i = 0; i < NB_MODULI; ++i)
 	{
 		uint64_t q      = moduli[i];
-		uint64_t q_tild = montgomery_tild_32bit(q);
-		uint64_t r2     = montgomery_r2modq_32bit(q);
+		uint64_t q_tild = pvdai_montgomery_get_tilde(q);
+		uint64_t r2     = pvdai_montgomery_get_r2(q);
 		for (int a = 0; a < NB_SAMPLES; ++a)
 			for (int b = 0; b < 8; ++b)
 			{
 				uint64_t x = sample_value(q, a), y = sample_value(q, b);
-				uint64_t p_m = montgomery_mult_32bit(montgomery_encode_32bit(x, q, q_tild, r2),
-				                                     montgomery_encode_32bit(y, q, q_tild, r2), q, q_tild);
-				PVDA_ASSERT_MSG(PVDA_EQ(u64, montgomery_decode_32bit(p_m, q, q_tild), (x * y) % q),
+				uint64_t p_m = pvdai_montgomery_mul(pvdai_montgomery_encode(x, q, q_tild, r2),
+				                                    pvdai_montgomery_encode(y, q, q_tild, r2), q, q_tild);
+				PVDA_ASSERT_MSG(PVDA_EQ(u64, pvdai_montgomery_decode(p_m, q, q_tild), (x * y) % q),
 				                "q = %" PRIu64 ", %" PRIu64 " * %" PRIu64, q, x, y);
 			}
 	}
@@ -120,19 +120,19 @@ PVDA_TEST(montgomery, pow_exp)
 	for (size_t i = 0; i < NB_MODULI; ++i)
 	{
 		uint64_t q      = moduli[i];
-		uint64_t q_tild = montgomery_tild_32bit(q);
-		uint64_t r2     = montgomery_r2modq_32bit(q);
-		uint64_t one_m  = montgomery_encode_32bit(1, q, q_tild, r2);
+		uint64_t q_tild = pvdai_montgomery_get_tilde(q);
+		uint64_t r2     = pvdai_montgomery_get_r2(q);
+		uint64_t one_m  = pvdai_montgomery_encode(1, q, q_tild, r2);
 		for (int s = 0; s < 10; ++s)
 		{
 			uint64_t x   = sample_value(q, s);
-			uint64_t x_m = montgomery_encode_32bit(x, q, q_tild, r2);
+			uint64_t x_m = pvdai_montgomery_encode(x, q, q_tild, r2);
 
 			// x^0 = 1 (also for x = 0), x^1 = x
-			PVDA_ASSERT(PVDA_EQ(
-			    u64, montgomery_decode_32bit(montgomery_pow_exp_32bit(x_m, 0, q, q_tild, one_m), q, q_tild), 1 % q));
-			PVDA_ASSERT(PVDA_EQ(
-			    u64, montgomery_decode_32bit(montgomery_pow_exp_32bit(x_m, 1, q, q_tild, one_m), q, q_tild), x));
+			PVDA_ASSERT(PVDA_EQ(u64, pvdai_montgomery_decode(pvdai_montgomery_pow(x_m, 0, q, q_tild, one_m), q, q_tild),
+			                    1 % q));
+			PVDA_ASSERT(
+			    PVDA_EQ(u64, pvdai_montgomery_decode(pvdai_montgomery_pow(x_m, 1, q, q_tild, one_m), q, q_tild), x));
 
 			// Against naive exponentiation
 			const uint64_t exps[] = {2, 3, 17, 1000, q - 1};
@@ -141,8 +141,7 @@ PVDA_TEST(montgomery, pow_exp)
 				uint64_t expected = 1 % q;
 				for (uint64_t b = x, n = exps[e]; n; n >>= 1, b = (b * b) % q)
 					if (n & 1) expected = (expected * b) % q;
-				uint64_t got =
-				    montgomery_decode_32bit(montgomery_pow_exp_32bit(x_m, exps[e], q, q_tild, one_m), q, q_tild);
+				uint64_t got = pvdai_montgomery_decode(pvdai_montgomery_pow(x_m, exps[e], q, q_tild, one_m), q, q_tild);
 				PVDA_ASSERT_MSG(PVDA_EQ(u64, got, expected), "q = %" PRIu64 ", %" PRIu64 " ^ %" PRIu64, q, x, exps[e]);
 			}
 		}

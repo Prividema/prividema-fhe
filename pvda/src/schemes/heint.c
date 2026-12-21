@@ -8,11 +8,11 @@
 #include "backend.h"
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
-#include "logger.h"
-#include "math_utils.h"
-#include "montgomery_arith.h"
+#include "common/error_internal.h"
+#include "common/log_internal.h"
+#include "common/math_internal.h"
+#include "montgomery_private.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 // =============================================
 // |                                           |
@@ -37,27 +37,27 @@ static void tables_free(HeintTables* tb)
 
 static int tables_init(HeintTables* tb, uint64_t nn, uint64_t t)
 {
-	tb->t_tild  = montgomery_tild_32bit(t);
-	tb->r2modt  = montgomery_r2modq_32bit(t);
+	tb->t_tild  = pvdai_montgomery_get_tilde(t);
+	tb->r2modt  = pvdai_montgomery_get_r2(t);
 	tb->roots_m = malloc((2 * nn + 1) * sizeof(uint64_t));
 	tb->group   = malloc(nn * sizeof(uint64_t));
 	if (!tb->roots_m || !tb->group)
 	{
 		tables_free(tb);
-		return log_message(LOG_ERROR, "Memory allocation failed for the heint NTT tables");
+		return pvdai_log_print_error(PVDA_STATUS_ALLOC, "Memory allocation failed for the heint NTT tables");
 	}
 
 	uint64_t root = pvdai_ntt_get_root(nn, t);
 	if (root == 0)
 	{
 		tables_free(tb);
-		return log_message(LOG_ERROR, "No primitive 2N-th root of unity modulo t");
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "No primitive 2N-th root of unity modulo t");
 	}
 
 	uint64_t v = 1;
 	for (uint64_t i = 0; i < 2 * nn + 1; ++i)
 	{
-		tb->roots_m[i] = montgomery_encode_32bit(v, t, tb->t_tild, tb->r2modt);
+		tb->roots_m[i] = pvdai_montgomery_encode(v, t, tb->t_tild, tb->r2modt);
 		v              = (v * root) % t;
 	}
 
@@ -80,18 +80,18 @@ int internal_slow_intt_heint(const PvdaBackend* module, uint64_t* out_int, uint6
 	uint64_t t_tild        = tb.t_tild;
 	uint64_t r2modt        = tb.r2modt;
 	uint64_t* root_table_m = tb.roots_m;
-	uint64_t log2n         = next_pow2_log(nn + 1);
+	uint64_t log2n         = pvdai_u64_get_log2_ceil(nn + 1);
 	uint64_t twice_nn_mask = (1ull << log2n) - 1;
-	uint64_t n_inv         = mod_inv(nn, t);
+	uint64_t n_inv         = pvdai_i64_invert_mod(nn, t);
 
-	uint64_t n_inv_m = montgomery_encode_32bit(n_inv, t, t_tild, r2modt);
+	uint64_t n_inv_m = pvdai_montgomery_encode(n_inv, t, t_tild, r2modt);
 
 	uint64_t* in_m = malloc(nn * sizeof(uint64_t));
 	CHECK_ALLOC(in_m, "failed malloc in heint encoding");
 
 	for (size_t i = 0; i < nn; ++i)
 	{
-		in_m[i] = montgomery_encode_32bit(in[i], t, t_tild, r2modt);
+		in_m[i] = pvdai_montgomery_encode(in[i], t, t_tild, r2modt);
 	}
 
 	for (size_t i = 0; i < nn; ++i)
@@ -103,19 +103,18 @@ int internal_slow_intt_heint(const PvdaBackend* module, uint64_t* out_int, uint6
 		for (size_t j = 0; j < nn / 2; ++j)
 		{
 			uint64_t root_num = tb.group[j] * i;
-			uint32_t p1_red   = montgomery_mult_32bit(in_m[j], root_table_m[(-root_num) & twice_nn_mask], t, t_tild);
+			uint32_t p1_red   = pvdai_montgomery_mul(in_m[j], root_table_m[(-root_num) & twice_nn_mask], t, t_tild);
 
-			uint32_t p2_red =
-			    montgomery_mult_32bit(in_m[j + nn / 2], root_table_m[root_num & twice_nn_mask], t, t_tild);
+			uint32_t p2_red = pvdai_montgomery_mul(in_m[j + nn / 2], root_table_m[root_num & twice_nn_mask], t, t_tild);
 
 			sum += p1_red;
 			sum += p2_red;
 		}
 
-		// Reduce first: sum * n_inv_m must stay below t * 2^32 for montgomery_red_32bit
+		// Reduce first: sum * n_inv_m must stay below t * 2^32 for pvdai_montgomery_reduce
 		uint64_t sum_n_m = (sum % t) * n_inv_m;
-		uint64_t sum_red = montgomery_red_32bit(sum_n_m, t, t_tild);
-		uint64_t sum_dec = montgomery_decode_32bit(sum_red, t, t_tild);
+		uint64_t sum_red = pvdai_montgomery_reduce(sum_n_m, t, t_tild);
+		uint64_t sum_dec = pvdai_montgomery_decode(sum_red, t, t_tild);
 		out_int[i]       = sum_dec;
 	}
 	status = 0;
@@ -136,7 +135,7 @@ int internal_slow_ntt_heint(const PvdaBackend* module, uint64_t* out_int, uint64
 	uint64_t t_tild        = tb.t_tild;
 	uint64_t r2modt        = tb.r2modt;
 	uint64_t* root_table_m = tb.roots_m;
-	uint64_t log2n         = next_pow2_log(nn + 1);
+	uint64_t log2n         = pvdai_u64_get_log2_ceil(nn + 1);
 	uint64_t twice_nn_mask = (1ull << log2n) - 1;
 
 	uint64_t* in_m = malloc(nn * sizeof(uint64_t));
@@ -144,13 +143,13 @@ int internal_slow_ntt_heint(const PvdaBackend* module, uint64_t* out_int, uint64
 
 	for (size_t i = 0; i < nn; ++i)
 	{
-		in_m[i] = montgomery_encode_32bit(in[i], t, t_tild, r2modt);
+		in_m[i] = pvdai_montgomery_encode(in[i], t, t_tild, r2modt);
 	}
 
 	for (size_t i = 0; i < nn / 2; ++i)
 	{
 		// Montgomery products are in [0, t): N of them can exceed 2^32, so accumulate on 64 bits
-		// (N * t < 2^64 for any N < 2^33). montgomery_decode_32bit accepts any input < t * 2^32,
+		// (N * t < 2^64 for any N < 2^33). pvdai_montgomery_decode accepts any input < t * 2^32,
 		// so the sums can be decoded directly.
 		uint64_t sum_1 = 0;
 		uint64_t sum_2 = 0;
@@ -158,15 +157,15 @@ int internal_slow_ntt_heint(const PvdaBackend* module, uint64_t* out_int, uint64
 		for (size_t j = 0; j < nn; ++j)
 		{
 			uint64_t root_num = tb.group[i] * j;
-			uint64_t air1     = montgomery_mult_32bit(in_m[j], root_table_m[(root_num)&twice_nn_mask], t, t_tild);
-			uint64_t air2     = montgomery_mult_32bit(in_m[j], root_table_m[(-root_num) & twice_nn_mask], t, t_tild);
+			uint64_t air1     = pvdai_montgomery_mul(in_m[j], root_table_m[(root_num)&twice_nn_mask], t, t_tild);
+			uint64_t air2     = pvdai_montgomery_mul(in_m[j], root_table_m[(-root_num) & twice_nn_mask], t, t_tild);
 
 			sum_1 += air1;
 			sum_2 += air2;
 		}
 
-		out_int[i]          = montgomery_decode_32bit(sum_1, t, t_tild);
-		out_int[i + nn / 2] = montgomery_decode_32bit(sum_2, t, t_tild);
+		out_int[i]          = pvdai_montgomery_decode(sum_1, t, t_tild);
+		out_int[i + nn / 2] = pvdai_montgomery_decode(sum_2, t, t_tild);
 	}
 	status = 0;
 cleanup:

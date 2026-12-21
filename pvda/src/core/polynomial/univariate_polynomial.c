@@ -8,7 +8,7 @@
 
 #include "backend.h"
 #include "backend_internal.h"
-#include "compat.h"
+#include "common/compat_internal.h"
 
 // =============================================
 // |                                           |
@@ -19,10 +19,10 @@
 PolyUnivZnx* new_univ_znx(const GLWEParams* params_glwe)
 {
 	// The address is a multiple of 64: this alignment matters for some backends.
-	return pvda_aligned_alloc(64, univ_znx_bytes(params_glwe));
+	return pvdai_mem_new_aligned(64, univ_znx_bytes(params_glwe));
 }
 
-void delete_univ_znx(PolyUnivZnx* pol) { pvda_aligned_free(pol); }
+void delete_univ_znx(PolyUnivZnx* pol) { pvdai_mem_free_aligned(pol); }
 
 // =============================================
 // |                                           |

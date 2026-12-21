@@ -2,9 +2,9 @@
 
 #include <stdlib.h>
 
-#include "compat.h"
+#include "common/compat_internal.h"
+#include "common/log_internal.h"
 #include "impls/rng_cpu.h"
-#include "logger.h"
 #include "rng_private.h"
 #ifdef OPENSSL_BACKEND
 #include "impls/rng_openssl.h"
@@ -39,8 +39,8 @@ PvdaRngType pvda_rng_get_default_type(void)
 
 int pvda_seed_sample(PvdaSeed* seed)
 {
-	if (pvda_os_random_bytes(seed->bytes, PVDA_SEED_BYTES) != 0)
-		return log_message(LOG_ERROR, "the operating system's random source failed");
+	if (pvdai_os_sample_bytes(seed->bytes, PVDA_SEED_BYTES) != 0)
+		return pvdai_log_print_error(PVDA_STATUS_RNG, "the operating system's random source failed");
 	return 0;
 }
 
@@ -54,14 +54,14 @@ PvdaRng* pvda_rng_new(PvdaRngType type, const PvdaSeed* seed)
 {
 	if (!pvda_rng_is_available(type))
 	{
-		log_message(LOG_ERROR, "Requested RNG is not available in this build");
+		pvdai_log_print(PVDA_LOG_ERROR, "Requested RNG is not available in this build");
 		return NULL;
 	}
 
 	PvdaRng* rng = calloc(1, sizeof(PvdaRng));
 	if (!rng)
 	{
-		log_perror("RNG allocation failed");
+		pvdai_log_print_error(PVDA_STATUS_ALLOC, "%s", "RNG allocation failed");
 		return NULL;
 	}
 	rng->type   = type;
@@ -82,7 +82,7 @@ PvdaRng* pvda_rng_new(PvdaRngType type, const PvdaSeed* seed)
 	}
 	if (status < 0 || !rng->vt.bytes)
 	{
-		log_message(LOG_ERROR, "RNG initialization failed");
+		pvdai_log_print(PVDA_LOG_ERROR, "RNG initialization failed");
 		pvda_rng_free(rng);
 		return NULL;
 	}

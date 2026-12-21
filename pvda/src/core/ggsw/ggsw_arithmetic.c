@@ -7,6 +7,7 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
 #include "glwe_arithmetic.h"
@@ -16,7 +17,6 @@
 #include "glwegadget_arithmetic.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 // bivGGSW PART (begin)
 

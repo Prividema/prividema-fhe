@@ -5,9 +5,9 @@
 #include <stdint.h>
 
 #include "backend.h"
+#include "pvda/common/scratch.h"
 #include "pvda_types.h"
 #include "rng.h"
-#include "scratch.h"
 
 #ifdef __cplusplus
 extern "C" {

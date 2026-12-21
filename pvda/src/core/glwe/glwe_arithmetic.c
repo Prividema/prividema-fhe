@@ -4,12 +4,12 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
 #include "glwe_params.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 int glwe_normalize(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* glwe)
 {

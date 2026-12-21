@@ -268,7 +268,7 @@ PVDA_TEST(heint_internals, backforth)
 // |                                           |
 // =============================================
 
-#include "logger.h"
+#include "common/log_internal.h"
 
 PVDA_TEST(heint_edge, boundary_slot_values_round_trip)
 {
@@ -296,7 +296,6 @@ PVDA_TEST(heint_edge, boundary_slot_values_round_trip)
 
 PVDA_TEST(heint_edge, rejects_unsupported_slots_and_modulus)
 {
-	set_log_flag(0);
 	uint64_t nn             = 8;
 	PvdaBackend* module     = pvda_test_backend(nn);
 	GLWEParams* params_glwe = new_glwe_params(nn, 1, 19, 6, 0.0001, NOISE_UNIFORM_POWER_OF_TWO);

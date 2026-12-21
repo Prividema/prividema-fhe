@@ -5,6 +5,8 @@
 #include <string.h>
 
 #include "bivariate_polynomial.h"
+#include "common/log_internal.h"
+#include "common/math_internal.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_key.h"
@@ -15,8 +17,7 @@
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
-#include "logger.h"
-#include "math_utils.h"
+#include "pvda/common/status.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"
@@ -173,13 +174,12 @@ PVDA_TEST(glwegadget_views, glwe_view)
 
 PVDA_TEST(ggsw_encrypt, rejects_k_tilde_greater_than_k)
 {
-	set_log_flag(0);
 	Ctx c                = ctx_new();
 	GGSWParams* bad      = new_ggsw_params(c.params_glwe, CK + 1, CKAPPA, C_LIMBS);
 	GGSWCiphertext* ggsw = new_ggsw(bad);
 	PolyUnivZnx* m       = new_univ_znx(c.params_glwe);
 	memset(m, 0, univ_znx_bytes(c.params_glwe));
-	PVDA_ASSERT(PVDA_EQ(int, ggsw_secret_encrypt(c.module, ggsw, c.sk_prep, m), -1));
+	PVDA_ASSERT(PVDA_EQ(int, ggsw_secret_encrypt(c.module, ggsw, c.sk_prep, m), PVDA_STATUS_INVALID_ARGUMENT));
 	delete_univ_znx(m);
 	delete_ggsw(ggsw);
 	delete_ggsw_params(bad);
@@ -230,7 +230,8 @@ PVDA_TEST(ggsw_external_product, prepared_matches_unprepared_and_dft_output)
 	PVDA_ASSERT(glwe_normalize(c.module, r_prep, r_prep) == 0);
 	decrypt_tnx(&c, r_prep, got);
 	for (int p = 0; p < CN; ++p)
-		PVDA_ASSERT_MSG(PVDA_LT(u64, tnx_torus_distance(got[p], expected[p]), UINT64_C(1) << 46), "coef %d", p);
+		PVDA_ASSERT_MSG(PVDA_LT(u64, pvdai_tnx_get_torus_distance(got[p], expected[p]), UINT64_C(1) << 46), "coef %d",
+		                p);
 
 	delete_univ_znx(u);
 	delete_glwe_dft(r_dft);

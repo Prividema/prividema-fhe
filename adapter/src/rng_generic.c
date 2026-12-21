@@ -2,9 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "compat.h"
-#include "logger.h"
-#include "math_utils.h"
+#include "common/compat_internal.h"
+#include "common/log_internal.h"
+#include "common/math_internal.h"
 #include "rng_private.h"
 
 /**
@@ -67,7 +67,7 @@ static int generic_uniform_pow2_vec(PvdaRng* rng, int64_t* res, uint64_t n, uint
 {
 	if (nb_bits == 0 || nb_bits > 64)
 	{
-		log_message(LOG_ERROR, "uniform_pow2: nb_bits must be in [1, 64]");
+		pvdai_log_print(PVDA_LOG_ERROR, "uniform_pow2: nb_bits must be in [1, 64]");
 		return -1;
 	}
 	if (n == 0) return 0;
@@ -86,7 +86,7 @@ static int generic_uniform_range_vec(PvdaRng* rng, int64_t* res, uint64_t n, int
 {
 	if (low > high)
 	{
-		log_message(LOG_ERROR, "uniform_range: low must be <= high");
+		pvdai_log_print(PVDA_LOG_ERROR, "uniform_range: low must be <= high");
 		return -1;
 	}
 	uint64_t delta = (uint64_t)high - (uint64_t)low;  // number of values - 1
@@ -95,7 +95,7 @@ static int generic_uniform_range_vec(PvdaRng* rng, int64_t* res, uint64_t n, int
 	if (delta == UINT64_MAX) return rng->vt.bytes(rng, res, n * sizeof(int64_t));
 
 	// Rejection sampling on the smallest power of 2 covering [0, delta]: acceptance probability > 1/2
-	int bits      = delta == 0 ? 0 : 64 - pvda_clz64(delta);
+	int bits      = delta == 0 ? 0 : 64 - pvdai_u64_count_leading_zeros(delta);
 	uint64_t mask = bits == 64 ? UINT64_MAX : (1ULL << bits) - 1;
 
 	WordStream s;
@@ -141,13 +141,13 @@ static inline int popcount_bits(WordStream* s, uint64_t k, uint64_t words_hint, 
 	while (k >= 64)
 	{
 		if (word_stream_next(s, words_hint, &w) < 0) return -1;
-		acc += (uint64_t)pvda_popcount64(w);
+		acc += (uint64_t)pvdai_u64_count_ones(w);
 		k -= 64;
 	}
 	if (k)
 	{
 		if (word_stream_next(s, words_hint, &w) < 0) return -1;
-		acc += (uint64_t)pvda_popcount64(w & ((1ULL << k) - 1));
+		acc += (uint64_t)pvdai_u64_count_ones(w & ((1ULL << k) - 1));
 	}
 	*out = acc;
 	return 0;
@@ -157,7 +157,7 @@ static int generic_centered_binomial_vec(PvdaRng* rng, int64_t* res, uint64_t n,
 {
 	if (eta > (uint64_t)INT64_MAX)
 	{
-		log_message(LOG_ERROR, "centered_binomial: eta too large");
+		pvdai_log_print(PVDA_LOG_ERROR, "centered_binomial: eta too large");
 		return -1;
 	}
 	if (eta == 0)
@@ -190,7 +190,7 @@ static int generic_normal_vec(PvdaRng* rng, double* res, uint64_t n, double mu, 
 {
 	if (!isfinite(mu) || !isfinite(sigma) || sigma < 0)
 	{
-		log_message(LOG_ERROR, "normal: mu and sigma must be finite and sigma >= 0");
+		pvdai_log_print(PVDA_LOG_ERROR, "normal: mu and sigma must be finite and sigma >= 0");
 		return -1;
 	}
 

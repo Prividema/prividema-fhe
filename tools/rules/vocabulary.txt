@@ -10,6 +10,7 @@ glwe ggsw gadget lwe mat ntt
 sk pk key ksk autokey
 heint hefp hebits
 complex log
+mem os u64 i32 i64
 
 [domains]
 coef dft prep
@@ -22,9 +23,10 @@ encode decode sample extract expand trace
 external product cmux
 init count bytes size print
 svp vmp take release is
+invert
 
 [qualifiers]
-inplace acc const
+inplace acc const aligned secure
 uniform normal binomial ternary binary
 scratch
 
@@ -32,3 +34,5 @@ scratch
 # anything else: units, connectors, adjectives
 to from of at by with
 limb limbs bits base pow2 type seeded default available root
+stderr callback level message error
+leading zeros ones scalar abs unit round up mod torus distance log2 ceil

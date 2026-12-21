@@ -1,10 +1,10 @@
-#include "scratch.h"
+#include "pvda/common/scratch.h"
 
 #include <stdint.h>
 #include <stdlib.h>
 
-#include "compat.h"
-#include "scratch_internal.h"
+#include "common/compat_internal.h"
+#include "common/scratch_internal.h"
 
 #define SCRATCH_ALIGN 64
 
@@ -31,7 +31,7 @@ PvdaScratch* pvda_scratch_new(size_t bytes)
 
 	PvdaScratch* scratch = malloc(sizeof(*scratch));
 	if (!scratch) return NULL;
-	scratch->base = pvda_aligned_alloc(SCRATCH_ALIGN, size);
+	scratch->base = pvdai_mem_new_aligned(SCRATCH_ALIGN, size);
 	if (!scratch->base)
 	{
 		free(scratch);
@@ -45,7 +45,7 @@ PvdaScratch* pvda_scratch_new(size_t bytes)
 void pvda_scratch_free(PvdaScratch* scratch)
 {
 	if (!scratch) return;
-	pvda_aligned_free(scratch->base);
+	pvdai_mem_free_aligned(scratch->base);
 	free(scratch);
 }
 
@@ -53,7 +53,7 @@ void* pvdai_scratch_take(PvdaScratch* scratch, size_t bytes, size_t* mark)
 {
 	*mark = scratch ? scratch->used : 0;
 	if (bytes == 0) return empty;
-	if (!scratch) return pvda_aligned_alloc(SCRATCH_ALIGN, bytes);
+	if (!scratch) return pvdai_mem_new_aligned(SCRATCH_ALIGN, bytes);
 
 	size_t need = pvdai_scratch_bytes(bytes);
 	if (need > scratch->size - scratch->used) return NULL;
@@ -67,7 +67,7 @@ void pvdai_scratch_release(PvdaScratch* scratch, void* buf, size_t mark)
 	if (buf == empty) return;
 	if (!scratch)
 	{
-		pvda_aligned_free(buf);
+		pvdai_mem_free_aligned(buf);
 		return;
 	}
 	if (buf) scratch->used = mark;

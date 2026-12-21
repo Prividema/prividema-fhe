@@ -8,9 +8,9 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/log_internal.h"
+#include "common/math_internal.h"
 #include "glwe_params.h"
-#include "logger.h"
-#include "math_utils.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"
@@ -110,7 +110,7 @@ PVDA_TEST_P(univ_rnx_to_biv, basic, PvdaTstParams, default_params_fn)
 		for (uint64_t i = 1; i <= glwe_params_l_a(params_glwe); i++)
 			pol_computed_p += ldexp((double)pol_computed->ptr[(i - 1) * params_glwe->nn + p], -i * params_glwe->kappa);
 
-		PVDA_ASSERT(PVDA_NEAR(rnx_torus_distance(pol_computed_p, pol_univ[p]), 0, err_length));
+		PVDA_ASSERT(PVDA_NEAR(pvdai_rnx_get_torus_distance(pol_computed_p, pol_univ[p]), 0, err_length));
 	}
 
 	delete_univ_rnx(pol_univ);
@@ -176,7 +176,7 @@ PVDA_TEST_P(univ_rnx_to_biv, maths_test, PvdaTstParams, default_params_fn)
 	// Asserts pol_univ_computed(X) = pol_univ(X)
 	for (uint64_t p = 0; p < params_glwe->nn; p++)
 	{
-		PVDA_ASSERT(PVDA_NEAR(rnx_torus_distance(pol_univ[p], pol_univ_computed[p]), 0, err_length));
+		PVDA_ASSERT(PVDA_NEAR(pvdai_rnx_get_torus_distance(pol_univ[p], pol_univ_computed[p]), 0, err_length));
 	}
 
 	delete_univ_rnx(pol_univ);
@@ -642,7 +642,6 @@ PVDA_TEST(univ_znx_to_biv, value_is_m_over_2_pow_offset)
 	}
 
 	// A ZnX polynomial is 0 on the torus: non-positive offsets give 0 (and overwrite previous content)
-	set_log_flag(LOG_ERROR);
 	for (int64_t off = 0; off >= -3; --off)
 	{
 		res->ptr[5] = 77;
@@ -706,13 +705,13 @@ PVDA_TEST(univ_tnx_to_biv, strided_output_and_offsets)
 	// Back to TnX: equal up to the 48 bits of precision (the input LSB is dropped, then truncated)
 	biv_to_univ_tnx(params_glwe, back, &res, 0);
 	for (int p = 0; p < SN; ++p)
-		PVDA_ASSERT_MSG(PVDA_LE(u64, tnx_torus_distance(back[p], in[p]), UINT64_C(1) << 16), "coef %d", p);
+		PVDA_ASSERT_MSG(PVDA_LE(u64, pvdai_tnx_get_torus_distance(back[p], in[p]), UINT64_C(1) << 16), "coef %d", p);
 
 	// bit_offset divides by 2^offset, and biv_to_univ_tnx with the same offset multiplies back
 	PVDA_ASSERT(PVDA_EQ(int, univ_tnx_to_biv(params_glwe, &res, in, 8), 0));
 	biv_to_univ_tnx(params_glwe, back, &res, 8);
 	for (int p = 0; p < SN; ++p)
-		PVDA_ASSERT_MSG(PVDA_LE(u64, tnx_torus_distance(back[p], in[p]), UINT64_C(1) << 24), "coef %d", p);
+		PVDA_ASSERT_MSG(PVDA_LE(u64, pvdai_tnx_get_torus_distance(back[p], in[p]), UINT64_C(1) << 24), "coef %d", p);
 
 	delete_glwe_params(params_glwe);
 }

@@ -1,11 +1,10 @@
-#include "math_utils.h"
-
 #include <math.h>
 #include <stdint.h>
 
-#include "compat.h"
+#include "common/compat_internal.h"
+#include "common/math_internal.h"
 
-uint64_t mod_inv(int64_t x, int64_t mod)
+uint64_t pvdai_i64_invert_mod(int64_t x, int64_t mod)
 {
 	// Extended Euclidean algorithm
 	// See https://en.wikipedia.org/wiki/Extended_Euclidean_algorithm#Computing_multiplicative_inverses_in_modular_structures
@@ -37,7 +36,7 @@ uint64_t mod_inv(int64_t x, int64_t mod)
 	return t;
 }
 
-double rnx_torus_distance(double a, double b)
+double pvdai_rnx_get_torus_distance(double a, double b)
 {
 	a -= floor(a);
 	b -= floor(b);
@@ -48,16 +47,16 @@ double rnx_torus_distance(double a, double b)
 	return fmin(b - a, (a + 1) - b);
 }
 
-uint64_t tnx_torus_distance(uint64_t a, uint64_t b) { return a - b > b - a ? b - a : a - b; }
+uint64_t pvdai_tnx_get_torus_distance(uint64_t a, uint64_t b) { return a - b > b - a ? b - a : a - b; }
 
 // Written as quotient + (remainder != 0) so that it cannot overflow (num + div - 1 would for num close to the max)
-uint64_t u64_round_up_div(uint64_t num, uint64_t div) { return num / div + (num % div != 0); }
+uint64_t pvdai_u64_div_round_up(uint64_t num, uint64_t div) { return num / div + (num % div != 0); }
 
-int32_t i32_round_up_div(int32_t num, int32_t div)
+int32_t pvdai_i32_div_round_up(int32_t num, int32_t div)
 {
 	// C division truncates towards 0: it already rounds up when the exact quotient is negative
 	int32_t q = num / div;
 	if (num % div != 0 && ((num < 0) == (div < 0))) ++q;
 	return q;
 }
-uint64_t next_pow2_log(uint64_t num) { return num <= 1 ? 0 : 64 - pvda_clz64(num - 1); }
+uint64_t pvdai_u64_get_log2_ceil(uint64_t num) { return num <= 1 ? 0 : 64 - pvdai_u64_count_leading_zeros(num - 1); }

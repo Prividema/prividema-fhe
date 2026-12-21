@@ -10,6 +10,7 @@
 extern "C" {
 #include "backend.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_params.h"
@@ -20,7 +21,6 @@ extern "C" {
 #include "glwegadget_key.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 }
 
 #include "params.h"

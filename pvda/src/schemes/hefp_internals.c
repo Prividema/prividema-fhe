@@ -6,11 +6,11 @@
 #include <string.h>
 
 #include "backend.h"
+#include "common/complex_internal.h"
+#include "common/error_internal.h"
+#include "common/log_internal.h"
+#include "common/math_internal.h"
 #include "hefp_private.h"
-#include "logger.h"
-#include "math_utils.h"
-#include "pvda_complex.h"
-#include "utils.h"
 
 /**
  * @brief Slow hefp encoding function
@@ -31,13 +31,13 @@ void hefp_encode_slow_internal(double* out, uint64_t n, PvdaComplex* in)
 {
 	for (uint64_t i = 0; i < n; ++i)
 	{
-		PvdaComplex sum  = pvda_complex(0, 0);
+		PvdaComplex sum  = (PvdaComplex){0, 0};
 		uint64_t pw      = 1;
 		uint64_t pw_mask = 2 * n - 1;
 		for (uint64_t j = 0; j < n / 2; ++j)
 		{
 			double theta = (double)(pw * i) * PVDA_PI / (double)n;
-			sum          = pvda_complex_add(sum, pvda_complex_mul(pvda_complex_expi(-theta), in[j]));
+			sum          = pvdai_complex_add(sum, pvdai_complex_mul(pvdai_complex_get_unit(-theta), in[j]));
 			pw *= 5;
 			pw &= pw_mask;
 		}
@@ -103,15 +103,15 @@ static int tables_init(HefpTables* tb, uint64_t nn)
 	if (!tb->roots || !tb->group)
 	{
 		tables_free(tb);
-		return log_message(LOG_ERROR, "Memory allocation failed for the HE Fixed Point FFT tables");
+		return pvdai_log_print_error(PVDA_STATUS_ALLOC, "Memory allocation failed for the HE Fixed Point FFT tables");
 	}
 
-	PvdaComplex r = pvda_complex_expi(PVDA_PI / (double)nn);
-	PvdaComplex v = pvda_complex(1, 0);
+	PvdaComplex r = pvdai_complex_get_unit(PVDA_PI / (double)nn);
+	PvdaComplex v = (PvdaComplex){1, 0};
 	for (uint64_t i = 0; i < 2 * nn + 1; ++i)
 	{
 		tb->roots[i] = v;
-		v            = pvda_complex_mul(v, r);
+		v            = pvdai_complex_mul(v, r);
 	}
 
 	uint64_t g = 1;
@@ -129,9 +129,9 @@ static void encode_ifft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots
 	assert(slots >= 2);
 	uint64_t k = slots;
 
-	uint64_t log2k = next_pow2_log(k);
+	uint64_t log2k = pvdai_u64_get_log2_ceil(k);
 	uint64_t nn    = tb->nn;
-	uint64_t log2n = next_pow2_log(2 * nn);
+	uint64_t log2n = pvdai_u64_get_log2_ceil(2 * nn);
 
 	for (uint64_t lvl = log2k; lvl > 0; --lvl)
 	{
@@ -149,12 +149,12 @@ static void encode_ifft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots
 				PvdaComplex v1, v2;
 				PvdaComplex root;
 
-				v1 = pvda_complex_add(inout[p], inout[p + half_lvl_len]);
+				v1 = pvdai_complex_add(inout[p], inout[p + half_lvl_len]);
 
 				uint64_t root_idx = tb->group[j] & mask;
 				root_idx          = (quad_lvl_len - root_idx) << log_gap;
 				root              = tb->roots[root_idx];
-				v2                = pvda_complex_mul(pvda_complex_sub(inout[p], inout[p + half_lvl_len]), root);
+				v2                = pvdai_complex_mul(pvdai_complex_sub(inout[p], inout[p + half_lvl_len]), root);
 
 				inout[p]                = v1;
 				inout[p + half_lvl_len] = v2;
@@ -164,7 +164,7 @@ static void encode_ifft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots
 
 	for (uint64_t i = 0; i < slots; ++i)
 	{
-		inout[i] = pvda_complex_div_real(inout[i], (double)slots);
+		inout[i] = pvdai_complex_div_scalar(inout[i], (double)slots);
 	}
 
 	complex_bitrev(inout, slots);
@@ -176,9 +176,9 @@ static void decode_fft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots)
 	assert(slots >= 2);
 	uint64_t k = slots;
 
-	uint64_t log2k = next_pow2_log(k);
+	uint64_t log2k = pvdai_u64_get_log2_ceil(k);
 	uint64_t nn    = tb->nn;
-	uint64_t log2n = next_pow2_log(2 * nn);
+	uint64_t log2n = pvdai_u64_get_log2_ceil(2 * nn);
 
 	complex_bitrev(inout, slots);
 
@@ -203,9 +203,9 @@ static void decode_fft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots)
 				root              = tb->roots[root_idx];
 
 				v1                      = inout[p];
-				v2                      = pvda_complex_mul(inout[p + half_lvl_len], root);
-				inout[p]                = pvda_complex_add(v1, v2);
-				inout[p + half_lvl_len] = pvda_complex_sub(v1, v2);
+				v2                      = pvdai_complex_mul(inout[p + half_lvl_len], root);
+				inout[p]                = pvdai_complex_add(v1, v2);
+				inout[p + half_lvl_len] = pvdai_complex_sub(v1, v2);
 			}
 		}
 	}
@@ -227,7 +227,7 @@ int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots,
 		PvdaComplex* tmp = calloc(slots, sizeof(PvdaComplex));
 		if (!tmp)
 		{
-			log_message(LOG_ERROR, "Memory allocation failed in not-inplace HE Fixed Point encoding");
+			pvdai_log_print(PVDA_LOG_ERROR, "Memory allocation failed in not-inplace HE Fixed Point encoding");
 			return -1;
 		}
 		memcpy(tmp, in, slots * sizeof(PvdaComplex));
@@ -257,7 +257,7 @@ int hefp_decode_internal(const PvdaBackend* module, PvdaComplex* out, uint64_t s
 {
 	for (uint64_t i = 0; i < slots; ++i)
 	{
-		out[i] = pvda_complex(in[i], in[i + slots]);
+		out[i] = (PvdaComplex){in[i], in[i + slots]};
 	}
 
 	return hefp_decode_fft(module, out, slots);
@@ -269,11 +269,11 @@ void hefp_decode_slow_internal(PvdaComplex* out, uint64_t n, double* in)
 	uint64_t pw_mask = 2 * n - 1;
 	for (uint64_t j = 0; j < n / 2; ++j)
 	{
-		PvdaComplex root = pvda_complex_expi((double)pw * PVDA_PI / (double)n);
-		PvdaComplex sum  = pvda_complex(0, 0);
+		PvdaComplex root = pvdai_complex_get_unit((double)pw * PVDA_PI / (double)n);
+		PvdaComplex sum  = (PvdaComplex){0, 0};
 		for (int64_t i = (int64_t)n - 1; i >= 0; --i)
 		{
-			sum = pvda_complex_mul(sum, root);
+			sum = pvdai_complex_mul(sum, root);
 			sum.re += in[i];
 		}
 		out[j] = sum;

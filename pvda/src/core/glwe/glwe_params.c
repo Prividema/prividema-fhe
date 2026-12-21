@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdlib.h>
 
-#include "utils.h"
+#include "common/error_internal.h"
 
 GLWEParams* new_glwe_params(uint64_t nn, uint64_t k, uint64_t kappa, uint64_t nb_limbs, double sigma,
                             NoiseType noise_type)

@@ -3,9 +3,9 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "common/error_internal.h"
 #include "ggsw_params.h"
 #include "glwegadget_ciphertext.h"
-#include "utils.h"
 
 static inline int allocate_prepared_gadget_array(const PvdaBackend* module, const GLWEGadgetParams* params_glwegadget,
                                                  GLWEGadgetCiphertextPrep** array, int n)

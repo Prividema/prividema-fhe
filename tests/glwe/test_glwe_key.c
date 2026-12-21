@@ -4,8 +4,8 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/log_internal.h"
 #include "core/glwe/glwe_key.h"
-#include "logger.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
@@ -215,7 +215,6 @@ PVDA_TEST(glwe_key, extract_poly_views_the_key)
 
 PVDA_TEST(glwe_key, uniform_key_bounds_and_invalid_bits)
 {
-	set_log_flag(0);
 	GLWEParams* params_glwe = key_params();
 	PvdaBackend* module     = pvda_test_backend(KN);
 	GLWESecretKey* sk       = new_glwe_secret_key(params_glwe);

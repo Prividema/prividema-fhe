@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "bivariate_polynomial.h"
+#include "common/math_internal.h"
 #include "glwe_params.h"
-#include "math_utils.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"

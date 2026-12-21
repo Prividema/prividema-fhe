@@ -9,12 +9,12 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
+#include "common/math_internal.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
-#include "math_utils.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 // =============================================
 // |                                           |
@@ -106,7 +106,7 @@ int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* 
 
 	assert(params_glwegadget->l_tilde * d <= params_glwe->nn);
 
-	int64_t divlog = next_pow2_log(d * params_glwegadget->l_tilde);
+	int64_t divlog = pvdai_u64_get_log2_ceil(d * params_glwegadget->l_tilde);
 	for (uint64_t i = 1; i <= params_glwegadget->l_tilde; i++)
 	{
 		//TODO: Can be optimised by actually only doing memset on the non-zero bytes.

@@ -5,8 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "compat.h"
-#include "logger.h"
+#include "common/compat_internal.h"
+#include "common/log_internal.h"
 
 // =============================================
 // |                                           |
@@ -18,7 +18,8 @@
 static int cpu_system_bytes(PvdaRng* rng, void* buf, size_t n)
 {
 	(void)rng;
-	if (pvda_os_random_bytes(buf, n) != 0) return log_message(LOG_ERROR, "the operating system's random source failed");
+	if (pvdai_os_sample_bytes(buf, n) != 0)
+		return pvdai_log_print_error(PVDA_STATUS_RNG, "the operating system's random source failed");
 	return 0;
 }
 
@@ -121,7 +122,7 @@ static void cpu_chacha_delete(void* state)
 {
 	if (!state) return;
 	// Do not leave the key in freed memory
-	pvda_secure_zero(state, sizeof(ChaChaState));
+	pvdai_mem_zero_secure(state, sizeof(ChaChaState));
 	free(state);
 }
 
@@ -140,7 +141,7 @@ int pvdai_rng_cpu_init(PvdaRng* rng, const PvdaSeed* seed)
 	}
 
 	ChaChaState* st = calloc(1, sizeof(ChaChaState));
-	if (!st) return log_perror("ChaCha20 state allocation failed");
+	if (!st) return pvdai_log_print_error(PVDA_STATUS_ALLOC, "%s", "ChaCha20 state allocation failed");
 
 	// Seed conversion: the 32 seed bytes are the ChaCha20 key, as 8 little-endian words.
 	for (int i = 0; i < 8; ++i)

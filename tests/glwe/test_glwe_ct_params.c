@@ -1,8 +1,8 @@
 #include <math.h>
 #include <stdint.h>
 
+#include "common/log_internal.h"
 #include "core/glwe/glwe_params.h"
-#include "logger.h"
 #include "pvda_test.h"
 
 #define NBASE      1024
@@ -67,7 +67,6 @@ PVDA_TEST(glwe_params_layout, l_a_l_b_and_sizes)
 
 PVDA_TEST(glwe_params_layout, rejects_invalid_parameters)
 {
-	set_log_flag(0);
 	PVDA_ASSERT((new_glwe_params(0, 1, 10, 4, 0, NOISE_UNIFORM_POWER_OF_TWO)) == NULL);      // nn = 0
 	PVDA_ASSERT((new_glwe_params(64, 0, 10, 4, 0, NOISE_UNIFORM_POWER_OF_TWO)) == NULL);     // k = 0
 	PVDA_ASSERT((new_glwe_params(64, 1, 0, 4, 0, NOISE_UNIFORM_POWER_OF_TWO)) == NULL);      // kappa = 0
@@ -96,7 +95,6 @@ PVDA_TEST(glwe_params_layout, rejects_invalid_parameters)
 
 PVDA_TEST(glwe_params_noise, sigma_must_fit_on_the_last_limb)
 {
-	set_log_flag(0);
 	PVDA_ASSERT((NOISE_PARAMS(ldexp(1.0, -41), NOISE_NORMAL)) == NULL);  // < 1 on the last limb
 	PVDA_ASSERT((NOISE_PARAMS(ldexp(1.0, 24), NOISE_NORMAL)) == NULL);   // > 2^63 on the last limb
 	GLWEParams* p = NOISE_PARAMS(ldexp(1.0, -40), NOISE_NORMAL);         // exactly 1
@@ -129,7 +127,6 @@ PVDA_TEST(glwe_params_noise, uniform)
 
 PVDA_TEST(glwe_params_noise, binomial)
 {
-	set_log_flag(0);
 	GLWEParams* p = NOISE_PARAMS(ldexp(1.0, -30), NOISE_BINOMIAL);
 	// n = 4 sigma^2 = 2^22 trials, stdev sqrt(n) / 2 = 2^10 exactly
 	PVDA_ASSERT(PVDA_EQ(u64, p->binomial_n, UINT64_C(1) << 22));

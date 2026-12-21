@@ -4,13 +4,13 @@
 #include <string.h>
 
 #include "bivariate_polynomial.h"
+#include "common/math_internal.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
 #include "glwe_params.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_utils.h"
-#include "math_utils.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"
@@ -85,7 +85,7 @@ PVDA_TEST_P(glwegadgetpacked_encrypt, works, PvdaTstParams, default_params_fn)
 
 	// Computes the expected result  m / 2^{kappa_tilde * i}
 	memset(phase_expected_univ_rnx, 0, univ_rnx_bytes(params_glwe));
-	int64_t divlog = next_pow2_log(D * params_glwegadget->l_tilde);
+	int64_t divlog = pvdai_u64_get_log2_ceil(D * params_glwegadget->l_tilde);
 	for (uint64_t i = 1; i <= params_glwegadget->l_tilde; ++i)
 		for (uint64_t p = 0; p < D; p++)
 			phase_expected_univ_rnx[(i - 1) * D + p] =

@@ -7,10 +7,10 @@
 #define _DEFAULT_SOURCE
 #endif
 
-#include "compat.h"
-
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "common/compat_internal.h"
 
 #if defined(_WIN32)
 // windows.h must come before bcrypt.h, which include sorting would swap
@@ -25,7 +25,7 @@
 #include <sys/random.h>
 #endif
 
-void* pvda_aligned_alloc(size_t alignment, size_t size)
+void* pvdai_mem_new_aligned(size_t alignment, size_t size)
 {
 	if (alignment == 0 || (alignment & (alignment - 1)) != 0) return NULL;
 	size_t rounded = (size + alignment - 1) / alignment * alignment;
@@ -38,7 +38,7 @@ void* pvda_aligned_alloc(size_t alignment, size_t size)
 #endif
 }
 
-void pvda_aligned_free(void* ptr)
+void pvdai_mem_free_aligned(void* ptr)
 {
 #if defined(_WIN32)
 	_aligned_free(ptr);
@@ -47,13 +47,13 @@ void pvda_aligned_free(void* ptr)
 #endif
 }
 
-void pvda_secure_zero(void* ptr, size_t n)
+void pvdai_mem_zero_secure(void* ptr, size_t n)
 {
 	volatile unsigned char* p = ptr;
 	while (n--) *p++ = 0;
 }
 
-int pvda_os_random_bytes(void* buf, size_t n)
+int pvdai_os_sample_bytes(void* buf, size_t n)
 {
 #if defined(_WIN32)
 	NTSTATUS status = BCryptGenRandom(NULL, (PUCHAR)buf, (ULONG)n, BCRYPT_USE_SYSTEM_PREFERRED_RNG);
@@ -87,14 +87,5 @@ int pvda_os_random_bytes(void* buf, size_t n)
 	size_t r = fread(buf, 1, n, f);
 	fclose(f);
 	return r == n ? 0 : -1;
-#endif
-}
-
-int pvda_localtime(time_t t, struct tm* out)
-{
-#if defined(_WIN32)
-	return localtime_s(out, &t) == 0 ? 0 : -1;
-#else
-	return localtime_r(&t, out) != NULL ? 0 : -1;
 #endif
 }

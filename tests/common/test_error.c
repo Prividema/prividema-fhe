@@ -1,12 +1,10 @@
-#include <errno.h>
 #include <stdlib.h>
 
-#include "logger.h"
+#include "common/error_internal.h"
 #include "pvda_test.h"
-#include "utils.h"
 
-// Tests of the error-handling macros of utils.h: each one must jump to its label exactly when the condition fails,
-// and fall through otherwise.
+// Tests of the error-handling macros: each one must jump to its label exactly when the condition fails, and fall
+// through otherwise. PVDA_TRY passes the callee's status through.
 
 static int check_alloc(void* ptr, int* reached_after)
 {
@@ -73,11 +71,9 @@ cleanup:
 	return -1;
 }
 
-PVDA_TEST(utils_macros, check_alloc)
+PVDA_TEST(error_macros, check_alloc)
 {
-	set_log_flag(0);  // keep the expected errors quiet
 	int x = 0, reached;
-	errno = ENOMEM;
 	PVDA_ASSERT(PVDA_EQ(int, check_alloc(NULL, &reached), -1));
 	PVDA_ASSERT(PVDA_EQ(int, reached, 0));
 	PVDA_ASSERT(PVDA_EQ(int, check_alloc(&x, &reached), 0));
@@ -86,9 +82,8 @@ PVDA_TEST(utils_macros, check_alloc)
 	PVDA_ASSERT(PVDA_EQ(int, check_alloc_label(&x), 0));
 }
 
-PVDA_TEST(utils_macros, check_call)
+PVDA_TEST(error_macros, check_call)
 {
-	set_log_flag(0);
 	int reached;
 	PVDA_ASSERT(PVDA_EQ(int, check_call(-1, &reached), -1));
 	PVDA_ASSERT(PVDA_EQ(int, reached, 0));
@@ -100,19 +95,61 @@ PVDA_TEST(utils_macros, check_call)
 	PVDA_ASSERT(PVDA_EQ(int, check_call_label(0), 0));
 }
 
-PVDA_TEST(utils_macros, raise_error)
+PVDA_TEST(error_macros, raise_error)
 {
-	set_log_flag(0);
 	PVDA_ASSERT(PVDA_EQ(int, raise_error(1), -1));
 	PVDA_ASSERT(PVDA_EQ(int, raise_error(0), 0));
 	PVDA_ASSERT(PVDA_EQ(int, raise_error_label(1), -1));
 	PVDA_ASSERT(PVDA_EQ(int, raise_error_label(0), 0));
 }
 
-PVDA_TEST(utils_macros, single_statement)
+PVDA_TEST(error_macros, single_statement)
 {
-	set_log_flag(0);
 	PVDA_ASSERT(PVDA_EQ(int, macro_before_else(20), 0));
 	PVDA_ASSERT(PVDA_EQ(int, macro_before_else(5), -1));
 	PVDA_ASSERT(PVDA_EQ(int, macro_before_else(-1), 2));
+}
+
+static PvdaStatus try_status(PvdaStatus callee, int* reached_after)
+{
+	PvdaStatus status = PVDA_STATUS_OK;
+	*reached_after    = 0;
+	PVDA_TRY(callee);
+	*reached_after = 1;
+cleanup:
+	return status;
+}
+
+static PvdaStatus try_alloc(void* ptr)
+{
+	PvdaStatus status = PVDA_STATUS_OK;
+	PVDA_TRY_ALLOC(ptr);
+cleanup:
+	return status;
+}
+
+static PvdaStatus fail_if(int condition)
+{
+	PvdaStatus status = PVDA_STATUS_OK;
+	if (condition) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "condition %d", condition);
+cleanup:
+	return status;
+}
+
+PVDA_TEST(error_macros, try_passes_the_status_through)
+{
+	int reached;
+	PVDA_ASSERT(PVDA_EQ(int, try_status(PVDA_STATUS_SIZE_MISMATCH, &reached), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, reached, 0));
+	PVDA_ASSERT(PVDA_EQ(int, try_status(PVDA_STATUS_OK, &reached), PVDA_STATUS_OK));
+	PVDA_ASSERT(PVDA_EQ(int, reached, 1));
+}
+
+PVDA_TEST(error_macros, try_alloc_and_fail)
+{
+	int x = 0;
+	PVDA_ASSERT(PVDA_EQ(int, try_alloc(NULL), PVDA_STATUS_ALLOC));
+	PVDA_ASSERT(PVDA_EQ(int, try_alloc(&x), PVDA_STATUS_OK));
+	PVDA_ASSERT(PVDA_EQ(int, fail_if(1), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, fail_if(0), PVDA_STATUS_OK));
 }

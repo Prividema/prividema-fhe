@@ -1,7 +1,11 @@
-#ifndef MATH_UTILS
-#define MATH_UTILS
+#ifndef PVDA_COMMON_MATH_INTERNAL_H
+#define PVDA_COMMON_MATH_INTERNAL_H
 
 #include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /** @brief pi, as a double (`M_PI` is not part of ISO C). */
 #define PVDA_PI 3.14159265358979323846
@@ -18,7 +22,7 @@
  * @returns y such that xy is congruent to 1 modulo mod
  *
  */
-uint64_t mod_inv(int64_t x, int64_t mod);
+uint64_t pvdai_i64_invert_mod(int64_t x, int64_t mod);
 
 /**
  * @brief Computes the distance between two torus elements in \RnX representation
@@ -31,7 +35,7 @@ uint64_t mod_inv(int64_t x, int64_t mod);
  *
  * @returns The (shortest) distance between the two elements in the torus
  */
-double rnx_torus_distance(double a, double b);
+double pvdai_rnx_get_torus_distance(double a, double b);
 
 /**
  * @brief Computes the distance between two torus elements in \TnX fixed-point representation
@@ -44,19 +48,19 @@ double rnx_torus_distance(double a, double b);
  *
  * @returns The (shortest) distance between the two elements in the torus, as a numerator over 2^64
  */
-uint64_t tnx_torus_distance(uint64_t a, uint64_t b);
+uint64_t pvdai_tnx_get_torus_distance(uint64_t a, uint64_t b);
 
 /**
  * @brief ceil(num / step) on uint64_t, for step > 0. Does not overflow.
  *
  */
-uint64_t u64_round_up_div(uint64_t num, uint64_t step);
+uint64_t pvdai_u64_div_round_up(uint64_t num, uint64_t step);
 
 /**
  * @brief ceil(num / step) on int32_t for any signs, step != 0.
  *
  */
-int32_t i32_round_up_div(int32_t num, int32_t step);
+int32_t pvdai_i32_div_round_up(int32_t num, int32_t step);
 
 /**
  * @brief Returns ceil(log2(num)), with a 0 return value if num == 0.
@@ -64,6 +68,10 @@ int32_t i32_round_up_div(int32_t num, int32_t step);
  * @param num The input number
  * @returns ceil(log_2(num)) or 0 if num == 0
  */
-uint64_t next_pow2_log(uint64_t num);
+uint64_t pvdai_u64_get_log2_ceil(uint64_t num);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

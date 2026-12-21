@@ -21,26 +21,6 @@ naming	libpvda_schemes.a	exported symbol heint_decode without the pvda_/pvdai_ p
 naming	libpvda_schemes.a	exported symbol heint_encode without the pvda_/pvdai_ prefix
 naming	libpvda_schemes.a	exported symbol internal_slow_intt_heint without the pvda_/pvdai_ prefix
 naming	libpvda_schemes.a	exported symbol internal_slow_ntt_heint without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol LOG_FLAG without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol bitmask_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol i32_round_up_div without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol log_is_null without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol log_level_str without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol log_message without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol log_perror without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol mod_inv without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol montgomery_decode_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol montgomery_encode_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol montgomery_mult_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol montgomery_pow_exp_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol montgomery_r2modq_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol montgomery_red_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol montgomery_tild_32bit without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol next_pow2_log without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol rnx_torus_distance without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol set_log_flag without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol tnx_torus_distance without the pvda_/pvdai_ prefix
-naming	libpvdacommon.a	exported symbol u64_round_up_div without the pvda_/pvdai_ prefix
 naming	libpvdaggsw.a	exported symbol delete_automorphism_key without the pvda_/pvdai_ prefix
 naming	libpvdaggsw.a	exported symbol delete_automorphism_key_collection without the pvda_/pvdai_ prefix
 naming	libpvdaggsw.a	exported symbol delete_ggsw without the pvda_/pvdai_ prefix
@@ -213,53 +193,6 @@ naming	libpvdaglwe.a	exported symbol univ_znx_to_biv without the pvda_/pvdai_ pr
 naming	libpvdaglwe.a	exported symbol univ_znx_to_dft without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol univ_znx_to_svp_prep without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol univ_znx_to_znx_mp without the pvda_/pvdai_ prefix
-naming	pvda/include/common/compat.h	function pvda_aligned_alloc: unknown word(s) aligned, alloc
-naming	pvda/include/common/compat.h	function pvda_aligned_free: unknown word(s) aligned
-naming	pvda/include/common/compat.h	function pvda_clz64: unknown word(s) clz64
-naming	pvda/include/common/compat.h	function pvda_localtime: unknown word(s) localtime
-naming	pvda/include/common/compat.h	function pvda_os_random_bytes: unknown word(s) os, random
-naming	pvda/include/common/compat.h	function pvda_popcount64: unknown word(s) popcount64
-naming	pvda/include/common/compat.h	function pvda_secure_zero: unknown word(s) secure
-naming	pvda/include/common/logger.h	enum constant LOG_DEBUG: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	enum constant LOG_ERROR: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	enum constant LOG_INFO: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	enum constant LOG_USR1: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	enum constant LOG_USR2: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	enum constant LOG_USR3: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	enum constant LOG_USR4: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	enum constant LOG_WARN: enum constant must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/logger.h	function log_is_null: function without the pvda_ prefix
-naming	pvda/include/common/logger.h	function log_message: function without the pvda_ prefix
-naming	pvda/include/common/logger.h	function log_perror: function without the pvda_ prefix
-naming	pvda/include/common/logger.h	function set_log_flag: function without the pvda_ prefix
-naming	pvda/include/common/logger.h	guard LOGGER_H: include guard must be PVDA_<PATH>_H
-naming	pvda/include/common/logger.h	type LogLevel: type must be Pvda<Words>
-naming	pvda/include/common/math_utils.h	function i32_round_up_div: function without the pvda_ prefix
-naming	pvda/include/common/math_utils.h	function mod_inv: function without the pvda_ prefix
-naming	pvda/include/common/math_utils.h	function next_pow2_log: function without the pvda_ prefix
-naming	pvda/include/common/math_utils.h	function rnx_torus_distance: function without the pvda_ prefix
-naming	pvda/include/common/math_utils.h	function tnx_torus_distance: function without the pvda_ prefix
-naming	pvda/include/common/math_utils.h	function u64_round_up_div: function without the pvda_ prefix
-naming	pvda/include/common/math_utils.h	guard MATH_UTILS: include guard must be PVDA_<PATH>_H
-naming	pvda/include/common/montgomery_arith.h	function montgomery_decode_32bit: function without the pvda_ prefix
-naming	pvda/include/common/montgomery_arith.h	function montgomery_encode_32bit: function without the pvda_ prefix
-naming	pvda/include/common/montgomery_arith.h	function montgomery_mult_32bit: function without the pvda_ prefix
-naming	pvda/include/common/montgomery_arith.h	function montgomery_pow_exp_32bit: function without the pvda_ prefix
-naming	pvda/include/common/montgomery_arith.h	function montgomery_r2modq_32bit: function without the pvda_ prefix
-naming	pvda/include/common/montgomery_arith.h	function montgomery_red_32bit: function without the pvda_ prefix
-naming	pvda/include/common/montgomery_arith.h	function montgomery_tild_32bit: function without the pvda_ prefix
-naming	pvda/include/common/montgomery_arith.h	guard MONTARITH_H: include guard must be PVDA_<PATH>_H
-naming	pvda/include/common/pvda_complex.h	function pvda_complex: has no verb
-naming	pvda/include/common/pvda_complex.h	function pvda_complex_abs: unknown word(s) abs
-naming	pvda/include/common/pvda_complex.h	function pvda_complex_div_real: unknown word(s) real
-naming	pvda/include/common/pvda_complex.h	function pvda_complex_expi: unknown word(s) expi
-naming	pvda/include/common/utils.h	guard UTILS_H: include guard must be PVDA_<PATH>_H
-naming	pvda/include/common/utils.h	macro CHECK_ALLOC: macro must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/utils.h	macro CHECK_ALLOC_LABEL: macro must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/utils.h	macro CHECK_CALL: macro must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/utils.h	macro CHECK_CALL_LABEL: macro must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/utils.h	macro RAISE_ERROR: macro must be PVDA_UPPER_SNAKE
-naming	pvda/include/common/utils.h	macro RAISE_ERROR_LABEL: macro must be PVDA_UPPER_SNAKE
 naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_add: function without the pvda_ prefix
 naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_external_product: function without the pvda_ prefix
 naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_external_product_to_dft: function without the pvda_ prefix
@@ -509,3 +442,9 @@ naming	pvda/include/types/pvda_types.h	type PolyUnivRnX: type must be Pvda<Words
 naming	pvda/include/types/pvda_types.h	type PolyUnivTnX: type must be Pvda<Words>
 naming	pvda/include/types/pvda_types.h	type PolyUnivZnx: type must be Pvda<Words>
 naming	pvda/include/types/pvda_types.h	type PolyUnivZnxMP: type must be Pvda<Words>
+naming	src/common/error_internal.h	macro CHECK_ALLOC: macro must be PVDA_UPPER_SNAKE
+naming	src/common/error_internal.h	macro CHECK_ALLOC_LABEL: macro must be PVDA_UPPER_SNAKE
+naming	src/common/error_internal.h	macro CHECK_CALL: macro must be PVDA_UPPER_SNAKE
+naming	src/common/error_internal.h	macro CHECK_CALL_LABEL: macro must be PVDA_UPPER_SNAKE
+naming	src/common/error_internal.h	macro RAISE_ERROR: macro must be PVDA_UPPER_SNAKE
+naming	src/common/error_internal.h	macro RAISE_ERROR_LABEL: macro must be PVDA_UPPER_SNAKE

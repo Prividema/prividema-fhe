@@ -9,10 +9,10 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
 #include "glwe_params.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 // =============================================
 // |                                           |
@@ -298,7 +298,7 @@ int glwe_coef_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft, cons
 {
 	PolyBiv glwe_flattened = glwe_as_biv(glwe_ct);
 	int status = pvdai_biv_coef_to_dft(module, res_dft->vec, glwe_params_n_limbs(glwe_ct->params), &glwe_flattened);
-	if (status < 0) log_message(LOG_ERROR, "DFT on GLWE failed");
+	if (status < 0) pvdai_log_print(PVDA_LOG_ERROR, "DFT on GLWE failed");
 	return status;
 }
 
@@ -307,7 +307,7 @@ int glwe_dft_to_coef(const PvdaBackend* module, GLWECiphertext* res_ct, const GL
 	PolyBiv glwe_flattened = glwe_as_biv(res_ct);
 	int status =
 	    pvdai_biv_dft_to_coef(module, &glwe_flattened, glwe_dft->vec, glwe_params_n_limbs(glwe_dft->params), NULL);
-	if (status < 0) log_message(LOG_ERROR, "iDFT on GLWE failed");
+	if (status < 0) pvdai_log_print(PVDA_LOG_ERROR, "iDFT on GLWE failed");
 	return status;
 }
 

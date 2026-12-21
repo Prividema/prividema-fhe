@@ -7,11 +7,11 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/log_internal.h"
+#include "common/math_internal.h"
 #include "glwe_arithmetic.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
-#include "logger.h"
-#include "math_utils.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"
@@ -77,7 +77,7 @@ static void assert_decrypts_to(Ctx* c, const GLWECiphertext* ct, const PolyUnivT
 	PVDA_ASSERT(glwe_secret_decrypt(c->module, dec, c->sk_prep, ct) == 0);
 	PVDA_ASSERT(biv_to_univ_tnx(c->params, got, dec, 0) == 0);
 	for (int p = 0; p < GN; ++p)
-		PVDA_ASSERT_MSG(PVDA_LT(u64, tnx_torus_distance(got[p], expected[p]), MAX_ERR),
+		PVDA_ASSERT_MSG(PVDA_LT(u64, pvdai_tnx_get_torus_distance(got[p], expected[p]), MAX_ERR),
 		                "coef %d: %" PRIx64 " vs %" PRIx64, p, got[p], expected[p]);
 	delete_biv(dec);
 }
@@ -290,7 +290,6 @@ PVDA_TEST(glwe_print, print_coefs_of_a_known_message)
 	GLWEParams* params = new_glwe_params(GN, GK, GKAPPA, G_LIMBS, 0, NOISE_UNIFORM_POWER_OF_TWO);
 	GLWECiphertext* ct = new_glwe(params);
 	PolyUnivTnX m[GN]  = {UINT64_C(1) << 63, UINT64_C(1) << 62};
-	set_log_flag(LOG_ERROR);  // no warning about the zero noise in the captured output
 	PVDA_ASSERT(glwe_secret_encrypt_tnx(c.module, ct, c.sk_prep, m) == 0);
 
 	PVDA_ASSERT(PVDA_EQ(int, glwe_print_coefs(c.module, ct, c.sk_prep, 3, 0), 0));

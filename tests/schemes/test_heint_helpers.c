@@ -3,8 +3,8 @@
 
 #include "backend.h"
 #include "backend_internal.h"
-#include "math_utils.h"
-#include "montgomery_arith.h"
+#include "common/math_internal.h"
+#include "montgomery_private.h"
 #include "pvda_test.h"
 #include "rng.h"
 #include "test_utils.h"
@@ -36,7 +36,7 @@ PVDA_TEST(heint_helpers, inverse_via_euclid)
 			uint64_t x;
 			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&x), 1, 1, pi - 1);
 
-			uint64_t x_inv = mod_inv(x, pi);
+			uint64_t x_inv = pvdai_i64_invert_mod(x, pi);
 			uint64_t prd   = (x * x_inv) % pi;
 
 			PVDA_ASSERT(PVDA_EQ(u64, prd, 1));
@@ -54,8 +54,8 @@ PVDA_TEST(heint_helpers, mont_mult)
 	for (size_t i = 0; i < sizeof(primes) / sizeof(primes[0]); ++i)
 	{
 		uint64_t pi     = primes[i];
-		uint64_t p_tild = montgomery_tild_32bit(pi);
-		uint64_t r2modp = montgomery_r2modq_32bit(pi);
+		uint64_t p_tild = pvdai_montgomery_get_tilde(pi);
+		uint64_t r2modp = pvdai_montgomery_get_r2(pi);
 
 		for (size_t r = 0; r < 100; ++r)
 		{
@@ -64,11 +64,11 @@ PVDA_TEST(heint_helpers, mont_mult)
 			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&y), 1, 1, pi - 1);
 
 			uint64_t x_m, y_m;
-			x_m = montgomery_encode_32bit(x, pi, p_tild, r2modp);
-			y_m = montgomery_encode_32bit(y, pi, p_tild, r2modp);
+			x_m = pvdai_montgomery_encode(x, pi, p_tild, r2modp);
+			y_m = pvdai_montgomery_encode(y, pi, p_tild, r2modp);
 
-			uint64_t xy_m        = montgomery_mult_32bit(x_m, y_m, pi, p_tild);
-			uint64_t xy_observed = montgomery_decode_32bit(xy_m, pi, p_tild);
+			uint64_t xy_m        = pvdai_montgomery_mul(x_m, y_m, pi, p_tild);
+			uint64_t xy_observed = pvdai_montgomery_decode(xy_m, pi, p_tild);
 
 			uint64_t expc_val = (x * y) % pi;
 
@@ -87,9 +87,9 @@ PVDA_TEST(heint_helpers, mont_pow)
 	for (size_t i = 0; i < sizeof(primes) / sizeof(primes[0]); ++i)
 	{
 		uint64_t pi     = primes[i];
-		uint64_t p_tild = montgomery_tild_32bit(pi);
-		uint64_t r2modp = montgomery_r2modq_32bit(pi);
-		uint64_t one_m  = montgomery_encode_32bit(1, pi, p_tild, r2modp);
+		uint64_t p_tild = pvdai_montgomery_get_tilde(pi);
+		uint64_t r2modp = pvdai_montgomery_get_r2(pi);
+		uint64_t one_m  = pvdai_montgomery_encode(1, pi, p_tild, r2modp);
 
 		for (size_t r = 0; r < 100; ++r)
 		{
@@ -98,10 +98,10 @@ PVDA_TEST(heint_helpers, mont_pow)
 			pvda_rng_sample_uniform(pvdai_backend_get_rng(module), (int64_t*)(&ex), 1, 1, pi - 1);
 
 			uint64_t x_m;
-			x_m = montgomery_encode_32bit(x, pi, p_tild, r2modp);
+			x_m = pvdai_montgomery_encode(x, pi, p_tild, r2modp);
 
-			uint64_t x_exp_m  = montgomery_pow_exp_32bit(x_m, ex, pi, p_tild, one_m);
-			uint64_t obs_val  = montgomery_decode_32bit(x_exp_m, pi, p_tild);
+			uint64_t x_exp_m  = pvdai_montgomery_pow(x_m, ex, pi, p_tild, one_m);
+			uint64_t obs_val  = pvdai_montgomery_decode(x_exp_m, pi, p_tild);
 			uint64_t expc_val = pow_exp_mod(x, ex, pi);
 
 			PVDA_ASSERT(PVDA_EQ(u64, obs_val, expc_val));

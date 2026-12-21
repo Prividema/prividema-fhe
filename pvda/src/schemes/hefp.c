@@ -6,10 +6,10 @@
 
 #include "backend.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
 #include "glwe_params.h"
 #include "hefp_private.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBiv* out, uint64_t n_slots,
                 int64_t scale_bits, PvdaComplex* in)

@@ -20,9 +20,31 @@
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
+#include "pvda/common/log.h"
 #include "schemes/hebits.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
+
+// Error handling of this example: print a message and jump to a cleanup label
+#define CHECK_ALLOC_LABEL(ptr, m, label)         \
+	do                                           \
+	{                                            \
+		if (!(ptr))                              \
+		{                                        \
+			fprintf(stderr, "error: %s\n", (m)); \
+			goto label;                          \
+		}                                        \
+	} while (0)
+#define CHECK_ALLOC(ptr, m) CHECK_ALLOC_LABEL(ptr, m, cleanup)
+#define CHECK_CALL_LABEL(expr, m, label)         \
+	do                                           \
+	{                                            \
+		if ((expr) < 0)                          \
+		{                                        \
+			fprintf(stderr, "error: %s\n", (m)); \
+			goto label;                          \
+		}                                        \
+	} while (0)
+#define CHECK_CALL(expr, m) CHECK_CALL_LABEL(expr, m, cleanup)
 
 /**
  * ***************************************************************************
@@ -170,7 +192,7 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 			// where prepared elements, for example, reside in a GPU, etc.
 			if (columns_prep[0] == 0)
 			{
-				log_message(LOG_ERROR, "prepare column 0-column allocation failed");
+				fprintf(stderr, "error: prepare column 0-column allocation failed\n");
 				return -1;
 			}
 		}
@@ -420,6 +442,7 @@ cleanup:
 
 int main(int argc, char* argv[])
 {
+	pvda_log_set_callback(pvda_log_print_stderr, NULL);
 	if (argc != 1 && argc != 3)
 	{
 		printf(

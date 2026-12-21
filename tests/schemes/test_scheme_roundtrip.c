@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 #include "bivariate_polynomial.h"
+#include "common/complex_internal.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
 #include "hefp.h"
@@ -134,7 +135,7 @@ PVDA_TEST_P(hefp_roundtrip, encrypted_random_slots, PvdaTstParams, default_param
 
 		for (uint64_t i = 0; i < n_slots; ++i)
 		{
-			double err = pvda_complex_abs(pvda_complex_sub(out[i], in[i]));
+			double err = pvdai_complex_get_abs(pvdai_complex_sub(out[i], in[i]));
 			max_err    = err > max_err ? err : max_err;
 		}
 		// Noise of ~2^-(precision_bits - 4) per coefficient, summed over N coefficients and scaled back by 2^shift,

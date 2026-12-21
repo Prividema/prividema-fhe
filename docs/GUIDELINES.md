@@ -35,7 +35,7 @@ backends/  spqlios-arithmetic                third-party, used only by adapter/i
 
 ## Organization
 
-- A layer holds one or more modules (`core` holds `glwe` and `ggsw`). One module per folder. Public headers go in `include/pvda/<module>/`, private headers and sources in the module's `src/` folder.
+- A layer holds one or more modules (`core` holds `glwe` and `ggsw`). One module per folder. Public headers go in `include/pvda/<module>/` and are included as `pvda/<module>/<object>.h`. Sources, private headers and internal headers go in `src/<module>/`, and internal headers are included as `<module>/<name>_internal.h`.
 - The public API is backend construction and configuration, the opaque types, polynomials, core and schemes. The adapter's arithmetic functions are internal (`pvdai_`).
 - One object per public header: its type, constructors, and operations on it. An operation between two objects goes with the object it produces.
 - Public headers are self-contained, have an include guard `PVDA_<PATH>_H`, wrap their declarations in `extern "C"` for C++, and declare nothing that is not public API.
@@ -92,14 +92,18 @@ Every public identifier follows one pattern, built from the words listed in `too
 - A constructor returns `NULL` on failure. A function that cannot fail returns `void` or a value.
 - On failure, outputs are left in an unspecified but freeable state, and nothing leaks.
 - `assert` is only for programmer errors that the public API cannot produce.
-- The library never calls `abort` or `exit`, and prints nothing unless a log callback is installed.
+- The library never calls `abort` or `exit`, and prints nothing unless a log callback is installed (`pvda_log_set_callback`).
+- Inside the library, `PVDA_TRY`, `PVDA_TRY_ALLOC` and `PVDA_FAIL` (`common/error_internal.h`) set `status` and jump to the function's `cleanup:` label. Messages go through `pvdai_log_print` and `pvdai_log_print_error`.
 
 ## Backend delegation
 
 - Anything in the DFT or prepared domain, and all number theory (modular arithmetic, primes, roots of unity), goes through the adapter.
 - DFT and prepared objects (`BE_*`) are opaque outside the adapter's implementations: they are never cast or indexed, and their sizes come from the backend.
-- The coefficient domain is owned by the library: a `PolyBiv` holds `nb_limbs` limbs of `nn` int64 values, `stride` elements apart. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more. Core may operate on it directly.
-- Randomness comes from a `PvdaRng*` argument, never from global state. A `PvdaRng` is used by one thread at a time. A backend is read-only after construction and can be shared.
+- The coefficient domain is owned by the library: a `PolyBiv` holds `nb_limbs` limbs of `nn` int64 values, `stride` elements apart. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
+- The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Only the adapter and the polynomial layer read or write coefficient memory, through backend functions.
+- Moving data between backends is an explicit copy. An operation whose operands belong to different backends returns an error.
+- Mutable execution state (randomness, temporaries, ordering of asynchronous work) lives in caller-owned objects passed as arguments, such as `PvdaRng` and `PvdaScratch`, never in the backend or in globals. Such an object is used by one thread at a time. A backend is read-only after construction and can be shared.
+- Code under `adapter/*/impls/` may be written in another language if it exposes a C interface.
 - No `#ifdef` on the backend, and no mention of a specific backend, outside `adapter/*/impls/`.
 
 ## Portability

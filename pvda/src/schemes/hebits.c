@@ -3,12 +3,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "common/error_internal.h"
+#include "common/math_internal.h"
 #include "ggsw_arithmetic.h"
 #include "glwe_arithmetic.h"
 #include "glwe_ciphertext.h"
 #include "glwe_params.h"
-#include "math_utils.h"
-#include "utils.h"
 
 int hebits_cmux_unprepared(const PvdaBackend* module, GLWECiphertext* res, const GLWECiphertext* c0,
                            const GLWECiphertext* c1, const GGSWCiphertext* sel, int normalize_sub)
@@ -52,7 +52,7 @@ int hebits_cmux_tree(const PvdaBackend* module, GLWECiphertext* res, GLWECiphert
                      const GGSWCiphertextPrep** selectors, int sel_size, int delete_src)
 {
 	const GLWEParams* aggregation_params = res->params;
-	int64_t log_inp_cols                 = next_pow2_log(inp_cols);
+	int64_t log_inp_cols                 = pvdai_u64_get_log2_ceil(inp_cols);
 
 	// glwe_tree[l * inp_cols + c] is column c of level l: inefficient, suffices for now
 	GLWECiphertext** glwe_tree = calloc((size_t)(log_inp_cols + 1) * (size_t)inp_cols, sizeof(GLWECiphertext*));

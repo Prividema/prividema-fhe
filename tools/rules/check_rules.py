@@ -27,11 +27,11 @@ BASELINE = RULES_DIR / "baseline.txt"
 VOCABULARY = RULES_DIR / "vocabulary.txt"
 
 # Our C sources: everything else (backends/, build trees) is not ours
-SOURCE_DIRS = ["pvda", "adapter", "tests", "examples"]
+SOURCE_DIRS = ["include", "src", "pvda", "adapter", "tests", "examples"]
 
 # Layers, lowest first. A file belongs to the first layer whose prefix matches its path.
 LAYERS = [
-    ("common", ["pvda/include/common/", "pvda/src/common/"]),
+    ("common", ["include/pvda/common/", "src/common/"]),
     ("types", ["pvda/include/types/"]),
     ("adapter", ["adapter/include/", "adapter/src/"]),
     ("poly", ["pvda/include/core/polynomial/", "pvda/src/core/polynomial/"]),
@@ -47,7 +47,7 @@ TEST_LAYERS = [
 ]
 
 # Where non-portable constructs and third-party headers are allowed
-PLATFORM_FILES = {"pvda/include/common/compat.h", "pvda/src/common/compat.c", "tests/harness/pvda_test.h",
+PLATFORM_FILES = {"src/common/compat_internal.h", "src/common/compat.c", "tests/harness/pvda_test.h",
                   "tests/harness/capture.c"}
 BACKEND_IMPL_PREFIXES = ["adapter/src/impls/", "adapter/include/impls/"]
 
@@ -160,7 +160,7 @@ def check_layers():
     for h in our_files((".h",)):
         r = rel(h)
         headers.setdefault(h.name, r)
-        for root in ("pvda/include/", "adapter/include/", "tests/harness/", "tests/utils/include/"):
+        for root in ("include/", "src/", "pvda/include/", "adapter/include/", "tests/harness/", "tests/utils/include/"):
             if r.startswith(root):
                 headers.setdefault(r[len(root):], r)
 
@@ -200,6 +200,8 @@ def check_layers():
                     found.add(f"layers\t{r}\tincludes private header {target} of {target_layer}")
             elif is_private_header(target) and test_layer != target_layer:
                 found.add(f"layers\t{r}\tincludes private header {target} of {target_layer}")
+            elif r.startswith("examples/") and target.endswith("_internal.h"):
+                found.add(f"layers\t{r}\tincludes internal header {target}: examples use the public API only")
     return found
 
 

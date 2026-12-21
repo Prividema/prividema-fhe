@@ -10,11 +10,11 @@
 
 #include "backend.h"
 #include "backend_internal.h"
+#include "common/error_internal.h"
+#include "common/log_internal.h"
+#include "common/math_internal.h"
 #include "glwe_params.h"
-#include "logger.h"
-#include "math_utils.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 // =============================================
 // |                                           |
@@ -169,8 +169,8 @@ inline static void biv_decomp_internal(uint64_t stnx_num, int lsb_pos, int64_t* 
 
 	int kappa = (int)params_glwe->kappa;
 	assert(kappa <= 63);
-	int last_l   = i32_round_up_div(lsb_pos, kappa);
-	int n_l      = i32_round_up_div(63, kappa);
+	int last_l   = pvdai_i32_div_round_up(lsb_pos, kappa);
+	int n_l      = pvdai_i32_div_round_up(63, kappa);
 	int k_offset = last_l * kappa - lsb_pos;
 	assert(k_offset >= 0 && k_offset < kappa);
 
@@ -199,8 +199,8 @@ inline static void biv_decomp_internal(uint64_t stnx_num, int lsb_pos, int64_t* 
 	// The number of (potentially) non-zero limbs we have to write to is the minimum between:
 	int max_limbs_due_depth = last_l;  // The number of limbs from most significant to the one containing lsb_pos
 
-	int max_limbs_due_input_bits =
-	    i32_round_up_div(63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
+	int max_limbs_due_input_bits = pvdai_i32_div_round_up(
+	    63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
 	// due to using (at most) 63 bits for the magnitude and the least significant limb having its k_offset LSBs set to 0
 
 	int nb_limbs_to_write =
@@ -256,8 +256,8 @@ inline static void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 	int kappa = (int)params_glwe->kappa;
 	assert(kappa <= 63);
 
-	int last_l   = i32_round_up_div(lsb_pos, kappa);  // limb number where lsb_pos falls
-	int k_offset = last_l * kappa - lsb_pos;          // position (bit) in the last written limb where lsb_pos falls
+	int last_l   = pvdai_i32_div_round_up(lsb_pos, kappa);  // limb number where lsb_pos falls
+	int k_offset = last_l * kappa - lsb_pos;  // position (bit) in the last written limb where lsb_pos falls
 	// Equivalently, number of bits in the last limb that are to the right of it and thus will be 0
 	assert(k_offset >= 0 && k_offset < kappa);
 
@@ -288,8 +288,8 @@ inline static void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 
 	// The number of (potentially) non-zero limbs we have to write to is the minimum between:
 	int max_limbs_due_depth = last_l;  // The number of limbs from most significant to the one containing lsb_pos
-	int max_limbs_due_to_input_bits =
-	    i32_round_up_div(63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
+	int max_limbs_due_to_input_bits = pvdai_i32_div_round_up(
+	    63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
 	// due to using (at most) 63 bits for the magnitude and the least significant limb having its k_offset LSBs set to 0
 	int nb_limbs_to_write =
 	    max_limbs_due_depth < max_limbs_due_to_input_bits ? max_limbs_due_depth : max_limbs_due_to_input_bits;
@@ -325,7 +325,7 @@ int univ_tnx_to_biv_low_precision(const GLWEParams* params_glwe, PolyBiv* res, c
 	uint64_t nn    = params_glwe->nn;
 	uint64_t kappa = params_glwe->kappa;
 	uint64_t l     = glwe_params_l_a(params_glwe);
-	uint64_t l_max = u64_round_up_div(64, kappa);
+	uint64_t l_max = pvdai_u64_div_round_up(64, kappa);
 
 	uint64_t acc = 0;
 	int64_t mask = (1LL << kappa) - 1;
@@ -394,9 +394,9 @@ int univ_znx_to_biv(const GLWEParams* params_glwe, PolyBiv* res, const PolyUnivZ
 	int status = -1;
 	if (bit_offset <= 0)
 	{
-		log_message(LOG_INFO,
-		            "A ZnX polynomial is being converted to bivariate with negative or 0 bit_offset. "
-		            "The result will always be 0 in that case");
+		pvdai_log_print(PVDA_LOG_INFO,
+		                "A ZnX polynomial is being converted to bivariate with negative or 0 bit_offset. "
+		                "The result will always be 0 in that case");
 	}
 	uint64_t nn = params_glwe->nn;
 
@@ -441,7 +441,7 @@ int univ_rnx_to_biv_low_precision(const GLWEParams* params_glwe, PolyBiv* res, c
 	uint64_t nn    = params_glwe->nn;
 	uint64_t kappa = params_glwe->kappa;
 	uint64_t l     = glwe_params_l_a(params_glwe);
-	uint64_t l_max = u64_round_up_div(53, kappa);
+	uint64_t l_max = pvdai_u64_div_round_up(53, kappa);
 
 	// Fills each pol_biv(X^p, Y^i) with the pol_univ's decomposition coefficients of  in [-2^(kappa* - 1) ; 2^(kappa -
 	// 1) - 1]
@@ -677,7 +677,7 @@ int biv_to_univ_tnx(const GLWEParams* params_glwe, PolyUnivTnX* res_tnx, const P
 	uint64_t nn    = params_glwe->nn;
 	uint64_t kappa = params_glwe->kappa;
 	uint64_t l     = glwe_params_l_a(params_glwe);
-	uint64_t l_max = u64_round_up_div(64, kappa);
+	uint64_t l_max = pvdai_u64_div_round_up(64, kappa);
 
 	memset(res_tnx, 0, nn * sizeof(*res_tnx));
 

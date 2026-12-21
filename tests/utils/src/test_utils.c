@@ -6,13 +6,13 @@
 #include <stdlib.h>
 
 #include "backend_internal.h"
+#include "common/error_internal.h"
+#include "common/math_internal.h"
 #include "glwe_params.h"
-#include "math_utils.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "rng.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 double generate_sigma(PvdaTstParams* p)
 {
@@ -32,7 +32,7 @@ void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PolyUnivRnX*
 	int big_error_count = 0;
 	for (uint64_t p = 0; p < params_glwe->nn; p++)
 	{
-		double diff = rnx_torus_distance(a[p], b[p]);
+		double diff = pvdai_rnx_get_torus_distance(a[p], b[p]);
 
 		PVDA_ASSERT_MSG(PVDA_LT(dbl, diff, critical_err), "Difference outside range (too big)");
 
@@ -47,7 +47,7 @@ void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PolyUnivRnX*
 
 void assert_tnx_close_enough(uint64_t a, uint64_t b, uint64_t bits)
 {
-	uint64_t diff = tnx_torus_distance(a, b);
+	uint64_t diff = pvdai_tnx_get_torus_distance(a, b);
 	if (bits >= 64)
 	{
 		uint64_t max_diff = 1;

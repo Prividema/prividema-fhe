@@ -181,8 +181,8 @@ PVDA_TEST_P(hefp_encoding, forth_and_back_not_all_slots, PvdaTstParams, default_
 
 #include <math.h>
 
-#include "math_utils.h"
-#include "pvda_complex.h"
+#include "common/complex_internal.h"
+#include "common/math_internal.h"
 
 /** @brief Runs hefp_decode_fft on the coefficients in (packed as re = in[i], im = in[i + N/2]) for ring size nn. */
 static void decode_fft_vs_slow(uint64_t nn, const double* in)
@@ -191,12 +191,12 @@ static void decode_fft_vs_slow(uint64_t nn, const double* in)
 	uint64_t slots      = nn / 2;
 	PvdaComplex* fast   = malloc(slots * sizeof(PvdaComplex));
 	PvdaComplex* slow   = malloc(slots * sizeof(PvdaComplex));
-	for (uint64_t i = 0; i < slots; ++i) fast[i] = pvda_complex(in[i], in[i + slots]);
+	for (uint64_t i = 0; i < slots; ++i) fast[i] = (PvdaComplex){in[i], in[i + slots]};
 
 	PVDA_ASSERT(PVDA_EQ(int, hefp_decode_fft(module, fast, slots), 0));
 	hefp_decode_slow_internal(slow, nn, (double*)in);
 	for (uint64_t j = 0; j < slots; ++j)
-		PVDA_ASSERT_MSG(pvda_complex_abs(pvda_complex_sub(fast[j], slow[j])) < 1e-9 * (double)nn,
+		PVDA_ASSERT_MSG(pvdai_complex_get_abs(pvdai_complex_sub(fast[j], slow[j])) < 1e-9 * (double)nn,
 		                "nn %" PRIu64 " slot %" PRIu64 ": %g%+gi vs %g%+gi", nn, j, fast[j].re, fast[j].im, slow[j].re,
 		                slow[j].im);
 
@@ -225,24 +225,25 @@ PVDA_TEST(hefp_decode_fft, known_polynomials)
 	PvdaComplex v[8];
 
 	// The constant polynomial 1 evaluates to 1 in every slot
-	for (uint64_t i = 0; i < slots; ++i) v[i] = pvda_complex(i == 0 ? 1 : 0, 0);
+	for (uint64_t i = 0; i < slots; ++i) v[i] = (PvdaComplex){i == 0 ? 1 : 0, 0};
 	PVDA_ASSERT(PVDA_EQ(int, hefp_decode_fft(module, v, slots), 0));
 	for (uint64_t j = 0; j < slots; ++j)
-		PVDA_ASSERT_MSG(pvda_complex_abs(pvda_complex_sub(v[j], pvda_complex(1, 0))) < 1e-12, "slot %" PRIu64, j);
+		PVDA_ASSERT_MSG(pvdai_complex_get_abs(pvdai_complex_sub(v[j], (PvdaComplex){1, 0})) < 1e-12, "slot %" PRIu64,
+		                j);
 
 	// The zero polynomial gives 0
-	for (uint64_t i = 0; i < slots; ++i) v[i] = pvda_complex(0, 0);
+	for (uint64_t i = 0; i < slots; ++i) v[i] = (PvdaComplex){0, 0};
 	PVDA_ASSERT(PVDA_EQ(int, hefp_decode_fft(module, v, slots), 0));
-	for (uint64_t j = 0; j < slots; ++j) PVDA_ASSERT(PVDA_EQ(dbl, pvda_complex_abs(v[j]), 0.0));
+	for (uint64_t j = 0; j < slots; ++j) PVDA_ASSERT(PVDA_EQ(dbl, pvdai_complex_get_abs(v[j]), 0.0));
 
 	// X evaluates to the primitive 2N-th roots exp(i pi 5^j / N), one per slot
-	for (uint64_t i = 0; i < slots; ++i) v[i] = pvda_complex(i == 1 ? 1 : 0, 0);
+	for (uint64_t i = 0; i < slots; ++i) v[i] = (PvdaComplex){i == 1 ? 1 : 0, 0};
 	PVDA_ASSERT(PVDA_EQ(int, hefp_decode_fft(module, v, slots), 0));
 	uint64_t pw = 1;
 	for (uint64_t j = 0; j < slots; ++j)
 	{
-		PvdaComplex root = pvda_complex_expi(PVDA_PI * (double)pw / (double)nn);
-		PVDA_ASSERT_MSG(pvda_complex_abs(pvda_complex_sub(v[j], root)) < 1e-12, "slot %" PRIu64, j);
+		PvdaComplex root = pvdai_complex_get_unit(PVDA_PI * (double)pw / (double)nn);
+		PVDA_ASSERT_MSG(pvdai_complex_get_abs(pvdai_complex_sub(v[j], root)) < 1e-12, "slot %" PRIu64, j);
 		pw = (pw * 5) % (2 * nn);
 	}
 

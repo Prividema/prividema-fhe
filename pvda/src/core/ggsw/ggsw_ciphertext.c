@@ -6,12 +6,12 @@
 
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
 #include "glwe_params.h"
 #include "random_polynomial.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 // bivGGSW Part (begin)
 
@@ -70,7 +70,8 @@ int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GL
 	const GGSWParams* params_ggsw = res->params;
 	const GLWEParams* params_glwe = params_ggsw->params_glwe;
 	if (params_ggsw->k_tilde > params_ggsw->params_glwe->k)
-		return log_message(LOG_ERROR, "k_tilde should not be greater than k in ggsw_secret_encrypt");
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT,
+		                             "k_tilde should not be greater than k in ggsw_secret_encrypt");
 
 	// bivGLWE parameters
 	uint64_t nn      = params_glwe->nn;

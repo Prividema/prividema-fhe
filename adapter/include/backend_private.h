@@ -6,9 +6,9 @@
 
 #include "backend.h"
 #include "backend_internal.h"
+#include "pvda/common/scratch.h"
 #include "pvda_types.h"
 #include "rng.h"
-#include "scratch.h"
 
 /**
  * @file backend_private.h

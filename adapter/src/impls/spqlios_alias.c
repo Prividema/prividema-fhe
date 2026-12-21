@@ -3,8 +3,8 @@
 
 #include "backend.h"
 #include "backend_private.h"
-#include "logger.h"
-#include "scratch_internal.h"
+#include "common/log_internal.h"
+#include "common/scratch_internal.h"
 #include "vec_znx_arithmetic.h"
 
 /*
@@ -20,11 +20,12 @@ static inline const MODULE* spq(const PvdaBackend* module) { return (const MODUL
 static void spqlios_impl_free(void* impl) { delete_module_info((MODULE*)impl); }
 
 // Takes the temporary buffer of a spqlios call from the scratch, or allocates it.
-#define TAKE_TMP(tmp, bytes, scratch, mark)                                                             \
-	do                                                                                                  \
-	{                                                                                                   \
-		(tmp) = pvdai_scratch_take((scratch), (bytes), &(mark));                                        \
-		if (!(tmp)) return log_message(LOG_ERROR, "spqlios adapter: no memory for a temporary buffer"); \
+#define TAKE_TMP(tmp, bytes, scratch, mark)                                                                       \
+	do                                                                                                            \
+	{                                                                                                             \
+		(tmp) = pvdai_scratch_take((scratch), (bytes), &(mark));                                                  \
+		if (!(tmp))                                                                                               \
+			return pvdai_log_print_error(PVDA_STATUS_ALLOC, "spqlios adapter: no memory for a temporary buffer"); \
 	} while (0)
 
 // =============================================
@@ -92,10 +93,10 @@ static void spqlios_univ_prep_free(const PvdaBackend* module, BE_PolyUnivSvpPrep
 }
 
 // spqlios implements the products with a prepared vector only for N >= 8
-#define REQUIRE_PVEC_NN(module, op)                                                   \
-	do                                                                                \
-	{                                                                                 \
-		if ((module)->nn < 8) return log_message(LOG_ERROR, op ": requires nn >= 8"); \
+#define REQUIRE_PVEC_NN(module, op)                                                                       \
+	do                                                                                                    \
+	{                                                                                                     \
+		if ((module)->nn < 8) return pvdai_log_print_error(PVDA_STATUS_BACKEND, op ": requires nn >= 8"); \
 	} while (0)
 
 static int spqlios_univ_coef_to_prep(const PvdaBackend* module, BE_PolyUnivSvpPrep* res, const PolyUnivZnx* a)
@@ -137,7 +138,8 @@ static int spqlios_biv_dft_to_coef(const PvdaBackend* module, PolyBiv* res, cons
 {
 	// FFT64: VEC_ZNX_BIG is nn contiguous int64 per polynomial, so idft can only write into a contiguous output.
 	if (res->stride != (int64_t)res->nn)
-		return log_message(LOG_ERROR, "spqlios adapter: idft output must be contiguous (stride == nn)");
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT,
+		                             "spqlios adapter: idft output must be contiguous (stride == nn)");
 
 	size_t mark;
 	uint8_t* tmp;
@@ -270,7 +272,8 @@ static int spqlios_mat_coef_to_prep(const PvdaBackend* module, BE_PolyMatVmpPrep
 {
 	// spqlios only prepares contiguous row-major matrices.
 	if (a->stride != (int64_t)a->nn)
-		return log_message(LOG_ERROR, "spqlios adapter: the matrix to prepare must be contiguous (stride == nn)");
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT,
+		                             "spqlios adapter: the matrix to prepare must be contiguous (stride == nn)");
 
 	size_t mark;
 	uint8_t* tmp;
@@ -433,7 +436,7 @@ PvdaBackend* pvda_new_spqlios_backend(int nn)
 {
 	if (nn < 2 || (nn & (nn - 1)) != 0)
 	{
-		log_message(LOG_ERROR, "spqlios backend: the ring dimension must be a power of two, at least 2");
+		pvdai_log_print(PVDA_LOG_ERROR, "spqlios backend: the ring dimension must be a power of two, at least 2");
 		return NULL;
 	}
 

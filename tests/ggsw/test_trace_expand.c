@@ -6,6 +6,8 @@
 #include <string.h>
 
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
+#include "common/math_internal.h"
 #include "core/glwe/glwe_ciphertext.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
@@ -17,12 +19,10 @@
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
 #include "glwegadget_utils.h"
-#include "math_utils.h"
 #include "pvda_test.h"
 #include "random_polynomial.h"
 #include "test_utils.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 PvdaTestParamTable trace_params_fn(void)
 {
@@ -112,13 +112,13 @@ PVDA_TEST_P(trace_expand, no_noise, PvdaTstParams, trace_params_fn)
 		{
 			glwe_secret_decrypt(module, biv_tmp, sk_prep, results[i]);
 			biv_to_univ_rnx(params_glwe, m_observed_rnx, biv_tmp, 0);
-			int64_t factor  = 1l << (next_pow2_log(bund));
+			int64_t factor  = 1l << (pvdai_u64_get_log2_ceil(bund));
 			double expected = factor * m_univ_rnx[i];
 			double actual   = m_observed_rnx[0];
-			PVDA_ASSERT(PVDA_LT(dbl, rnx_torus_distance(expected, actual), 0.001));
+			PVDA_ASSERT(PVDA_LT(dbl, pvdai_rnx_get_torus_distance(expected, actual), 0.001));
 			for (uint64_t p = 1; p < params_glwe->nn; ++p)
 			{
-				PVDA_ASSERT(PVDA_LT(dbl, rnx_torus_distance(0, m_observed_rnx[p]), 0.001));
+				PVDA_ASSERT(PVDA_LT(dbl, pvdai_rnx_get_torus_distance(0, m_observed_rnx[p]), 0.001));
 			}
 			delete_glwe(results[i]);
 		}
@@ -196,13 +196,13 @@ PVDA_TEST_P(hom_expand, no_noise, PvdaTstParams, trace_params_fn)
 		{
 			glwe_secret_decrypt(module, biv_tmp, sk_prep, results[i]);
 			biv_to_univ_rnx(params_glwe, m_observed_rnx, biv_tmp, 0);
-			int64_t factor  = 1l << (next_pow2_log(bund));
+			int64_t factor  = 1l << (pvdai_u64_get_log2_ceil(bund));
 			double expected = factor * m_univ_rnx[i];
 			double actual   = m_observed_rnx[0];
-			PVDA_ASSERT(PVDA_LT(dbl, rnx_torus_distance(expected, actual), 0.001));
+			PVDA_ASSERT(PVDA_LT(dbl, pvdai_rnx_get_torus_distance(expected, actual), 0.001));
 			for (uint64_t p = 1; p < params_glwe->nn; ++p)
 			{
-				PVDA_ASSERT(PVDA_LT(dbl, rnx_torus_distance(0, m_observed_rnx[p]), 0.001));
+				PVDA_ASSERT(PVDA_LT(dbl, pvdai_rnx_get_torus_distance(0, m_observed_rnx[p]), 0.001));
 			}
 		}
 		for (int i = 0; i < bund; ++i) delete_glwe(results[i]);

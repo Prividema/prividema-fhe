@@ -8,6 +8,7 @@
 #include "backend.h"
 #include "backend_internal.h"
 #include "bivariate_polynomial.h"
+#include "common/error_internal.h"
 #include "ggsw_params.h"
 #include "glwe_arithmetic.h"
 #include "glwe_ciphertext.h"
@@ -16,7 +17,6 @@
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
 #include "univariate_polynomial.h"
-#include "utils.h"
 
 int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
                          const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PolyBiv* a)
