@@ -2,26 +2,22 @@
 
 #include <stdlib.h>
 
+#include "adapter/backend_internal.h"
+
 extern "C" {
-#include "backend.h"
-#include "random_polynomial.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/sample.h"
 };
 
-int rnx_random_vec(const PvdaBackend* module, PolyUnivRnX* res, GLWEParams* params_glwe)
+int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, GLWEParams* params_glwe)
 
 {
-	int status = -1;
+	PvdaTnx* tmp_tnx = pvda_tnx_new(params_glwe->nn);
+	if (!tmp_tnx) return -1;
 
-	PolyUnivTnX* tmp_tnx = new_univ_tnx(params_glwe);
+	int status = pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), tmp_tnx);
+	if (status == 0) status = pvda_tnx_to_rnx(res, tmp_tnx);
 
-	// (ab)use the fact that tnx and Z mod 2^64 are isomorphic and
-	// the memory representation is the same for isomorphic values
-	univ_znx_random_uniform_pow2(module, (int64_t*)tmp_tnx, params_glwe->nn, 64);
-
-	univ_tnx_to_rnx(params_glwe, res, tmp_tnx);
-
-	status = 0;
-cleanup:
-	delete_univ_tnx(tmp_tnx);
+	pvda_tnx_free(tmp_tnx);
 	return status;
 }

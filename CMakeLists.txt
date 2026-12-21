@@ -100,7 +100,6 @@ include(${PROJECT_SOURCE_DIR}/cmake/PvdaTarget.cmake)
 #   pvda/      The prividema library itself (core, schemes)
 # ----------------------------------------
 set(PVDA_INCLUDE_DIR    ${PROJECT_SOURCE_DIR}/pvda/include)
-set(ADAPTER_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/adapter/include)
 
 # ----------------------------------------
 # Unit tests setup (shared by pvda and adapter)
@@ -116,7 +115,6 @@ endif()
 # ----------------------------------------
 add_subdirectory(backends)
 add_subdirectory(src)
-add_subdirectory(adapter)
 add_subdirectory(pvda)
 if(BUILD_TESTS)
   add_subdirectory(tests)

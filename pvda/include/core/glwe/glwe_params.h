@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 
+#include "pvda/adapter/backend.h"
+#include "pvda/types/poly.h"
+
 /**
  * @file glwe_params.h
  *
@@ -137,5 +140,13 @@ uint64_t glwe_coef_number(const GLWEParams* params_glwe);
  * @param params_glwe The GLWE parameters.
  */
 double glwe_bivariate_epsilon(const GLWEParams* params_glwe);
+
+/**
+ * @brief Samples the GLWE noise of the parameters into res: limb l_a - 1 from the noise distribution, the other limbs
+ * zero.
+ *
+ * @retval PVDA_STATUS_SIZE_MISMATCH if res has another ring dimension or fewer than l_a limbs.
+ */
+int pvda_glwe_sample_noise(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* res);
 
 #endif  // bivGLWE_CT_PARAMS_H

@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "common/math_internal.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
@@ -11,10 +11,11 @@
 #include "glwe_params.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_utils.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 /**
  * @brief Tests ggsw_secret_encrpyt
@@ -32,12 +33,12 @@ PVDA_TEST_P(glwegadgetsenc, works, PvdaTstParams, default_params_fn)
 	GLWESecretKey* sk                = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep   = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEGadgetCiphertext* glwegadget = new_glwegadget(params_glwegadget);
-	PolyUnivZnx* m_univ              = new_univ_znx(params_glwe);
+	PvdaZnx* m_univ                  = pvda_znx_new(params_glwe->nn);
 
 	// Draws the message
 	glwe_sk_random_uniform(module, sk, 3);
 	glwe_sk_prepare(module, sk_prep, sk);
-	univ_znx_random_uniform_pow2(module, m_univ, params_glwe->nn, params_glwe->kappa);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, params_glwe->kappa);
 
 	glwegadget_secret_encrypt(module, glwegadget, sk_prep, m_univ);
 
@@ -45,7 +46,7 @@ PVDA_TEST_P(glwegadgetsenc, works, PvdaTstParams, default_params_fn)
 
 	// Clean up
 	delete_glwe_secret_key(sk);
-	delete_univ_znx(m_univ);
+	pvda_znx_free(m_univ);
 	delete_glwegadget(glwegadget);
 	delete_glwe_secret_key_prepared(sk_prep);
 
@@ -63,11 +64,11 @@ PVDA_TEST_P(glwegadgetpacked_encrypt, works, PvdaTstParams, default_params_fn)
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivZnx* m_univ            = new_univ_znx(params_glwe);
+	PvdaZnx* m_univ                = pvda_znx_new(params_glwe->nn);
 
-	PolyBiv* phase_computed              = new_biv(params_glwe);
-	PolyUnivRnX* phase_observed_univ_rnx = new_univ_rnx(params_glwe);
-	PolyUnivRnX* phase_expected_univ_rnx = new_univ_rnx(params_glwe);
+	PvdaBiv* phase_computed          = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaRnx* phase_observed_univ_rnx = pvda_rnx_new(params_glwe->nn);
+	PvdaRnx* phase_expected_univ_rnx = pvda_rnx_new(params_glwe->nn);
 
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
@@ -75,29 +76,29 @@ PVDA_TEST_P(glwegadgetpacked_encrypt, works, PvdaTstParams, default_params_fn)
 	// Draws the message
 	glwe_sk_random_uniform(module, sk, 3);
 	glwe_sk_prepare(module, sk_prep, sk);
-	memset(m_univ, 0, univ_znx_bytes(params_glwe));
-	univ_znx_random_uniform_pow2(module, m_univ, D, params_glwe->kappa);
+	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, params_glwe->kappa);
 
 	glwegadget_packed_secret_encrypt(module, glwe_ct, params_glwegadget, sk_prep, m_univ, D);
 
-	glwe_secret_decrypt(module, phase_computed, sk_prep, glwe_ct);
-	biv_to_univ_rnx(params_glwe, phase_observed_univ_rnx, phase_computed, 0);
+	glwe_secret_decrypt(module, &phase_computed->v, sk_prep, glwe_ct);
+	pvda_biv_to_rnx(module, phase_observed_univ_rnx, &phase_computed->v, 0);
 
 	// Computes the expected result  m / 2^{kappa_tilde * i}
-	memset(phase_expected_univ_rnx, 0, univ_rnx_bytes(params_glwe));
+	memset(phase_expected_univ_rnx->ptr, 0, phase_expected_univ_rnx->nn * sizeof(*phase_expected_univ_rnx->ptr));
 	int64_t divlog = pvdai_u64_get_log2_ceil(D * params_glwegadget->l_tilde);
 	for (uint64_t i = 1; i <= params_glwegadget->l_tilde; ++i)
 		for (uint64_t p = 0; p < D; p++)
-			phase_expected_univ_rnx[(i - 1) * D + p] =
-			    ldexp((double)m_univ[p], -(params_glwegadget->kappa_tilde * i + divlog));
+			phase_expected_univ_rnx->ptr[(i - 1) * D + p] =
+			    ldexp((double)m_univ->ptr[p], -(params_glwegadget->kappa_tilde * i + divlog));
 
 	pvda_assert_polynomial_distance(params_glwe, phase_observed_univ_rnx, phase_expected_univ_rnx, err_length,
 	                                critical_err_length);
 	// Clean up
-	delete_univ_rnx(phase_observed_univ_rnx);
-	delete_biv(phase_computed);
-	delete_univ_rnx(phase_expected_univ_rnx);
-	delete_univ_znx(m_univ);
+	pvda_rnx_free(phase_observed_univ_rnx);
+	pvda_biv_free(phase_computed);
+	pvda_rnx_free(phase_expected_univ_rnx);
+	pvda_znx_free(m_univ);
 	delete_glwe(glwe_ct);
 	delete_glwe_secret_key_prepared(sk_prep);
 	delete_glwe_secret_key(sk);

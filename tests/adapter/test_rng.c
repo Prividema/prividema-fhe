@@ -4,11 +4,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend.h"
-#include "backend_internal.h"
-#include "impls/rng_cpu.h"
+#include "adapter/backend_internal.h"
+#include "adapter/impls/rng_cpu.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/adapter/rng.h"
+#include "pvda/common/status.h"
 #include "pvda_test.h"
-#include "rng.h"
 #include "stat_utils.h"
 
 // Tests of PvdaRng and of the RNG of a backend: configuration, seeding, reference vectors and every distribution on
@@ -87,7 +88,7 @@ PVDA_TEST(rng_backend, cpu_always_available) { PVDA_ASSERT(PVDA_EQ(int, pvda_rng
 PVDA_TEST(rng_backend, set_rng_matches_availability)
 {
 	PvdaSeed seed       = fixed_seed(0);
-	PvdaBackend* module = pvda_new_spqlios_backend(16);
+	PvdaBackend* module = pvda_backend_new_spqlios(16);
 	for (size_t i = 0; i < NB_CONFIGS; ++i)
 	{
 		RngConfig c        = all_configs[i];
@@ -103,14 +104,14 @@ PVDA_TEST(rng_backend, set_rng_matches_availability)
 		else
 		{
 			// The previous RNG is kept
-			PVDA_ASSERT(PVDA_EQ(int, status, -1));
+			PVDA_ASSERT(PVDA_EQ(int, status, PVDA_STATUS_RNG));
 			PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_type(pvdai_backend_get_rng(module)), before));
 			PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(pvdai_backend_get_rng(module)), before_seeded));
 		}
 		uint8_t b[8];
 		PVDA_ASSERT(pvda_rng_sample_bytes(pvdai_backend_get_rng(module), b, sizeof(b)) == 0);
 	}
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 PVDA_TEST(rng_backend, default_rng_of_a_new_backend)
@@ -118,12 +119,12 @@ PVDA_TEST(rng_backend, default_rng_of_a_new_backend)
 	PvdaRngType expected = pvda_rng_is_available(PVDA_RNG_OPENSSL) ? PVDA_RNG_OPENSSL : PVDA_RNG_CPU;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_default_type(), expected));
 
-	PvdaBackend* module = pvda_new_spqlios_backend(16);
+	PvdaBackend* module = pvda_backend_new_spqlios(16);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_type(pvdai_backend_get_rng(module)), expected));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(pvdai_backend_get_rng(module)), 0));
 	uint8_t b[8];
 	PVDA_ASSERT(pvda_rng_sample_bytes(pvdai_backend_get_rng(module), b, sizeof(b)) == 0);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 PVDA_TEST(rng_backend, rng_new_matches_availability)
@@ -157,7 +158,7 @@ PVDA_TEST(rng_backend, seed_generate_gives_distinct_seeds)
 PVDA_TEST(rng_backend, reseeding_restarts_the_stream)
 {
 	PvdaSeed seed       = fixed_seed(9);
-	PvdaBackend* module = pvda_new_spqlios_backend(16);
+	PvdaBackend* module = pvda_backend_new_spqlios(16);
 	PVDA_ASSERT(module != NULL);
 	PVDA_ASSERT(pvda_backend_set_rng(module, PVDA_RNG_CPU, &seed) == 0);
 	uint8_t first[100], again[100];
@@ -169,7 +170,7 @@ PVDA_TEST(rng_backend, reseeding_restarts_the_stream)
 	// Back to system mode
 	PVDA_ASSERT(pvda_backend_set_rng(module, PVDA_RNG_CPU, NULL) == 0);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(pvdai_backend_get_rng(module)), 0));
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 // =============================================
@@ -387,8 +388,8 @@ PVDA_TEST(rng_distributions, uniform_pow2_rejects_invalid_bits)
 	int64_t x[4];
 	FOR_EACH_RNG(rng)
 	{
-		PVDA_ASSERT(pvda_rng_sample_uniform_pow2(rng, x, 4, 0) == -1);
-		PVDA_ASSERT(pvda_rng_sample_uniform_pow2(rng, x, 4, 65) == -1);
+		PVDA_ASSERT(pvda_rng_sample_uniform_pow2(rng, x, 4, 0) == PVDA_STATUS_INVALID_ARGUMENT);
+		PVDA_ASSERT(pvda_rng_sample_uniform_pow2(rng, x, 4, 65) == PVDA_STATUS_INVALID_ARGUMENT);
 	}
 }
 
@@ -419,7 +420,7 @@ PVDA_TEST(rng_distributions, uniform_range)
 		PVDA_ASSERT(pvda_rng_sample_uniform(rng, x, 100, 17, 17) == 0);
 		for (int i = 0; i < 100; ++i) PVDA_ASSERT(PVDA_EQ(i64, x[i], 17));
 		PVDA_ASSERT(pvda_rng_sample_uniform(rng, x, 100, INT64_MIN, INT64_MAX) == 0);
-		PVDA_ASSERT(pvda_rng_sample_uniform(rng, x, 100, 1, 0) == -1);
+		PVDA_ASSERT(pvda_rng_sample_uniform(rng, x, 100, 1, 0) == PVDA_STATUS_INVALID_ARGUMENT);
 	}
 	free(x);
 }
@@ -498,8 +499,8 @@ PVDA_TEST(rng_distributions, normal_rejects_invalid_parameters)
 	double x[4];
 	FOR_EACH_RNG(rng)
 	{
-		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, 0.0, -1.0) == -1);
-		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, 0.0, NAN) == -1);
-		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, INFINITY, 1.0) == -1);
+		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, 0.0, -1.0) == PVDA_STATUS_INVALID_ARGUMENT);
+		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, 0.0, NAN) == PVDA_STATUS_INVALID_ARGUMENT);
+		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, INFINITY, 1.0) == PVDA_STATUS_INVALID_ARGUMENT);
 	}
 }

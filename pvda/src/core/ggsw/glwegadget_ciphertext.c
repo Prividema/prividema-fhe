@@ -7,14 +7,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_internal.h"
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "common/error_internal.h"
 #include "common/math_internal.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
-#include "random_polynomial.h"
-#include "univariate_polynomial.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 
 // =============================================
 // |                                           |
@@ -46,15 +46,15 @@ void delete_glwegadget(GLWEGadgetCiphertext* glwegadget_ct)
 }
 
 int glwegadget_secret_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* res,
-                              const GLWESecretKeyPrepared* sk_prep, const PolyUnivZnx* m_univ)
+                              const GLWESecretKeyPrepared* sk_prep, const PvdaZnx* m_univ)
 {
 	int status = -1;
 
 	const GLWEGadgetParams* params_glwegadget = res->params;
 	const GLWEParams* params_glwe             = params_glwegadget->params_glwe;
 
-	PolyBiv* glwe_biv_msg   = new_biv(params_glwe);
-	PolyBiv* glwe_biv_noise = new_biv(params_glwe);
+	PvdaBiv* glwe_biv_msg   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* glwe_biv_noise = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
 
 	CHECK_ALLOC(glwe_biv_msg, "alloc failed in GLWEGadget encryption");
 	CHECK_ALLOC(glwe_biv_noise, "alloc failed in GLWEGadget encryption");
@@ -62,43 +62,43 @@ int glwegadget_secret_encrypt(const PvdaBackend* module, GLWEGadgetCiphertext* r
 	for (uint64_t i = 1; i <= params_glwegadget->l_tilde; i++)
 	{
 		// Computes m_univ / 2^{kappa_tilde*i}
-		CHECK_CALL(univ_znx_to_biv(params_glwe, glwe_biv_msg, m_univ, params_glwegadget->kappa_tilde * i),
+		CHECK_CALL(pvda_znx_to_biv(module, &glwe_biv_msg->v, m_univ, params_glwegadget->kappa_tilde * i),
 		           "univ_to_biv failed in compute_phase_ij");
 
-		CHECK_CALL(biv_random_noise(module, params_glwe, glwe_biv_noise),
+		CHECK_CALL(pvda_glwe_sample_noise(module, params_glwe, &glwe_biv_noise->v),
 		           "Noise sampling failed in GLWEGadget encryption");
-		CHECK_CALL(biv_add(module, glwe_biv_msg, glwe_biv_msg, glwe_biv_noise),
+		CHECK_CALL(pvda_biv_add(module, &glwe_biv_msg->v, &glwe_biv_msg->v, &glwe_biv_noise->v),
 		           "Noise addition failed in GLWEGadget encryption");
 
 		// View on the result position
 		GLWECiphertext glwe_ct = glwegadget_glwe_view(res, i);
 
-		//Compute: bivGLWE(glwe_biv_msg) into glwe_vec (ie, add A * S)
-		CHECK_CALL(glwe_secret_encrypt_phase(module, &glwe_ct, sk_prep, glwe_biv_msg),
+		//Compute: bivGLWE(&glwe_biv_msg->v) into glwe_vec (ie, add A * S)
+		CHECK_CALL(glwe_secret_encrypt_phase(module, &glwe_ct, sk_prep, &glwe_biv_msg->v),
 		           "glwe masking failed in a GLWEGadget encryption");
 	}
 
 	status = 0;
 
 cleanup:
-	delete_biv(glwe_biv_msg);
-	delete_biv(glwe_biv_noise);
+	pvda_biv_free(glwe_biv_msg);
+	pvda_biv_free(glwe_biv_noise);
 
 	return status;
 }
 
 int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* res,
                                      const GLWEGadgetParams* params_glwegadget, const GLWESecretKeyPrepared* sk_prep,
-                                     const PolyUnivZnx* m_univ, uint64_t d)
+                                     const PvdaZnx* m_univ, uint64_t d)
 {
 	int status = -1;
 
 	const GLWEParams* params_glwe = res->params;
 
-	PolyBiv* glwe_biv_msg    = new_biv(params_glwe);
-	PolyBiv* glwe_biv_tmp    = new_biv(params_glwe);
-	PolyBiv* glwe_biv_noise  = new_biv(params_glwe);
-	PolyUnivZnx* pol_encrypt = new_univ_znx(params_glwe);
+	PvdaBiv* glwe_biv_msg   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* glwe_biv_tmp   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* glwe_biv_noise = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaZnx* pol_encrypt    = pvda_znx_new(params_glwe->nn);
 	CHECK_ALLOC(glwe_biv_msg, "alloc failed in GLWEGadget encryption");
 	CHECK_ALLOC(glwe_biv_tmp, "alloc failed in GLWEGadget encryption");
 	CHECK_ALLOC(glwe_biv_noise, "alloc failed in GLWEGadget encryption");
@@ -111,26 +111,27 @@ int glwegadget_packed_secret_encrypt(const PvdaBackend* module, GLWECiphertext* 
 	{
 		//TODO: Can be optimised by actually only doing memset on the non-zero bytes.
 		// The performance gained should be negligible and the potential for bugs is moderate.
-		memset(pol_encrypt, 0, univ_znx_bytes(params_glwe));
-		memcpy(pol_encrypt + (i - 1) * d, m_univ, d * sizeof(PolyUnivZnx));
-		CHECK_CALL(univ_znx_to_biv(params_glwe, glwe_biv_tmp, pol_encrypt, params_glwegadget->kappa_tilde * i + divlog),
+		memset(pol_encrypt->ptr, 0, pol_encrypt->nn * sizeof(int64_t));
+		memcpy(pol_encrypt->ptr + (i - 1) * d, m_univ->ptr, d * sizeof(int64_t));
+		CHECK_CALL(pvda_znx_to_biv(module, &glwe_biv_tmp->v, pol_encrypt, params_glwegadget->kappa_tilde * i + divlog),
 		           "univ_to_biv failed in compute_phase_ij");
-		biv_add(module, glwe_biv_msg, glwe_biv_msg, glwe_biv_tmp);
+		pvda_biv_add(module, &glwe_biv_msg->v, &glwe_biv_msg->v, &glwe_biv_tmp->v);
 	}
-	CHECK_CALL(biv_random_noise(module, params_glwe, glwe_biv_noise), "Noise sampling failed in GLWEGadget encryption");
-	CHECK_CALL(biv_add(module, glwe_biv_msg, glwe_biv_msg, glwe_biv_noise),
+	CHECK_CALL(pvda_glwe_sample_noise(module, params_glwe, &glwe_biv_noise->v),
+	           "Noise sampling failed in GLWEGadget encryption");
+	CHECK_CALL(pvda_biv_add(module, &glwe_biv_msg->v, &glwe_biv_msg->v, &glwe_biv_noise->v),
 	           "Noise addition failed in GLWEGadget encryption");
 
-	CHECK_CALL(glwe_secret_encrypt_phase(module, res, sk_prep, glwe_biv_msg),
+	CHECK_CALL(glwe_secret_encrypt_phase(module, res, sk_prep, &glwe_biv_msg->v),
 	           "glwe masking failed in a GLWEGadget encryption");
 
 	status = 0;
 
 cleanup:
-	delete_biv(glwe_biv_msg);
-	delete_biv(glwe_biv_tmp);
-	delete_biv(glwe_biv_noise);
-	delete_univ_znx(pol_encrypt);
+	pvda_biv_free(glwe_biv_msg);
+	pvda_biv_free(glwe_biv_tmp);
+	pvda_biv_free(glwe_biv_noise);
+	pvda_znx_free(pol_encrypt);
 
 	return status;
 }
@@ -182,8 +183,12 @@ int glwegadget_prepare(const PvdaBackend* module, GLWEGadgetCiphertextPrep* glwe
 	size_t nrows = glwegadget_prep_ct->params->l_tilde;
 	size_t ncols = glwe_params_n_limbs(glwegadget_prep_ct->params->params_glwe);
 
-	uint64_t nn         = glwegadget_prep_ct->params->params_glwe->nn;
-	PolyBiv gadget_flat = biv_view(nn, nrows * ncols, (int64_t)nn, glwegadget_ct->mat);
+	uint64_t nn             = glwegadget_prep_ct->params->params_glwe->nn;
+	PvdaBivView gadget_flat = {.nn        = nn,
+	                           .nb_limbs  = nrows * ncols,
+	                           .log2_base = glwegadget_prep_ct->params->params_glwe->kappa,
+	                           .stride    = (int64_t)nn,
+	                           .ptr       = glwegadget_ct->mat};
 	CHECK_CALL(pvdai_mat_coef_to_prep(module, glwegadget_prep_ct->mat, &gadget_flat, nrows, ncols, NULL),
 	           "VMP prepare for GLWEGadget prepare failed");
 

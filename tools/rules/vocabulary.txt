@@ -23,6 +23,7 @@ encode decode sample extract expand trace
 external product cmux
 init count bytes size print
 svp vmp take release is
+load store
 invert
 
 [qualifiers]
@@ -36,3 +37,4 @@ to from of at by with
 limb limbs bits base pow2 type seeded default available root
 stderr callback level message error
 leading zeros ones scalar abs unit round up mod torus distance log2 ceil
+nn noise spqlios

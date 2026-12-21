@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "core/ggsw/ggsw_arithmetic.h"
 #include "core/glwe/glwe_arithmetic.h"
 #include "core/glwe/glwe_ciphertext.h"
@@ -12,10 +12,11 @@
 #include "ggsw_params.h"
 #include "glwe_params.h"
 #include "hebits.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 /** The test is done without error, it is a proof of concept*/
 PVDA_TEST_P(hebits_cmux_unprepared, without_error, PvdaTstParams, default_params_fn)
@@ -31,56 +32,56 @@ PVDA_TEST_P(hebits_cmux_unprepared, without_error, PvdaTstParams, default_params
 
 	GGSWCiphertext* ggsw = new_ggsw(params_ggsw);
 
-	PolyUnivTnX* m1 = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m2 = new_univ_tnx(params_glwe);
+	PvdaTnx* m1 = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m2 = pvda_tnx_new(params_glwe->nn);
 
 	GLWECiphertext* glwe1 = new_glwe(params_glwe);
 	GLWECiphertext* glwe2 = new_glwe(params_glwe);
 	GLWECiphertext* res   = new_glwe(params_glwe);
 
-	PolyBiv* res_biv     = new_biv(params_glwe);
-	PolyUnivTnX* res_tnx = new_univ_tnx(params_glwe);
+	PvdaBiv* res_biv = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaTnx* res_tnx = pvda_tnx_new(params_glwe->nn);
 
-	PolyUnivZnx* m_sel = new_univ_znx(params_glwe);
+	PvdaZnx* m_sel = pvda_znx_new(params_glwe->nn);
 
 	glwe_sk_random_uniform(module, sk_ggsw, 3);
 	glwe_sk_prepare(module, sk_glwe_prep, sk_ggsw);
 
-	univ_znx_random_uniform_pow2(module, (PolyUnivZnx*)m1, params_glwe->nn, 62);
-	univ_znx_random_uniform_pow2(module, (PolyUnivZnx*)m2, params_glwe->nn, 62);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &(PvdaZnx){.nn = m1->nn, .ptr = (int64_t*)m1->ptr}, 62);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &(PvdaZnx){.nn = m2->nn, .ptr = (int64_t*)m2->ptr}, 62);
 
 	glwe_secret_encrypt_tnx(module, glwe1, sk_glwe_prep, m1);
 	glwe_secret_encrypt_tnx(module, glwe2, sk_glwe_prep, m2);
 
 	//Case 0:
-	memset(m_sel, 0, univ_znx_bytes(params_glwe));
+	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 
 	hebits_cmux_unprepared(module, res, glwe1, glwe2, ggsw, 1);
 
-	glwe_secret_decrypt(module, res_biv, sk_glwe_prep, res);
+	glwe_secret_decrypt(module, &res_biv->v, sk_glwe_prep, res);
 
-	biv_to_univ_tnx(params_glwe, res_tnx, res_biv, 0);
+	pvda_biv_to_tnx(module, res_tnx, &res_biv->v, 0);
 
 	int decomp_noise_bits = 15;  //TODO: put a real threshold
-	assert_tnx_close_enough_vec(res_tnx, m1, params_glwe->nn, decomp_noise_bits);
+	assert_tnx_close_enough_vec(res_tnx->ptr, m1->ptr, params_glwe->nn, decomp_noise_bits);
 
 	//Case 1:
 	//
 	//
-	m_sel[0] = 1;
+	m_sel->ptr[0] = 1;
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 
 	hebits_cmux_unprepared(module, res, glwe1, glwe2, ggsw, 1);
 
-	glwe_secret_decrypt(module, res_biv, sk_glwe_prep, res);
+	glwe_secret_decrypt(module, &res_biv->v, sk_glwe_prep, res);
 
-	biv_to_univ_tnx(params_glwe, res_tnx, res_biv, 0);
+	pvda_biv_to_tnx(module, res_tnx, &res_biv->v, 0);
 
-	assert_tnx_close_enough_vec(res_tnx, m2, params_glwe->nn, decomp_noise_bits);
+	assert_tnx_close_enough_vec(res_tnx->ptr, m2->ptr, params_glwe->nn, decomp_noise_bits);
 
-	delete_univ_tnx(m1);
-	delete_univ_tnx(m2);
+	pvda_tnx_free(m1);
+	pvda_tnx_free(m2);
 
 	delete_glwe(glwe1);
 	delete_glwe(glwe2);
@@ -88,9 +89,9 @@ PVDA_TEST_P(hebits_cmux_unprepared, without_error, PvdaTstParams, default_params
 
 	delete_ggsw(ggsw);
 
-	delete_biv(res_biv);
-	delete_univ_tnx(res_tnx);
-	delete_univ_znx(m_sel);
+	pvda_biv_free(res_biv);
+	pvda_tnx_free(res_tnx);
+	pvda_znx_free(m_sel);
 
 	delete_glwe_secret_key(sk_ggsw);
 	delete_glwe_secret_key_prepared(sk_glwe_prep);
@@ -112,32 +113,32 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 	GGSWCiphertext* ggsw          = new_ggsw(params_ggsw);
 	GGSWCiphertextPrep* ggsw_prep = new_ggsw_prep(module, params_ggsw);
 
-	PolyUnivTnX* m1 = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m2 = new_univ_tnx(params_glwe);
+	PvdaTnx* m1 = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m2 = pvda_tnx_new(params_glwe->nn);
 
 	GLWECiphertext* glwe1 = new_glwe(params_glwe);
 	GLWECiphertext* glwe2 = new_glwe(params_glwe);
 	GLWECiphertext* res   = new_glwe(params_glwe);
 
-	PolyBiv* res_biv     = new_biv(params_glwe);
-	PolyUnivTnX* res_tnx = new_univ_tnx(params_glwe);
+	PvdaBiv* res_biv = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaTnx* res_tnx = pvda_tnx_new(params_glwe->nn);
 
-	PolyUnivZnx* m_sel = new_univ_znx(params_glwe);
+	PvdaZnx* m_sel = pvda_znx_new(params_glwe->nn);
 
 	//Generate a secret key
 	glwe_sk_random_uniform(module, sk_ggsw, 3);
 	glwe_sk_prepare(module, sk_glwe_prep, sk_ggsw);
 
 	// Generate random inputs for the Mux gate
-	univ_znx_random_uniform_pow2(module, (PolyUnivZnx*)m1, params_glwe->nn, 62);
-	univ_znx_random_uniform_pow2(module, (PolyUnivZnx*)m2, params_glwe->nn, 62);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &(PvdaZnx){.nn = m1->nn, .ptr = (int64_t*)m1->ptr}, 62);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &(PvdaZnx){.nn = m2->nn, .ptr = (int64_t*)m2->ptr}, 62);
 
 	// Encrypt (to GLWE) the inputs
 	glwe_secret_encrypt_tnx(module, glwe1, sk_glwe_prep, m1);
 	glwe_secret_encrypt_tnx(module, glwe2, sk_glwe_prep, m2);
 
 	//Case 0:
-	memset(m_sel, 0, univ_znx_bytes(params_glwe));
+	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
 	// Encrypt a 0 into ggsw to have a selection signal of 0
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 	// Prepare the ggsw
@@ -148,16 +149,16 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 
 	// Check that indeed res is an encryption of m1 with at least the decomp_noise_bits MSB
 	// equal to m1
-	glwe_secret_decrypt(module, res_biv, sk_glwe_prep, res);
-	biv_to_univ_tnx(params_glwe, res_tnx, res_biv, 0);
+	glwe_secret_decrypt(module, &res_biv->v, sk_glwe_prep, res);
+	pvda_biv_to_tnx(module, res_tnx, &res_biv->v, 0);
 	int decomp_noise_bits = 15;  //TODO: put a real threshold
-	assert_tnx_close_enough_vec(res_tnx, m1, params_glwe->nn, decomp_noise_bits);
+	assert_tnx_close_enough_vec(res_tnx->ptr, m1->ptr, params_glwe->nn, decomp_noise_bits);
 
 	//Case 1:
 	//
 
 	// Encrypt a 1 into ggsw to have a selection signal of 2
-	m_sel[0] = 1;
+	m_sel->ptr[0] = 1;
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 	// Prepare the ggsw
 	ggsw_prepare(module, ggsw_prep, ggsw);
@@ -168,12 +169,12 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 
 	// Check that indeed res is an encryption of m1 with at least the decomp_noise_bits MSB
 	// equal to m2
-	glwe_secret_decrypt(module, res_biv, sk_glwe_prep, res);
-	biv_to_univ_tnx(params_glwe, res_tnx, res_biv, 0);
-	assert_tnx_close_enough_vec(res_tnx, m2, params_glwe->nn, decomp_noise_bits);
+	glwe_secret_decrypt(module, &res_biv->v, sk_glwe_prep, res);
+	pvda_biv_to_tnx(module, res_tnx, &res_biv->v, 0);
+	assert_tnx_close_enough_vec(res_tnx->ptr, m2->ptr, params_glwe->nn, decomp_noise_bits);
 
-	delete_univ_tnx(m1);
-	delete_univ_tnx(m2);
+	pvda_tnx_free(m1);
+	pvda_tnx_free(m2);
 
 	delete_glwe(glwe1);
 	delete_glwe(glwe2);
@@ -182,9 +183,9 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 	delete_ggsw(ggsw);
 	delete_ggsw_prep(ggsw_prep);
 
-	delete_biv(res_biv);
-	delete_univ_tnx(res_tnx);
-	delete_univ_znx(m_sel);
+	pvda_biv_free(res_biv);
+	pvda_tnx_free(res_tnx);
+	pvda_znx_free(m_sel);
 
 	delete_glwe_secret_key(sk_ggsw);
 	delete_glwe_secret_key_prepared(sk_glwe_prep);
@@ -206,32 +207,32 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 	GGSWCiphertext* ggsw          = new_ggsw(params_ggsw);
 	GGSWCiphertextPrep* ggsw_prep = new_ggsw_prep(module, params_ggsw);
 
-	PolyUnivTnX* m1 = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m2 = new_univ_tnx(params_glwe);
+	PvdaTnx* m1 = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m2 = pvda_tnx_new(params_glwe->nn);
 
 	GLWECiphertext* glwe1 = new_glwe(params_glwe);
 	GLWECiphertext* glwe2 = new_glwe(params_glwe);
 	GLWECiphertext* res   = new_glwe(params_glwe);
 
-	PolyBiv* res_biv     = new_biv(params_glwe);
-	PolyUnivTnX* res_tnx = new_univ_tnx(params_glwe);
+	PvdaBiv* res_biv = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaTnx* res_tnx = pvda_tnx_new(params_glwe->nn);
 
-	PolyUnivZnx* m_sel = new_univ_znx(params_glwe);
+	PvdaZnx* m_sel = pvda_znx_new(params_glwe->nn);
 
 	//Generate a secret key
 	glwe_sk_random_uniform(module, sk_ggsw, 3);
 	glwe_sk_prepare(module, sk_glwe_prep, sk_ggsw);
 
 	// Generate random inputs for the Mux gate
-	univ_znx_random_uniform_pow2(module, (PolyUnivZnx*)m1, params_glwe->nn, 62);
-	univ_znx_random_uniform_pow2(module, (PolyUnivZnx*)m2, params_glwe->nn, 62);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &(PvdaZnx){.nn = m1->nn, .ptr = (int64_t*)m1->ptr}, 62);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &(PvdaZnx){.nn = m2->nn, .ptr = (int64_t*)m2->ptr}, 62);
 
 	// Encrypt (to GLWE) the inputs
 	glwe_secret_encrypt_tnx(module, glwe1, sk_glwe_prep, m1);
 	glwe_secret_encrypt_tnx(module, glwe2, sk_glwe_prep, m2);
 
 	//Case 0:
-	memset(m_sel, 0, univ_znx_bytes(params_glwe));
+	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
 	// Encrypt a 0 into ggsw to have a selection signal of 0
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 	// Prepare the ggsw
@@ -242,16 +243,16 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 
 	// Check that indeed res is an encryption of m1 with at least the decomp_noise_bits MSB
 	// equal to m1
-	glwe_secret_decrypt(module, res_biv, sk_glwe_prep, res);
-	biv_to_univ_tnx(params_glwe, res_tnx, res_biv, 0);
+	glwe_secret_decrypt(module, &res_biv->v, sk_glwe_prep, res);
+	pvda_biv_to_tnx(module, res_tnx, &res_biv->v, 0);
 	int decomp_noise_bits = 5;  //TODO: put a real threshold
-	assert_tnx_close_enough_vec(res_tnx, m1, params_glwe->nn, decomp_noise_bits);
+	assert_tnx_close_enough_vec(res_tnx->ptr, m1->ptr, params_glwe->nn, decomp_noise_bits);
 
 	//Case 1:
 	//
 
 	// Encrypt a 1 into ggsw to have a selection signal of 2
-	m_sel[0] = 1;
+	m_sel->ptr[0] = 1;
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 	// Prepare the ggsw
 	ggsw_prepare(module, ggsw_prep, ggsw);
@@ -262,12 +263,12 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 
 	// Check that indeed res is an encryption of m1 with at least the decomp_noise_bits MSB
 	// equal to m2
-	glwe_secret_decrypt(module, res_biv, sk_glwe_prep, res);
-	biv_to_univ_tnx(params_glwe, res_tnx, res_biv, 0);
-	assert_tnx_close_enough_vec(res_tnx, m2, params_glwe->nn, decomp_noise_bits);
+	glwe_secret_decrypt(module, &res_biv->v, sk_glwe_prep, res);
+	pvda_biv_to_tnx(module, res_tnx, &res_biv->v, 0);
+	assert_tnx_close_enough_vec(res_tnx->ptr, m2->ptr, params_glwe->nn, decomp_noise_bits);
 
-	delete_univ_tnx(m1);
-	delete_univ_tnx(m2);
+	pvda_tnx_free(m1);
+	pvda_tnx_free(m2);
 
 	delete_glwe(glwe1);
 	delete_glwe(glwe2);
@@ -276,9 +277,9 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 	delete_ggsw(ggsw);
 	delete_ggsw_prep(ggsw_prep);
 
-	delete_biv(res_biv);
-	delete_univ_tnx(res_tnx);
-	delete_univ_znx(m_sel);
+	pvda_biv_free(res_biv);
+	pvda_tnx_free(res_tnx);
+	pvda_znx_free(m_sel);
 
 	delete_glwe_secret_key(sk_ggsw);
 	delete_glwe_secret_key_prepared(sk_glwe_prep);
@@ -303,15 +304,15 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 	int selections[] = {0, 1, 2, 3, 5, 7, 8, 13, 17, 31, 32, 33, 34};
 
 	// The original unencrypted inputs
-	PolyUnivTnX* ms[num_msgs];
+	PvdaTnx* ms[num_msgs];
 
 	GLWECiphertext* glwes[num_msgs];
 	GLWECiphertext* res = new_glwe(params_glwe);
 
-	PolyBiv* res_biv     = new_biv(params_glwe);
-	PolyUnivTnX* res_tnx = new_univ_tnx(params_glwe);
+	PvdaBiv* res_biv = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaTnx* res_tnx = pvda_tnx_new(params_glwe->nn);
 
-	PolyUnivZnx* m_sel = new_univ_znx(params_glwe);
+	PvdaZnx* m_sel = pvda_znx_new(params_glwe->nn);
 
 	glwe_sk_random_uniform(module, sk_ggsw, 2);
 	glwe_sk_prepare(module, sk_glwe_prep, sk_ggsw);
@@ -319,20 +320,20 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 	//Generate the inputs, in plaintext at ms and encrypted at glwes
 	for (int i = 0; i < num_msgs; ++i)
 	{
-		ms[i] = new_univ_tnx(params_glwe);
-		memset(ms[i], 0, univ_tnx_bytes(params_glwe));
+		ms[i]    = pvda_tnx_new(params_glwe->nn);
 		glwes[i] = new_glwe(params_glwe);
-		univ_znx_random_uniform_pow2(module, (PolyUnivZnx*)ms[i], params_glwe->nn, 64);
+		pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
+		                             &(PvdaZnx){.nn = ms[i]->nn, .ptr = (int64_t*)ms[i]->ptr}, 64);
 		glwe_secret_encrypt_tnx(module, glwes[i], sk_glwe_prep, ms[i]);
 	}
 
 	// Prepare a GGSW for 0 and another for 1
-	memset(m_sel, 0, univ_znx_bytes(params_glwe));
+	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 
 	ggsw_prepare(module, ggsw_prep0, ggsw);
 
-	m_sel[0] = 1;
+	m_sel->ptr[0] = 1;
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel);
 
 	ggsw_prepare(module, ggsw_prep1, ggsw);
@@ -365,16 +366,16 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 		                 msgs_log2, 0);
 		glwe_normalize(module, res, res);
 
-		glwe_secret_decrypt(module, res_biv, sk_glwe_prep, res);
-		biv_to_univ_tnx(params_glwe, res_tnx, res_biv, 0);
+		glwe_secret_decrypt(module, &res_biv->v, sk_glwe_prep, res);
+		pvda_biv_to_tnx(module, res_tnx, &res_biv->v, 0);
 
 		int decomp_noise_bits = 10;
-		assert_tnx_close_enough_vec(res_tnx, ms[sel], params_glwe->nn, decomp_noise_bits);
+		assert_tnx_close_enough_vec(res_tnx->ptr, ms[sel]->ptr, params_glwe->nn, decomp_noise_bits);
 	}
 
 	for (int i = 0; i < num_msgs; ++i)
 	{
-		delete_univ_tnx(ms[i]);
+		pvda_tnx_free(ms[i]);
 		delete_glwe(glwes[i]);
 	}
 	delete_glwe(res);
@@ -383,9 +384,9 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 	delete_ggsw_prep(ggsw_prep0);
 	delete_ggsw_prep(ggsw_prep1);
 
-	delete_biv(res_biv);
-	delete_univ_tnx(res_tnx);
-	delete_univ_znx(m_sel);
+	pvda_biv_free(res_biv);
+	pvda_tnx_free(res_tnx);
+	pvda_znx_free(m_sel);
 
 	delete_glwe_secret_key(sk_ggsw);
 	delete_glwe_secret_key_prepared(sk_glwe_prep);

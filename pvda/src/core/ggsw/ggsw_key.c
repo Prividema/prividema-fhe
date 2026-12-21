@@ -5,8 +5,8 @@
 
 #include "common/error_internal.h"
 #include "glwe_key.h"
-#include "random_polynomial.h"
-#include "univariate_polynomial.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 
 int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPrep** ggsw_ksks,
                                     const GGSWParams* params_ggsw, const GLWESecretKeyPrepared* sk_prep)
@@ -15,9 +15,9 @@ int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPre
 	uint64_t nn = params_ggsw->params_glwe->nn;
 	uint64_t k  = params_ggsw->params_glwe->k;
 
-	PolyUnivZnx* neg_sk_i    = NULL;
+	PvdaZnx* neg_sk_i        = NULL;
 	GGSWCiphertext* tmp_ggsw = NULL;
-	neg_sk_i                 = new_univ_znx(params_ggsw->params_glwe);
+	neg_sk_i                 = pvda_znx_new(params_ggsw->params_glwe->nn);
 	CHECK_ALLOC(neg_sk_i, "allocation failed in ggsw ksk generation");
 
 	tmp_ggsw = new_ggsw(params_ggsw);
@@ -31,7 +31,7 @@ int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPre
 		}
 		for (uint64_t p = 0; p < nn; ++p)
 		{
-			neg_sk_i[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)[p];
+			neg_sk_i->ptr[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)->ptr[p];
 		}
 		CHECK_CALL(ggsw_secret_encrypt(module, tmp_ggsw, sk_prep, neg_sk_i),
 		           "GGSW encryption failed in GGSW KSK generation");
@@ -41,7 +41,7 @@ int glwegadget_to_ggsw_ksk_generate(const PvdaBackend* module, GGSWCiphertextPre
 	status = 0;
 cleanup:
 	delete_ggsw(tmp_ggsw);
-	delete_univ_znx(neg_sk_i);
+	pvda_znx_free(neg_sk_i);
 	return status;
 }
 

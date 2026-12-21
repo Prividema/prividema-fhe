@@ -1,12 +1,5 @@
 # Known violations of tools/rules/check_rules.py. This list only shrinks: fix a violation, then
 # remove its line (or run the checker with --update-baseline and check that it only removed lines).
-layers	pvda/include/core/polynomial/bivariate_polynomial.h	poly includes core header pvda/include/core/glwe/glwe_params.h
-layers	pvda/include/core/polynomial/random_polynomial.h	poly includes core header pvda/include/core/glwe/glwe_params.h
-layers	pvda/include/core/polynomial/univariate_polynomial.h	poly includes core header pvda/include/core/glwe/glwe_params.h
-layers	pvda/src/core/polynomial/bivariate_polynomial.c	poly includes core header pvda/include/core/glwe/glwe_params.h
-naming	adapter/include/backend.h	function pvda_delete_backend: unknown word(s) delete
-naming	adapter/include/backend.h	function pvda_module_extract_nn: unknown word(s) module, nn
-naming	adapter/include/backend.h	function pvda_new_spqlios_backend: unknown word(s) spqlios
 naming	libpvda_schemes.a	exported symbol hebits_cmux without the pvda_/pvdai_ prefix
 naming	libpvda_schemes.a	exported symbol hebits_cmux_tree without the pvda_/pvdai_ prefix
 naming	libpvda_schemes.a	exported symbol hebits_cmux_unprepared without the pvda_/pvdai_ prefix
@@ -78,39 +71,11 @@ naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand_ggsw_prepare
 naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand_prepared without the pvda_/pvdai_ prefix
 naming	libpvdaggsw.a	exported symbol packed_glwegadget_trace_expand_prepared_single without the pvda_/pvdai_ prefix
 naming	libpvdaggsw.a	exported symbol print_coefs_gad without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_add without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_automorphism without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_bytes without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_coef_number without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_dft_random_uniform_pow2 without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_from_dft without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_normalize without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_random_binomial without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_random_noise without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_random_normal without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_random_uniform without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_random_uniform_pow2 without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_sub without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_to_dft without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_to_prep without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_to_univ_rnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_to_univ_tnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_to_univ_znx_mp without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol biv_view without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_biv_dft without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_biv_prep without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol delete_glwe without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol delete_glwe_dft without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol delete_glwe_params without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol delete_glwe_secret_key without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol delete_glwe_secret_key_prepared without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_univ_rnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_univ_svp_prep without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_univ_tnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_univ_znx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_univ_znx_dft without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol delete_univ_znx_mp without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol glwe_add without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol glwe_as_biv without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol glwe_bivariate_epsilon without the pvda_/pvdai_ prefix
@@ -142,57 +107,11 @@ naming	libpvdaglwe.a	exported symbol glwe_sk_random_binary without the pvda_/pvd
 naming	libpvdaglwe.a	exported symbol glwe_sk_random_ternary without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol glwe_sk_random_uniform without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol glwe_sub without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_biv_custom_params without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_biv_dft without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_biv_dft_custom_params without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_biv_prep without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_biv_prep_custom_params without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol new_glwe without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol new_glwe_dft without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol new_glwe_params without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol new_glwe_secret_key without the pvda_/pvdai_ prefix
 naming	libpvdaglwe.a	exported symbol new_glwe_secret_key_prepared without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_univ_rnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_univ_svp_prep without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_univ_tnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_univ_znx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_univ_znx_dft without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol new_univ_znx_mp without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol print_coefs_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol print_poly_univ_RnX without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol print_poly_univ_TnX without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol print_poly_univ_ZnX without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol print_poly_univ_ZnX_mp without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol printf_poly_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_dft_to_znx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_rnx_bytes without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_rnx_random_normal without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_rnx_random_uniform without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_rnx_to_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_rnx_to_biv_low_precision without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_rnx_to_tnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_tnx_bytes without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_tnx_random_normal without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_tnx_random_uniform without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_tnx_to_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_tnx_to_biv_low_precision without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_tnx_to_rnx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_bytes without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_mp_bytes without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_mp_random_uniform without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_mp_to_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_mp_to_znx without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_random_binary without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_random_binomial without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_random_normal without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_random_ternary without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_random_uniform without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_random_uniform_pow2 without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_to_biv without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_to_dft without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_to_svp_prep without the pvda_/pvdai_ prefix
-naming	libpvdaglwe.a	exported symbol univ_znx_to_znx_mp without the pvda_/pvdai_ prefix
 naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_add: function without the pvda_ prefix
 naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_external_product: function without the pvda_ prefix
 naming	pvda/include/core/ggsw/ggsw_arithmetic.h	function ggsw_external_product_to_dft: function without the pvda_ prefix
@@ -343,81 +262,6 @@ naming	pvda/include/core/glwe/glwe_params.h	tag glwe_ct_params: struct, union or
 naming	pvda/include/core/glwe/glwe_params.h	tag noise_type_t: struct, union or enum tag must be pvda_<words>
 naming	pvda/include/core/glwe/glwe_params.h	type GLWEParams: type must be Pvda<Words>
 naming	pvda/include/core/glwe/glwe_params.h	type NoiseType: type must be Pvda<Words>
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_add: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_automorphism: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_bytes: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_coef_number: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_from_dft: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_normalize: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_sub: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_dft: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_prep: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_univ_rnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_univ_tnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_to_univ_znx_mp: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function biv_view: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function delete_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function delete_biv_dft: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function delete_biv_prep: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_custom_params: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_dft: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_dft_custom_params: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_prep: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function new_biv_prep_custom_params: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function print_coefs_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function printf_poly_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_rnx_to_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_tnx_to_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_znx_mp_to_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	function univ_znx_to_biv: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/bivariate_polynomial.h	guard BIVARIATE_POLYNOMIAL_H: include guard must be PVDA_<PATH>_H
-naming	pvda/include/core/polynomial/random_polynomial.h	function biv_dft_random_uniform_pow2: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_binomial: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_noise: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_normal: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_uniform: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function biv_random_uniform_pow2: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_rnx_random_normal: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_rnx_random_uniform: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_tnx_random_normal: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_tnx_random_uniform: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_mp_random_uniform: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_binary: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_binomial: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_normal: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_ternary: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_uniform: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	function univ_znx_random_uniform_pow2: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/random_polynomial.h	guard RANDOM_POLYNOMIAL_H: include guard must be PVDA_<PATH>_H
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_rnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_svp_prep: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_tnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_znx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_znx_dft: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function delete_univ_znx_mp: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_rnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_svp_prep: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_tnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_znx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_znx_dft: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function new_univ_znx_mp: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_RnX: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_TnX: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_ZnX: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function print_poly_univ_ZnX_mp: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_dft_to_znx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_rnx_bytes: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_rnx_to_tnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_tnx_bytes: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_tnx_to_rnx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_bytes: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_mp_bytes: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_mp_to_znx: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_to_dft: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_to_svp_prep: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	function univ_znx_to_znx_mp: function without the pvda_ prefix
-naming	pvda/include/core/polynomial/univariate_polynomial.h	guard UNIVARIATE_POLYNOMIAL_H: include guard must be PVDA_<PATH>_H
 naming	pvda/include/schemes/hebits.h	function hebits_cmux: function without the pvda_ prefix
 naming	pvda/include/schemes/hebits.h	function hebits_cmux_tree: function without the pvda_ prefix
 naming	pvda/include/schemes/hebits.h	function hebits_cmux_unprepared: function without the pvda_ prefix
@@ -430,18 +274,6 @@ naming	pvda/include/schemes/heint.h	function heint_encode: function without the 
 naming	pvda/include/schemes/heint.h	function internal_slow_intt_heint: function without the pvda_ prefix
 naming	pvda/include/schemes/heint.h	function internal_slow_ntt_heint: function without the pvda_ prefix
 naming	pvda/include/schemes/heint.h	guard HEINT_H: include guard must be PVDA_<PATH>_H
-naming	pvda/include/types/pvda_types.h	tag poly_biv_t: struct, union or enum tag must be pvda_<words>
-naming	pvda/include/types/pvda_types.h	tag poly_univ_znx_mp_t: struct, union or enum tag must be pvda_<words>
-naming	pvda/include/types/pvda_types.h	type BE_PolyBivDFT: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type BE_PolyBivVmpPrep: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type BE_PolyMatVmpPrep: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type BE_PolyUnivSvpPrep: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type BE_PolyUnivZnxDFT: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type PolyBiv: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type PolyUnivRnX: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type PolyUnivTnX: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type PolyUnivZnx: type must be Pvda<Words>
-naming	pvda/include/types/pvda_types.h	type PolyUnivZnxMP: type must be Pvda<Words>
 naming	src/common/error_internal.h	macro CHECK_ALLOC: macro must be PVDA_UPPER_SNAKE
 naming	src/common/error_internal.h	macro CHECK_ALLOC_LABEL: macro must be PVDA_UPPER_SNAKE
 naming	src/common/error_internal.h	macro CHECK_CALL: macro must be PVDA_UPPER_SNAKE

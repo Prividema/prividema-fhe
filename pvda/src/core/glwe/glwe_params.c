@@ -2,8 +2,13 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
+#include "adapter/backend_internal.h"
 #include "common/error_internal.h"
+#include "common/log_internal.h"
+#include "pvda/common/status.h"
+#include "pvda/poly/sample.h"
 
 GLWEParams* new_glwe_params(uint64_t nn, uint64_t k, uint64_t kappa, uint64_t nb_limbs, double sigma,
                             NoiseType noise_type)
@@ -119,4 +124,51 @@ uint64_t glwe_coef_number(const GLWEParams* params_glwe) { return glwe_params_n_
 double glwe_bivariate_epsilon(const GLWEParams* params_glwe)
 {
 	return ldexp(1.0, -(int)(glwe_params_l_b(params_glwe) * params_glwe->kappa));
+}
+
+/** @brief Samples the nn integer noise coefficients of the last limb, according to the noise type. */
+static int sample_last_limb_noise(const PvdaBackend* module, const GLWEParams* params_glwe, PvdaZnx* err)
+{
+	PvdaRng* rng = pvdai_backend_get_rng(module);
+	switch (params_glwe->noise_type)
+	{
+		case NOISE_UNIFORM_POWER_OF_TWO:
+			if (params_glwe->fast_uniform_nb_bits == 0) break;
+			return pvda_znx_sample_uniform_pow2(rng, err, params_glwe->fast_uniform_nb_bits);
+		case NOISE_UNIFORM:
+			return pvda_znx_sample_uniform(rng, err, -params_glwe->uniform_range, params_glwe->uniform_range);
+		case NOISE_BINOMIAL:
+			return pvda_znx_sample_binomial(rng, err, params_glwe->binomial_n / 2);
+		case NOISE_NORMAL: {
+			double rescaled =
+			    ldexp(params_glwe->normal_sigma, (int)params_glwe->kappa * (int)glwe_params_l_a(params_glwe));
+			if (rescaled == 0) break;
+			return pvda_znx_sample_normal(rng, err, rescaled);
+		}
+		default:
+			return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "Noise type not implemented");
+	}
+	pvdai_log_print(PVDA_LOG_WARN, "Using error/noise with stdev 0");
+	memset(err->ptr, 0, err->nn * sizeof(int64_t));
+	return 0;
+}
+
+int pvda_glwe_sample_noise(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* res)
+{
+	PvdaStatus status = PVDA_STATUS_OK;
+	int64_t* buf      = NULL;
+	uint64_t l_a      = glwe_params_l_a(params_glwe);
+	if (res->nn != params_glwe->nn || res->nb_limbs < l_a)
+		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_glwe_sample_noise: res does not match the parameters");
+
+	uint64_t nn = res->nn;
+	buf         = calloc(res->nb_limbs * nn, sizeof(int64_t));
+	PVDA_TRY_ALLOC(buf);
+	PvdaZnx err = {.nn = nn, .ptr = buf + (l_a - 1) * nn};
+	PVDA_TRY(sample_last_limb_noise(module, params_glwe, &err));
+	PVDA_TRY(pvdai_biv_load(module, res, buf));
+
+cleanup:
+	free(buf);
+	return status;
 }

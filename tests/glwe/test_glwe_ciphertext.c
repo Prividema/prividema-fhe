@@ -1,14 +1,14 @@
 
 #include <stdint.h>
 
-#include "backend_internal.h"
+#include "adapter/backend_internal.h"
 #include "core/glwe/glwe_ciphertext.h"
 #include "glwe_arithmetic.h"
 #include "glwe_params.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 #define NLIMBSBASE (params_glwe->k * glwe_params_l_a(params_glwe) + glwe_params_l_b(params_glwe))
 //! COMMON PART (begin)
@@ -85,14 +85,20 @@ PVDA_TEST_P(glwe_add, basic, PvdaTstParams, default_params_fn)
 	GLWECiphertext* sum_computed = new_glwe(params_glwe);
 
 	// Draws in Zn[X] the bivGLWE's bivariate elements
-	biv_random_uniform_pow2(
-	    module,
-	    &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe_lhs->vec},
-	    params_glwe->kappa - 1);
-	biv_random_uniform_pow2(
-	    module,
-	    &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe_rhs->vec},
-	    params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe_lhs->vec},
+	                             params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe_rhs->vec},
+	                             params_glwe->kappa - 1);
 
 	// Computes glwe_lhs + glwe_rhs
 	glwe_add(module, sum_computed, glwe_lhs, glwe_rhs);
@@ -121,10 +127,13 @@ PVDA_TEST_P(copy_glwe, basic, PvdaTstParams, default_params_fn)
 	GLWECiphertext* glwe_src = new_glwe(params_glwe);
 
 	// Fills the source glwe glwe_src with random data
-	biv_random_uniform_pow2(
-	    module,
-	    &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe_dst->vec},
-	    params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe_dst->vec},
+	                             params_glwe->kappa - 1);
 
 	// Copies glwe_src to glwe_dst
 	glwe_copy(glwe_dst, glwe_src);
@@ -155,10 +164,13 @@ PVDA_TEST_P(copy_glwe, src_gt_dst, PvdaTstParams, default_params_fn)
 	GLWECiphertext* glwe_dst = new_glwe(dst_params);
 
 	// Fills the source glwe glwe_src with random data
-	biv_random_uniform_pow2(
-	    module,
-	    &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe_src->vec},
-	    params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe_src->vec},
+	                             params_glwe->kappa - 1);
 
 	// Copies glwe_src to glwe_dst
 	glwe_copy(glwe_dst, glwe_src);
@@ -189,10 +201,13 @@ PVDA_TEST_P(copy_glwe, src_lt_dst, PvdaTstParams, default_params_fn)
 	GLWECiphertext* glwe_dst = new_glwe(dst_params);
 
 	// Fills the source glwe glwe_src with random data
-	biv_random_uniform_pow2(
-	    module,
-	    &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe_src->vec},
-	    params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe_src->vec},
+	                             params_glwe->kappa - 1);
 
 	// Copies glwe_src to glwe_dst
 	glwe_copy(glwe_dst, glwe_src);
@@ -224,14 +239,20 @@ PVDA_TEST_P(glwe_sub, basic, PvdaTstParams, default_params_fn)
 	GLWECiphertext* sub_observed = new_glwe(params_glwe);
 
 	// Draws in Zn[X] the bivGLWE's bivariate elements
-	biv_random_uniform_pow2(
-	    module,
-	    &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe_lhs->vec},
-	    params_glwe->kappa - 1);
-	biv_random_uniform_pow2(
-	    module,
-	    &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe_rhs->vec},
-	    params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe_lhs->vec},
+	                             params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe_rhs->vec},
+	                             params_glwe->kappa - 1);
 
 	// Computes glwe_lhs - glwe_rhs
 	glwe_sub(module, sub_observed, glwe_lhs, glwe_rhs);
@@ -258,20 +279,24 @@ PVDA_TEST_P(glwe_mult_const, without_normalization, PvdaTstParams, default_param
 	// Variables
 	GLWECiphertext* prod_computed = new_glwe(params_glwe);
 	GLWECiphertext* glwe          = new_glwe(params_glwe);
-	PolyUnivZnx* u                = new_univ_znx(params_glwe);
-	BE_PolyUnivSvpPrep* u_prep    = new_univ_svp_prep(module);
-	PolyUnivZnx* prod_expected    = new_univ_znx(params_glwe);
+	PvdaZnx* u                    = pvda_znx_new(params_glwe->nn);
+	PvdaZnxPrep* u_prep           = pvda_znx_prep_new(module);
+	PvdaZnx* prod_expected        = pvda_znx_new(params_glwe->nn);
 
 	// Draws uniformly the bivGLWE ciphertext and the ZnX polynomial
-	biv_random_uniform_pow2(
-	    module, &(PolyBiv){params_glwe->nn, glwe_params_n_limbs(params_glwe), (int64_t)(params_glwe->nn), glwe->vec},
-	    params_glwe->kappa - 1);
+	pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module),
+	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                                            .nb_limbs  = glwe_params_n_limbs(params_glwe),
+	                                            .log2_base = params_glwe->kappa,
+	                                            .stride    = (int64_t)params_glwe->nn,
+	                                            .ptr       = glwe->vec},
+	                             params_glwe->kappa - 1);
 
 	// Draws in Zn[X] the polynomial u
-	univ_znx_random_uniform_pow2(module, u, params_glwe->nn, params_glwe->kappa - 1);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u, params_glwe->kappa - 1);
 
 	// Computes u in the DFT domain
-	univ_znx_to_svp_prep(module, u_prep, u);
+	pvda_znx_coef_to_prep(module, u_prep, u);
 
 	// Computes u * glwe
 	glwe_mult_const(module, prod_computed, u_prep, glwe);
@@ -279,24 +304,26 @@ PVDA_TEST_P(glwe_mult_const, without_normalization, PvdaTstParams, default_param
 	// Asserts prod_computed = u * glwe
 	for (uint64_t ij = 0; ij < glwe_params_n_limbs(params_glwe); ++ij)
 	{
-		uint64_t j           = (ij % (params_glwe->k + 1));
-		uint64_t i           = ij / (params_glwe->k + 1) + 1;
-		PolyUnivZnx* glwe_ij = glwe->vec + (i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn;
-		pvdai_univ_mul(module, prod_expected, u, glwe_ij, NULL);
+		uint64_t j = (ij % (params_glwe->k + 1));
+		uint64_t i = ij / (params_glwe->k + 1) + 1;
+		PvdaZnx* glwe_ij =
+		    &(PvdaZnx){.nn  = params_glwe->nn,
+			           .ptr = glwe->vec + (i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn};
+		pvdai_znx_mul(module, prod_expected, u, glwe_ij, NULL);
 		for (uint64_t p = 0; p < params_glwe->nn; p++)
 		{
 			PVDA_ASSERT(PVDA_EQ(
 			    i64, prod_computed->vec[(i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn + p],
-			    prod_expected[p]));
+			    prod_expected->ptr[p]));
 		}
 	}
 
 	// Clean up
-	delete_univ_znx(u);
-	delete_univ_svp_prep(module, u_prep);
+	pvda_znx_free(u);
+	pvda_znx_prep_free(module, u_prep);
 	delete_glwe(glwe);
 	delete_glwe(prod_computed);
-	delete_univ_znx(prod_expected);
+	pvda_znx_free(prod_expected);
 
 	DELETE_PVDA_PARAMS_GLWE;
 }
@@ -334,8 +361,10 @@ PVDA_TEST_P(glwe_dft_add, basic, PvdaTstParams, default_params_fn)
 	GLWECiphertext* sum_computed = new_glwe(params_glwe);
 
 	// Draws uniformly the bivGLWE ciphertexts glwe_lhs_dft and glwe_rhs_dft in the DFT domain
-	PVDA_ASSERT(biv_dft_random_uniform_pow2(module, glwe_lhs_dft->vec, n_limbs, params_glwe->kappa - 1) == 0);
-	PVDA_ASSERT(biv_dft_random_uniform_pow2(module, glwe_rhs_dft->vec, n_limbs, params_glwe->kappa - 1) == 0);
+	PVDA_ASSERT(pvda_biv_dft_sample_uniform_pow2(module, pvdai_backend_get_rng(module), glwe_lhs_dft->vec, n_limbs,
+	                                             params_glwe->kappa - 1) == 0);
+	PVDA_ASSERT(pvda_biv_dft_sample_uniform_pow2(module, pvdai_backend_get_rng(module), glwe_rhs_dft->vec, n_limbs,
+	                                             params_glwe->kappa - 1) == 0);
 
 	// Computes glwe_lhs_dft + glwe_rhs_dft
 	PVDA_ASSERT(glwe_dft_add(module, sum_computed_dft, glwe_lhs_dft, glwe_rhs_dft) == 0);
@@ -370,55 +399,56 @@ PVDA_TEST_P(glwe_dft_mult_const, without_normalization, PvdaTstParams, default_p
 	GLWECiphertext* prod                 = new_glwe(params_glwe);
 	GLWECiphertextDFT* glwe_dft          = new_glwe_dft(module, params_glwe);
 	GLWECiphertext* glwe_ct              = new_glwe(params_glwe);
-	PolyUnivZnx* u                       = new_univ_znx(params_glwe);
-	BE_PolyUnivSvpPrep* u_prep           = new_univ_svp_prep(module);
-	PolyUnivZnx* prod_expected           = new_univ_znx(params_glwe);
+	PvdaZnx* u                           = pvda_znx_new(params_glwe->nn);
+	PvdaZnxPrep* u_prep                  = pvda_znx_prep_new(module);
+	PvdaZnx* prod_expected               = pvda_znx_new(params_glwe->nn);
 
 	uint64_t nn = params_glwe->nn;
 
 	//! Draws input variables
 	// Draws uniformly the bivGLWE ciphertext in the DFT domain
-	biv_dft_random_uniform_pow2(module, glwe_dft->vec, glwe_params_n_limbs(params_glwe), params_glwe->kappa - 1);
+	pvda_biv_dft_sample_uniform_pow2(module, pvdai_backend_get_rng(module), glwe_dft->vec,
+	                                 glwe_params_n_limbs(params_glwe), params_glwe->kappa - 1);
 
 	// Draws uniformly
-	univ_znx_random_uniform_pow2(module, u, params_glwe->nn, params_glwe->kappa - 1);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u, params_glwe->kappa - 1);
 
 	//! Computation with functions
 	// Computes glwe_dft's vec out of the DFT domain
-	PolyBiv glwe_flattened = glwe_as_biv(glwe_ct);
+	PvdaBivView glwe_flattened = glwe_as_biv(glwe_ct);
 	pvdai_biv_dft_to_coef(module, &glwe_flattened, glwe_dft->vec, glwe_params_n_limbs(params_glwe), NULL);
 
 	// Computes u in the DFT domain
-	univ_znx_to_svp_prep(module, u_prep, u);
+	pvda_znx_coef_to_prep(module, u_prep, u);
 
 	// Computes DFT(u * glwe)
 	glwe_dft_mult_const(module, prod_computed_dft, u_prep, glwe_dft);
 
 	// Computes prod_computed_dft's vec out of the DFT domain
-	PolyBiv prod_flattened = glwe_as_biv(prod);
+	PvdaBivView prod_flattened = glwe_as_biv(prod);
 	pvdai_biv_dft_to_coef(module, &prod_flattened, prod_computed_dft->vec, glwe_params_n_limbs(params_glwe), NULL);
 
 	// Asserts prod_computed_dft = DFT(u * glwe), ie that prod_computed_vec = u * glwe
 	for (uint64_t ij = 0; ij < glwe_params_n_limbs(params_glwe); ++ij)
 	{
-		uint64_t j           = (ij % (params_glwe->k + 1));
-		uint64_t i           = ij / (params_glwe->k + 1) + 1;
-		PolyUnivZnx* glwe_ij = glwe_ct->vec + (i - 1) * (params_glwe->k + 1) * nn + j * nn;
-		pvdai_univ_mul(module, prod_expected, u, glwe_ij, NULL);
+		uint64_t j       = (ij % (params_glwe->k + 1));
+		uint64_t i       = ij / (params_glwe->k + 1) + 1;
+		PvdaZnx* glwe_ij = &(PvdaZnx){.nn = nn, .ptr = glwe_ct->vec + (i - 1) * (params_glwe->k + 1) * nn + j * nn};
+		pvdai_znx_mul(module, prod_expected, u, glwe_ij, NULL);
 		for (uint64_t p = 0; p < params_glwe->nn; p++)
 		{
 			PVDA_ASSERT(PVDA_EQ(i64,
 			                    prod->vec[(i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn + p],
-			                    prod_expected[p]));
+			                    prod_expected->ptr[p]));
 		}
 	}
 
 	// Clean up
-	delete_univ_znx(u);
-	delete_univ_svp_prep(module, u_prep);
+	pvda_znx_free(u);
+	pvda_znx_prep_free(module, u_prep);
 	delete_glwe(glwe_ct);
 	delete_glwe(prod);
-	delete_univ_znx(prod_expected);
+	pvda_znx_free(prod_expected);
 	delete_glwe_dft(glwe_dft);
 	delete_glwe_dft(prod_computed_dft);
 

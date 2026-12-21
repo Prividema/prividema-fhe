@@ -3,10 +3,10 @@
 
 #include <stdint.h>
 
-#include "backend.h"
-#include "bivariate_polynomial.h"
 #include "glwe_params.h"
-#include "univariate_polynomial.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 
 /**
  * @brief Encodes "n_slots" integer slots in Z_t into the coefficient bivariate representation needed
@@ -27,8 +27,8 @@
  * @retval -1 in case of error/failure
  *
  */
-int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBiv* out, uint64_t n_slots, int64_t t,
-                 uint64_t* in);
+int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* out, uint64_t n_slots,
+                 int64_t t, uint64_t* in);
 
 /**
  * @brief Decodes integers from a bivariate polynomial into the "n_slots" slots in Z_t it represents
@@ -49,7 +49,7 @@ int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyB
  *
  */
 int heint_decode(const PvdaBackend* module, const GLWEParams* params_glwe, uint64_t* out, uint64_t n_slots, int64_t t,
-                 PolyBiv* in);
+                 const PvdaBivView* in);
 
 int internal_slow_intt_heint(const PvdaBackend* module, uint64_t* out_int, uint64_t* in, uint64_t t);
 int internal_slow_ntt_heint(const PvdaBackend* module, uint64_t* out_int, uint64_t* in, uint64_t t);

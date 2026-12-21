@@ -27,14 +27,14 @@ BASELINE = RULES_DIR / "baseline.txt"
 VOCABULARY = RULES_DIR / "vocabulary.txt"
 
 # Our C sources: everything else (backends/, build trees) is not ours
-SOURCE_DIRS = ["include", "src", "pvda", "adapter", "tests", "examples"]
+SOURCE_DIRS = ["include", "src", "pvda", "tests", "examples"]
 
 # Layers, lowest first. A file belongs to the first layer whose prefix matches its path.
 LAYERS = [
     ("common", ["include/pvda/common/", "src/common/"]),
-    ("types", ["pvda/include/types/"]),
-    ("adapter", ["adapter/include/", "adapter/src/"]),
-    ("poly", ["pvda/include/core/polynomial/", "pvda/src/core/polynomial/"]),
+    ("types", ["include/pvda/types/"]),
+    ("adapter", ["include/pvda/adapter/", "src/adapter/"]),
+    ("poly", ["include/pvda/poly/", "src/poly/"]),
     ("core", ["pvda/include/core/", "pvda/src/core/"]),
     ("schemes", ["pvda/include/schemes/", "pvda/src/schemes/"]),
 ]
@@ -49,7 +49,7 @@ TEST_LAYERS = [
 # Where non-portable constructs and third-party headers are allowed
 PLATFORM_FILES = {"src/common/compat_internal.h", "src/common/compat.c", "tests/harness/pvda_test.h",
                   "tests/harness/capture.c"}
-BACKEND_IMPL_PREFIXES = ["adapter/src/impls/", "adapter/include/impls/"]
+BACKEND_IMPL_PREFIXES = ["src/adapter/impls/"]
 
 C17_HEADERS = {
     "assert.h", "ctype.h", "errno.h", "fenv.h", "float.h", "inttypes.h", "iso646.h", "limits.h", "locale.h",
@@ -160,7 +160,7 @@ def check_layers():
     for h in our_files((".h",)):
         r = rel(h)
         headers.setdefault(h.name, r)
-        for root in ("include/", "src/", "pvda/include/", "adapter/include/", "tests/harness/", "tests/utils/include/"):
+        for root in ("include/", "src/", "pvda/include/", "tests/harness/", "tests/utils/include/"):
             if r.startswith(root):
                 headers.setdefault(r[len(root):], r)
 

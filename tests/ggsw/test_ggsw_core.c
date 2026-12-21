@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "common/log_internal.h"
 #include "common/math_internal.h"
 #include "ggsw_arithmetic.h"
@@ -18,10 +18,11 @@
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
 #include "pvda/common/status.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 // Tests of the GGSW / GLWEGadget layer not covered elsewhere: parameters and sizes, views, prepared external
 // product, automorphism key collections, single prepared trace expansion and printing.
@@ -65,16 +66,16 @@ static void ctx_delete(Ctx* c)
 	delete_glwe_secret_key(c->sk);
 	delete_ggsw_params(c->params_ggsw);
 	delete_glwe_params(c->params_glwe);
-	pvda_delete_backend(c->module);
+	pvda_backend_free(c->module);
 }
 
 /** @brief Decrypts ct into TnX. */
-static void decrypt_tnx(Ctx* c, const GLWECiphertext* ct, PolyUnivTnX* out)
+static void decrypt_tnx(Ctx* c, const GLWECiphertext* ct, PvdaTnx* out)
 {
-	PolyBiv* dec = new_biv(ct->params);
-	PVDA_ASSERT(glwe_secret_decrypt(c->module, dec, c->sk_prep, ct) == 0);
-	PVDA_ASSERT(biv_to_univ_tnx(ct->params, out, dec, 0) == 0);
-	delete_biv(dec);
+	PvdaBiv* dec = pvda_biv_new(c->module, glwe_params_l_a(ct->params), ct->params->kappa);
+	PVDA_ASSERT(glwe_secret_decrypt(c->module, &dec->v, c->sk_prep, ct) == 0);
+	PVDA_ASSERT(pvda_biv_to_tnx(c->module, out, &dec->v, 0) == 0);
+	pvda_biv_free(dec);
 }
 
 // =============================================
@@ -135,7 +136,7 @@ PVDA_TEST(ggsw_views, glwe_view_and_as_biv)
 			PVDA_ASSERT(PVDA_EQ(ptr, v.vec, ggsw->mat + ((lvl - 1) * (CK + 1) + j) * glwe_coefs));
 		}
 
-	PolyBiv flat = ggsw_as_biv(ggsw);
+	PvdaBivView flat = ggsw_as_biv(ggsw);
 	PVDA_ASSERT(PVDA_EQ(u64, flat.nn, CN));
 	PVDA_ASSERT(PVDA_EQ(u64, flat.nb_limbs, ggsw_total_n_glwe_limbs(c.params_ggsw)));
 	PVDA_ASSERT(PVDA_EQ(i64, flat.stride, CN));
@@ -177,10 +178,10 @@ PVDA_TEST(ggsw_encrypt, rejects_k_tilde_greater_than_k)
 	Ctx c                = ctx_new();
 	GGSWParams* bad      = new_ggsw_params(c.params_glwe, CK + 1, CKAPPA, C_LIMBS);
 	GGSWCiphertext* ggsw = new_ggsw(bad);
-	PolyUnivZnx* m       = new_univ_znx(c.params_glwe);
-	memset(m, 0, univ_znx_bytes(c.params_glwe));
+	PvdaZnx* m           = pvda_znx_new(c.params_glwe->nn);
+	memset(m->ptr, 0, m->nn * sizeof(*m->ptr));
 	PVDA_ASSERT(PVDA_EQ(int, ggsw_secret_encrypt(c.module, ggsw, c.sk_prep, m), PVDA_STATUS_INVALID_ARGUMENT));
-	delete_univ_znx(m);
+	pvda_znx_free(m);
 	delete_ggsw(ggsw);
 	delete_ggsw_params(bad);
 	ctx_delete(&c);
@@ -202,16 +203,18 @@ PVDA_TEST(ggsw_external_product, prepared_matches_unprepared_and_dft_output)
 	GLWECiphertext* r_prep     = new_glwe(c.params_glwe);
 	GLWECiphertext* r_from_dft = new_glwe(c.params_glwe);
 	GLWECiphertextDFT* r_dft   = new_glwe_dft(c.module, c.params_glwe);
-	PolyUnivZnx* u             = new_univ_znx(c.params_glwe);
-	PolyUnivTnX m[CN], got[CN], expected[CN];
+	PvdaZnx* u                 = pvda_znx_new(c.params_glwe->nn);
+	PvdaTnx* m                 = &(PvdaTnx){.nn = CN, .ptr = (uint64_t[CN]){0}};
+	PvdaTnx* got               = &(PvdaTnx){.nn = CN, .ptr = (uint64_t[CN]){0}};
+	PvdaTnx* expected          = &(PvdaTnx){.nn = CN, .ptr = (uint64_t[CN]){0}};
 	PVDA_ASSERT((prep) != NULL);
 
 	// u = X^5 - 2: u * m is easy to compute exactly on the torus
-	memset(u, 0, univ_znx_bytes(c.params_glwe));
-	u[0] = -2;
-	u[5] = 1;
-	PVDA_ASSERT(univ_tnx_random_uniform(c.module, m, CN) == 0);
-	for (int p = 0; p < CN; ++p) expected[p] = -2 * m[p] + (p >= 5 ? m[p - 5] : -m[p - 5 + CN]);
+	memset(u->ptr, 0, u->nn * sizeof(*u->ptr));
+	u->ptr[0] = -2;
+	u->ptr[5] = 1;
+	PVDA_ASSERT(pvda_tnx_sample_uniform(pvdai_backend_get_rng(c.module), m) == 0);
+	for (int p = 0; p < CN; ++p) expected->ptr[p] = -2 * m->ptr[p] + (p >= 5 ? m->ptr[p - 5] : -m->ptr[p - 5 + CN]);
 
 	PVDA_ASSERT(ggsw_secret_encrypt(c.module, ggsw, c.sk_prep, u) == 0);
 	PVDA_ASSERT(PVDA_EQ(int, ggsw_prepare(c.module, prep, ggsw), 0));
@@ -230,10 +233,10 @@ PVDA_TEST(ggsw_external_product, prepared_matches_unprepared_and_dft_output)
 	PVDA_ASSERT(glwe_normalize(c.module, r_prep, r_prep) == 0);
 	decrypt_tnx(&c, r_prep, got);
 	for (int p = 0; p < CN; ++p)
-		PVDA_ASSERT_MSG(PVDA_LT(u64, pvdai_tnx_get_torus_distance(got[p], expected[p]), UINT64_C(1) << 46), "coef %d",
-		                p);
+		PVDA_ASSERT_MSG(PVDA_LT(u64, pvdai_tnx_get_torus_distance(got->ptr[p], expected->ptr[p]), UINT64_C(1) << 46),
+		                "coef %d", p);
 
-	delete_univ_znx(u);
+	pvda_znx_free(u);
 	delete_glwe_dft(r_dft);
 	delete_glwe(r_from_dft);
 	delete_glwe(r_prep);
@@ -340,10 +343,10 @@ PVDA_TEST(glwegadget_trace_expand, prepared_single_matches_separate_gadgets)
 	}
 
 	enum { BUND = 3 };
-	PolyUnivZnx* m     = new_univ_znx(params_glwe);
+	PvdaZnx* m         = pvda_znx_new(params_glwe->nn);
 	GLWECiphertext* ct = new_glwe(params_glwe);
-	memset(m, 0, univ_znx_bytes(params_glwe));
-	m[0] = 1, m[1] = -1, m[2] = 1;
+	memset(m->ptr, 0, m->nn * sizeof(*m->ptr));
+	m->ptr[0] = 1, m->ptr[1] = -1, m->ptr[2] = 1;
 	PVDA_ASSERT(glwegadget_packed_secret_encrypt(module, ct, g, sk_prep, m, BUND) == 0);
 
 	// Separate prepared gadgets, and one gadget of depth BUND * l_tilde
@@ -355,35 +358,35 @@ PVDA_TEST(glwegadget_trace_expand, prepared_single_matches_separate_gadgets)
 	PVDA_ASSERT(PVDA_EQ(int, packed_glwegadget_trace_expand_prepared_single(module, single, g, BUND, 2, ct, keys), 0));
 
 	// Half product with a vector that is non-zero only on block r selects gadget r
-	PolyBiv* a_small   = new_biv_custom_params(256, 2);
-	PolyBiv* a_big     = new_biv_custom_params(256, BUND * 2);
+	PvdaBiv* a_small   = pvda_biv_new(module, 2, params_glwe->kappa);
+	PvdaBiv* a_big     = pvda_biv_new(module, BUND * 2, params_glwe->kappa);
 	GLWECiphertext* r1 = new_glwe(params_glwe);
 	GLWECiphertext* r2 = new_glwe(params_glwe);
-	PVDA_ASSERT(biv_random_uniform_pow2(module, a_small, 19) == 0);
+	PVDA_ASSERT(pvda_biv_sample_uniform_pow2(module, pvdai_backend_get_rng(module), &a_small->v, 19) == 0);
 	for (int r = 0; r < BUND; ++r)
 	{
-		memset(a_big->ptr, 0, BUND * 2 * 256 * sizeof(int64_t));
-		memcpy(a_big->ptr + r * 2 * 256, a_small->ptr, 2 * 256 * sizeof(int64_t));
-		PVDA_ASSERT(PVDA_EQ(int, glwegadget_half_prod(module, r1, sep[r], a_small), 0));
-		PVDA_ASSERT(PVDA_EQ(int, glwegadget_half_prod(module, r2, single, a_big), 0));
+		memset(a_big->v.ptr, 0, BUND * 2 * 256 * sizeof(int64_t));
+		memcpy(a_big->v.ptr + r * 2 * 256, a_small->v.ptr, 2 * 256 * sizeof(int64_t));
+		PVDA_ASSERT(PVDA_EQ(int, glwegadget_half_prod(module, r1, sep[r], &a_small->v), 0));
+		PVDA_ASSERT(PVDA_EQ(int, glwegadget_half_prod(module, r2, single, &a_big->v), 0));
 		PVDA_ASSERT_MSG(memcmp(r1->vec, r2->vec, glwe_params_bytes(params_glwe)) == 0, "gadget %d", r);
 	}
 
 	delete_glwe(r2);
 	delete_glwe(r1);
-	delete_biv(a_big);
-	delete_biv(a_small);
+	pvda_biv_free(a_big);
+	pvda_biv_free(a_small);
 	delete_glwegadget_prep(single);
 	delete_glwegadget_params(big_params);
 	for (int r = 0; r < BUND; ++r) delete_glwegadget_prep(sep[r]);
 	delete_glwe(ct);
-	delete_univ_znx(m);
+	pvda_znx_free(m);
 	delete_automorphism_key_collection(keys, 1);
 	delete_glwe_secret_key_prepared(sk_prep);
 	delete_glwe_secret_key(sk);
 	delete_glwegadget_params(g);
 	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 // =============================================

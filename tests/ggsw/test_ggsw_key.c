@@ -2,7 +2,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "bivariate_polynomial.h"
 #include "common/math_internal.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
@@ -11,9 +10,10 @@
 #include "glwe_arithmetic.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 // Tests of ggsw_key.h. Parameters: N = 256, k = 2, K = 12, l_a = l_b = 4; GGSW with k_tilde = 2, kappa_tilde = 12,
 // 12 rows. Normal noise of stdev 2^-40.
@@ -54,16 +54,16 @@ static void ctx_delete(Ctx* c)
 	delete_glwe_secret_key(c->sk);
 	delete_ggsw_params(c->params_ggsw);
 	delete_glwe_params(c->params_glwe);
-	pvda_delete_backend(c->module);
+	pvda_backend_free(c->module);
 }
 
 /** @brief Decrypts ct into TnX. */
-static void decrypt_tnx(Ctx* c, const GLWECiphertext* ct, PolyUnivTnX* out)
+static void decrypt_tnx(Ctx* c, const GLWECiphertext* ct, PvdaTnx* out)
 {
-	PolyBiv* dec = new_biv(ct->params);
-	PVDA_ASSERT(glwe_secret_decrypt(c->module, dec, c->sk_prep, ct) == 0);
-	PVDA_ASSERT(biv_to_univ_tnx(ct->params, out, dec, 0) == 0);
-	delete_biv(dec);
+	PvdaBiv* dec = pvda_biv_new(c->module, glwe_params_l_a(ct->params), ct->params->kappa);
+	PVDA_ASSERT(glwe_secret_decrypt(c->module, &dec->v, c->sk_prep, ct) == 0);
+	PVDA_ASSERT(pvda_biv_to_tnx(c->module, out, &dec->v, 0) == 0);
+	pvda_biv_free(dec);
 }
 
 // =============================================
@@ -83,7 +83,8 @@ PVDA_TEST(ggsw_key, ksk_encrypts_minus_each_key_component)
 	// GLWE(1/4) times ksk[i] decrypts to -s_i / 4
 	GLWECiphertext* ct  = new_glwe(c.params_glwe);
 	GLWECiphertext* res = new_glwe(c.params_glwe);
-	PolyUnivTnX m[CN]   = {UINT64_C(1) << 62}, got[CN];
+	PvdaTnx* m          = &(PvdaTnx){.nn = CN, .ptr = (uint64_t[CN]){UINT64_C(1) << 62}};
+	PvdaTnx* got        = &(PvdaTnx){.nn = CN, .ptr = (uint64_t[CN]){0}};
 	PVDA_ASSERT(glwe_secret_encrypt_tnx(c.module, ct, c.sk_prep, m) == 0);
 	for (int i = 0; i < CK; ++i)
 	{
@@ -91,11 +92,11 @@ PVDA_TEST(ggsw_key, ksk_encrypts_minus_each_key_component)
 		PVDA_ASSERT(PVDA_EQ(int, ggsw_external_product(c.module, res, ct, ksk[i]), 0));
 		PVDA_ASSERT(glwe_normalize(c.module, res, res) == 0);
 		decrypt_tnx(&c, res, got);
-		const PolyUnivZnx* s_i = glwe_sk_extract_poly(c.sk, i);
+		const PvdaZnx* s_i = glwe_sk_extract_poly(c.sk, i);
 		for (int p = 0; p < CN; ++p)
-			PVDA_ASSERT_MSG(
-			    PVDA_LT(u64, pvdai_tnx_get_torus_distance(got[p], (uint64_t)(-s_i[p]) << 62), UINT64_C(1) << 46),
-			    "component %d coef %d", i, p);
+			PVDA_ASSERT_MSG(PVDA_LT(u64, pvdai_tnx_get_torus_distance(got->ptr[p], (uint64_t)(-s_i->ptr[p]) << 62),
+			                        UINT64_C(1) << 46),
+			                "component %d coef %d", i, p);
 	}
 
 	delete_glwe(res);

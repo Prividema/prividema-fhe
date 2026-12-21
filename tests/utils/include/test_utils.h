@@ -3,11 +3,11 @@
 
 #include <stdint.h>
 
-#include "backend.h"
 #include "ggsw_params.h"
 #include "glwe_params.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "univariate_polynomial.h"
 
 /*
  * Asserts (and fails a test if not met) the following condition:
@@ -30,7 +30,7 @@
  *
  */
 
-void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PolyUnivRnX* a, PolyUnivRnX* b, double max_err,
+void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PvdaRnx* a, PvdaRnx* b, double max_err,
                                      double critical_err);
 
 /**
@@ -84,7 +84,7 @@ double generate_sigma(PvdaTstParams* p);
 
 #define INIT_PVDA_PARAMS_BASE(PRS) PvdaBackend* module = pvda_test_backend((PRS)->nn);
 
-#define DELETE_PVDA_PARAMS_BASE    pvda_delete_backend(module);
+#define DELETE_PVDA_PARAMS_BASE    pvda_backend_free(module);
 
 #define INIT_PVDA_PARAMS_GLWE(PRS)                                                                                  \
 	INIT_PVDA_PARAMS_BASE((PRS))                                                                                    \
@@ -142,5 +142,5 @@ PvdaTestParamTable default_params_fn(void);
  * @retval 0 otherwise.
 
  */
-int rnx_random_vec(const PvdaBackend* module, PolyUnivRnX* res, GLWEParams* params_glwe);
+int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, GLWEParams* params_glwe);
 #endif

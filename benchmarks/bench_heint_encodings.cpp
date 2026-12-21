@@ -4,68 +4,68 @@
 #include <cstring>
 
 extern "C" {
-#include "backend.h"
-#include "bivariate_polynomial.h"
 #include "glwe_params.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 #include "schemes/heint.h"
-#include "univariate_polynomial.h"
 }
 
 #include "params.h"
 
 void bench_heint_encoding(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 
-	PolyUnivTnX* initial_vec = new_univ_tnx(params_glwe);
-	PolyBiv* interm_vec      = new_biv(params_glwe);
-	PolyUnivTnX* tmp_tnx     = new_univ_tnx(params_glwe);
+	PvdaTnx* initial_vec = pvda_tnx_new(params_glwe->nn);
+	PvdaBiv* interm_vec  = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaTnx* tmp_tnx     = pvda_tnx_new(params_glwe->nn);
 
-	memset(initial_vec, 0, univ_rnx_bytes(params_glwe));
+	memset(initial_vec->ptr, 0, initial_vec->nn * sizeof(*initial_vec->ptr));
 	uint64_t nn = params_glwe->nn;
 
 	for (auto _ : state)
 	{
-		heint_encode(module, params_glwe, interm_vec, nn, TBASE, initial_vec);
-		benchmark::DoNotOptimize(interm_vec);
+		heint_encode(module, params_glwe, &interm_vec->v, nn, TBASE, initial_vec->ptr);
+		benchmark::DoNotOptimize(&interm_vec->v);
 	}
 
-	delete_univ_tnx(initial_vec);
-	delete_biv(interm_vec);
-	delete_univ_tnx(tmp_tnx);
+	pvda_tnx_free(initial_vec);
+	pvda_biv_free(interm_vec);
+	pvda_tnx_free(tmp_tnx);
 
 	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 BENCHMARK(bench_heint_encoding);
 
 void bench_heint_decoding(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 
-	PolyUnivTnX* final_vec = new_univ_tnx(params_glwe);
-	PolyBiv* interm_vec    = new_biv(params_glwe);
-	memset(interm_vec->ptr, 0, biv_bytes(params_glwe));
-	PolyUnivTnX* tmp_tnx = new_univ_tnx(params_glwe);
+	PvdaTnx* final_vec  = pvda_tnx_new(params_glwe->nn);
+	PvdaBiv* interm_vec = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	pvda_biv_zero(module, &interm_vec->v);
+	PvdaTnx* tmp_tnx = pvda_tnx_new(params_glwe->nn);
 
 	uint64_t nn = params_glwe->nn;
 
 	for (auto _ : state)
 	{
-		heint_decode(module, params_glwe, final_vec, nn, TBASE, interm_vec);
+		heint_decode(module, params_glwe, final_vec->ptr, nn, TBASE, &interm_vec->v);
 		benchmark::DoNotOptimize(final_vec);
 	}
 
-	delete_univ_tnx(final_vec);
-	delete_biv(interm_vec);
-	delete_univ_tnx(tmp_tnx);
+	pvda_tnx_free(final_vec);
+	pvda_biv_free(interm_vec);
+	pvda_tnx_free(tmp_tnx);
 
 	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_heint_decoding);

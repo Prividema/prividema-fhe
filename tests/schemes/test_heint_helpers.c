@@ -1,12 +1,12 @@
 #include <float.h>
 #include <stdint.h>
 
-#include "backend.h"
-#include "backend_internal.h"
+#include "adapter/backend_internal.h"
 #include "common/math_internal.h"
 #include "montgomery_private.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/adapter/rng.h"
 #include "pvda_test.h"
-#include "rng.h"
 #include "test_utils.h"
 
 // base^exp mod m, for m < 2^32
@@ -43,7 +43,7 @@ PVDA_TEST(heint_helpers, inverse_via_euclid)
 		}
 	}
 
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 PVDA_TEST(heint_helpers, mont_mult)
@@ -76,7 +76,7 @@ PVDA_TEST(heint_helpers, mont_mult)
 		}
 	}
 
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 PVDA_TEST(heint_helpers, mont_pow)
@@ -108,5 +108,5 @@ PVDA_TEST(heint_helpers, mont_pow)
 		}
 	}
 
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }

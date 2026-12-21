@@ -1,12 +1,13 @@
 #include <benchmark/benchmark.h>
 
 extern "C" {
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
 #include "glwe_params.h"
-#include "random_polynomial.h"
-#include "univariate_polynomial.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 }
 
 #include "params.h"
@@ -14,13 +15,13 @@ extern "C" {
 
 void bench_encrypt_rnx(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivRnX* m                 = new_univ_rnx(params_glwe);
+	PvdaRnx* m                     = pvda_rnx_new(params_glwe->nn);
 	GLWECiphertext* glwe_computed  = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, SKBITS);
@@ -34,31 +35,31 @@ void bench_encrypt_rnx(benchmark::State& state)
 		benchmark::DoNotOptimize(glwe_computed);
 	}
 
-	delete_univ_rnx(m);
+	pvda_rnx_free(m);
 	delete_glwe(glwe_computed);
-	pvda_delete_backend(module);
 	delete_glwe_params(params_glwe);
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_encrypt_rnx);
 
 void bench_encrypt_tnx(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivTnX* m                 = new_univ_tnx(params_glwe);
+	PvdaTnx* m                     = pvda_tnx_new(params_glwe->nn);
 	GLWECiphertext* glwe_computed  = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, SKBITS);
 	glwe_sk_prepare(module, sk_prep, sk);
 
-	univ_znx_random_uniform_pow2(module, (int64_t*)m, NBASE, 64);
+	pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), m);
 
 	for (auto _ : state)
 	{
@@ -66,30 +67,30 @@ void bench_encrypt_tnx(benchmark::State& state)
 		benchmark::DoNotOptimize(glwe_computed);
 	}
 
-	delete_univ_tnx(m);
+	pvda_tnx_free(m);
 	delete_glwe(glwe_computed);
-	pvda_delete_backend(module);
 	delete_glwe_params(params_glwe);
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_encrypt_tnx);
 
 void bench_encrypt_tnx_normalnoise(benchmark::State& state)
 {
-	PvdaBackend* module     = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module     = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe = new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_NORMAL);
 
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUnivTnX* m                 = new_univ_tnx(params_glwe);
+	PvdaTnx* m                     = pvda_tnx_new(params_glwe->nn);
 	GLWECiphertext* glwe_computed  = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, SKBITS);
 	glwe_sk_prepare(module, sk_prep, sk);
 
-	univ_znx_random_uniform_pow2(module, (int64_t*)m, NBASE, 64);
+	pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), m);
 
 	for (auto _ : state)
 	{
@@ -97,12 +98,12 @@ void bench_encrypt_tnx_normalnoise(benchmark::State& state)
 		benchmark::DoNotOptimize(glwe_computed);
 	}
 
-	delete_univ_tnx(m);
+	pvda_tnx_free(m);
 	delete_glwe(glwe_computed);
-	pvda_delete_backend(module);
 	delete_glwe_params(params_glwe);
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
+	pvda_backend_free(module);
 }
 
 // Benchmark omitted until normal noise implementation

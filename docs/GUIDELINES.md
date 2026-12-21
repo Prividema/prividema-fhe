@@ -20,17 +20,17 @@ Each layer includes only its own headers and those of the layers below it.
 schemes/   heint, hefp, hebits               encoders and scheme-level operations
 core/      glwe, ggsw, gadget, keys          ciphertexts and their operations
 poly/      polynomial operations             conversions, decomposition, sampling
-adapter/   backend interface + impls/        opaque transform-domain handles, number theory
-types/     PolyBiv, univariate types, BE_*   plain data types shared by the adapter and the library
+adapter/   backend interface + impls/        coefficient memory, transform-domain arithmetic, RNG
+types/     polynomial types                  plain data types shared by the adapter and the library
 common/    compat, status, logging, math utilities
 ---
-backends/  spqlios-arithmetic                third-party, used only by adapter/impls/
+backends/  spqlios-arithmetic                third-party, used only by src/adapter/impls/
 ```
 
 - Polynomial *types* sit below the adapter because its interface uses them. Polynomial *operations* sit above it because they call it.
-- A private header (`*_private.h`, or anything under `adapter/*/impls/`) is used only within its layer and by that layer's tests.
+- A private header (`*_private.h`, or anything under `src/adapter/impls/`) is used only within its layer and by that layer's tests.
 - An internal header (`*_internal.h`) declares the `pvdai_` functions that a layer provides to the layers above it. It is not part of the public API.
-- Third-party headers are included only in `adapter/*/impls/`, OS headers only in `compat` (see [Portability](#portability)).
+- Third-party headers are included only in `src/adapter/impls/`, OS headers only in `compat` (see [Portability](#portability)).
 - A new module is a new folder at the lowest layer it fits, depending only on layers below.
 
 ## Organization
@@ -49,7 +49,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 | Kind | Pattern | Examples |
 |---|---|---|
 | Function | `pvda_<object>[_<domain>]_<verb>[_<qualifier>]` | `pvda_glwe_add`, `pvda_glwe_dft_add`, `pvda_glwe_encrypt` |
-| Conversion | `pvda_<object>_<from>_to_<to>` | `pvda_glwe_coef_to_dft`, `pvda_biv_to_univ_tnx` |
+| Conversion | `pvda_<object>_<from>_to_<to>` | `pvda_glwe_coef_to_dft`, `pvda_biv_to_tnx` |
 | Constructor, destructor, view | `pvda_<object>[_<domain>]_new`, `_free`, `_view` | `pvda_glwe_new`, `pvda_ggsw_prep_free` |
 | Scratch size query | `pvda_<object>[_<domain>]_<verb>_scratch_bytes` | `pvda_ggsw_external_product_scratch_bytes` |
 | Type | `Pvda<Object>[<Domain>]` | `PvdaGlwe`, `PvdaGlweDft`, `PvdaGlweParams` |
@@ -80,6 +80,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - The caller owns every object it creates with `_new` and frees it with the matching `_free`. `_free` accepts `NULL`.
 - A view borrows memory from another object, has its own type, and is never freed. It must not outlive the object it views.
 - An object never keeps a pointer to an argument after the call returns, unless its documentation says it borrows it.
+- An object allocated by a backend keeps a pointer to it, so the backend is freed after every such object.
 - Temporaries come from the optional `PvdaScratch*` argument, a caller-owned arena. With `NULL`, the function allocates them itself. When a scratch is given, the function makes no heap allocation. The size needed comes from the matching `_scratch_bytes` query.
 - Aligned memory goes through the aligned allocation functions of `compat`.
 - Error handling in a function that allocates uses a single `cleanup:` label. Every pointer released there is initialized to `NULL` before the first jump to it.
@@ -98,13 +99,13 @@ Every public identifier follows one pattern, built from the words listed in `too
 ## Backend delegation
 
 - Anything in the DFT or prepared domain, and all number theory (modular arithmetic, primes, roots of unity), goes through the adapter.
-- DFT and prepared objects (`BE_*`) are opaque outside the adapter's implementations: they are never cast or indexed, and their sizes come from the backend.
-- The coefficient domain is owned by the library: a `PolyBiv` holds `nb_limbs` limbs of `nn` int64 values, `stride` elements apart. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
-- The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Only the adapter and the polynomial layer read or write coefficient memory, through backend functions.
+- DFT and prepared objects (`PvdaZnxDft`, `PvdaBivDft`, `PvdaZnxPrep`, `PvdaBivPrep`, `PvdaMatPrep`) are opaque outside the adapter's implementations: they are never cast or indexed, and their sizes come from the backend.
+- The coefficient domain is owned by the library: a `PvdaBivView` describes `nb_limbs` limbs of `nn` int64 values, `stride` elements apart, in base `2^log2_base`. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
+- The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Univariate polynomials are host memory. Only the adapter and the polynomial layer read or write bivariate coefficient memory, through backend functions.
 - Moving data between backends is an explicit copy. An operation whose operands belong to different backends returns an error.
 - Mutable execution state (randomness, temporaries, ordering of asynchronous work) lives in caller-owned objects passed as arguments, such as `PvdaRng` and `PvdaScratch`, never in the backend or in globals. Such an object is used by one thread at a time. A backend is read-only after construction and can be shared.
-- Code under `adapter/*/impls/` may be written in another language if it exposes a C interface.
-- No `#ifdef` on the backend, and no mention of a specific backend, outside `adapter/*/impls/`.
+- Code under `src/adapter/impls/` may be written in another language if it exposes a C interface.
+- No `#ifdef` on the backend, and no mention of a specific backend, outside `src/adapter/impls/`.
 
 ## Portability
 

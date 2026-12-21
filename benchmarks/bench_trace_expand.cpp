@@ -5,11 +5,10 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "adapter/backend_internal.h"
 #include "utils.hpp"
 
 extern "C" {
-#include "backend.h"
-#include "bivariate_polynomial.h"
 #include "common/error_internal.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
@@ -19,8 +18,10 @@ extern "C" {
 #include "glwe_params.h"
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_key.h"
-#include "random_polynomial.h"
-#include "univariate_polynomial.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 }
 
 #include "params.h"
@@ -29,7 +30,7 @@ extern "C" {
 
 void test_expand_trace(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
@@ -38,7 +39,7 @@ void test_expand_trace(benchmark::State& state)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivRnX* m_univ_rnx = new_univ_rnx(params_glwe);
+	PvdaRnx* m_univ_rnx     = pvda_rnx_new(params_glwe->nn);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -54,7 +55,7 @@ void test_expand_trace(benchmark::State& state)
 	}
 	int bund = D;
 
-	memset(m_univ_rnx, 0, univ_znx_bytes(params_glwe));
+	memset(m_univ_rnx->ptr, 0, m_univ_rnx->nn * sizeof(*m_univ_rnx->ptr));
 
 	rnx_random_vec(module, m_univ_rnx, params_glwe);
 
@@ -84,10 +85,10 @@ void test_expand_trace(benchmark::State& state)
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
 
-	delete_univ_rnx(m_univ_rnx);
+	pvda_rnx_free(m_univ_rnx);
 	delete_glwe(glwe_ct);
 
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 }
@@ -96,7 +97,7 @@ BENCHMARK(test_expand_trace);
 
 void test_hom_trace(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
@@ -105,7 +106,7 @@ void test_hom_trace(benchmark::State& state)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivRnX* m_univ_rnx = new_univ_rnx(params_glwe);
+	PvdaRnx* m_univ_rnx     = pvda_rnx_new(params_glwe->nn);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -121,7 +122,7 @@ void test_hom_trace(benchmark::State& state)
 	}
 	int bund = D;
 
-	memset(m_univ_rnx, 0, univ_znx_bytes(params_glwe));
+	memset(m_univ_rnx->ptr, 0, m_univ_rnx->nn * sizeof(*m_univ_rnx->ptr));
 
 	rnx_random_vec(module, m_univ_rnx, params_glwe);
 
@@ -144,10 +145,10 @@ void test_hom_trace(benchmark::State& state)
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
 
-	delete_univ_rnx(m_univ_rnx);
+	pvda_rnx_free(m_univ_rnx);
 	delete_glwe(glwe_ct);
 
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 }
@@ -156,7 +157,7 @@ BENCHMARK(test_hom_trace);
 
 void test_expand_compressed_trace(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
@@ -168,8 +169,8 @@ void test_expand_compressed_trace(benchmark::State& state)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivZnx* m_univ     = new_univ_znx(params_glwe);
-	PolyBiv* biv_tmp        = new_biv(params_glwe);
+	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
+	PvdaBiv* biv_tmp        = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -187,24 +188,24 @@ void test_expand_compressed_trace(benchmark::State& state)
 
 	GGSWCiphertextPrep** ggsw_ksks = (GGSWCiphertextPrep**)calloc(k, sizeof(GGSWCiphertextPrep*));
 	GGSWCiphertext* ggsw_tmp       = new_ggsw(params_ggsw);
-	PolyUnivZnx* neg_sk_i          = new_univ_znx(params_glwe);
+	PvdaZnx* neg_sk_i              = pvda_znx_new(params_glwe->nn);
 	for (uint64_t i = 0; i < k; ++i)
 	{
 		ggsw_ksks[i] = new_ggsw_prep(module, params_ggsw);
-		for (int p = 0; p < nn; ++p)
+		for (uint64_t p = 0; p < nn; ++p)
 		{
-			neg_sk_i[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)[p];
+			neg_sk_i->ptr[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)->ptr[p];
 		}
 		ggsw_secret_encrypt(module, ggsw_tmp, sk_prep, neg_sk_i);
 		ggsw_prepare(module, ggsw_ksks[i], ggsw_tmp);
 	}
-	delete_univ_znx(neg_sk_i);
+	pvda_znx_free(neg_sk_i);
 	delete_ggsw(ggsw_tmp);
 
 	int bund = D;
-	memset(m_univ, 0, univ_znx_bytes(params_glwe));
+	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
 
-	univ_znx_random_uniform_pow2(module, m_univ, bund, 1);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, 1);
 
 	glwegadget_packed_secret_encrypt(module, glwe_ct, params_glwegadget, sk_prep, m_univ, bund);
 
@@ -229,19 +230,19 @@ void test_expand_compressed_trace(benchmark::State& state)
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
 
-	delete_biv(biv_tmp);
+	pvda_biv_free(biv_tmp);
 	delete_glwe(glwe_ct);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 	delete_ggsw_params(params_ggsw);
-	delete_univ_znx(m_univ);
+	pvda_znx_free(m_univ);
 }
 BENCHMARK(test_expand_compressed_trace);
 
 void test_expand_compressed_trace_gad(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 	GLWEParams* params_glwe =
 	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
 	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
@@ -253,8 +254,8 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 
-	PolyUnivZnx* m_univ     = new_univ_znx(params_glwe);
-	PolyBiv* biv_tmp        = new_biv(params_glwe);
+	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
+	PvdaBiv* biv_tmp        = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
 	GLWECiphertext* glwe_ct = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
@@ -271,24 +272,24 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	}
 
 	GGSWCiphertext** ggsw_ksks = (GGSWCiphertext**)calloc(k, sizeof(GGSWCiphertext*));
-	PolyUnivZnx* neg_sk_i      = new_univ_znx(params_glwe);
+	PvdaZnx* neg_sk_i          = pvda_znx_new(params_glwe->nn);
 	for (uint64_t i = 0; i < k; ++i)
 	{
 		ggsw_ksks[i] = new_ggsw(params_ggsw);
-		for (int p = 0; p < nn; ++p)
+		for (uint64_t p = 0; p < nn; ++p)
 		{
-			neg_sk_i[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)[p];
+			neg_sk_i->ptr[p] = -glwe_sk_prepared_extract_poly_coefs(sk_prep, i)->ptr[p];
 		}
 		ggsw_secret_encrypt(module, ggsw_ksks[i], sk_prep, neg_sk_i);
 	}
-	delete_univ_znx(neg_sk_i);
+	pvda_znx_free(neg_sk_i);
 
 	int bund = D;
 
-	memset(m_univ, 0, univ_znx_bytes(params_glwe));
+	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
 
 	// Get the message in univariate RnX form for expected result
-	univ_znx_random_uniform_pow2(module, m_univ, bund, 1);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, 1);
 
 	glwegadget_packed_secret_encrypt(module, glwe_ct, params_glwegadget, sk_prep, m_univ, bund);
 
@@ -313,12 +314,12 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
 
-	delete_biv(biv_tmp);
+	pvda_biv_free(biv_tmp);
 	delete_glwe(glwe_ct);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 	delete_glwe_params(params_glwe);
 	delete_glwegadget_params(params_glwegadget);
 	delete_ggsw_params(params_ggsw);
-	delete_univ_znx(m_univ);
+	pvda_znx_free(m_univ);
 }
 BENCHMARK(test_expand_compressed_trace_gad);

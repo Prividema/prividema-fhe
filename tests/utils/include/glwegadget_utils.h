@@ -3,10 +3,10 @@
 
 #include <stdint.h>
 
-#include "backend.h"
 #include "ggsw_params.h"
 #include "glwe_params.h"
 #include "glwegadget_ciphertext.h"
+#include "pvda/adapter/backend.h"
 
 /**
  * @brief Test utility function to check that a GLWEGadget is a valid and "close enough" ciphertext of a certain plaintext
@@ -20,7 +20,7 @@
  *
  */
 void check_glwegadget(const PvdaBackend* module, const GLWEGadgetCiphertext* glwegadget_ct,
-                      const GLWESecretKeyPrepared* sk_prep, const PolyUnivZnx* expected, double max_err,
+                      const GLWESecretKeyPrepared* sk_prep, const PvdaZnx* expected, double max_err,
                       double critical_err);
 
 /**

@@ -2,10 +2,10 @@
 #include <inttypes.h>
 #include <stdint.h>
 
-#include "backend_internal.h"
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "common/log_internal.h"
 #include "core/glwe/glwe_key.h"
+#include "pvda/poly/biv.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
@@ -202,12 +202,13 @@ PVDA_TEST(glwe_key, extract_poly_views_the_key)
 	for (int i = 0; i < KN * KK; ++i) sk->values[i] = i;
 	for (uint64_t j = 0; j < KK; ++j)
 	{
-		PolyUnivZnx* s_j = glwe_sk_extract_poly(sk, j);
-		PVDA_ASSERT(PVDA_EQ(ptr, s_j, sk->values + j * KN));
-		PVDA_ASSERT(PVDA_EQ(i64, s_j[0], (int64_t)(j * KN)));
+		PvdaZnx* s_j = glwe_sk_extract_poly(sk, j);
+		PVDA_ASSERT(PVDA_EQ(ptr, s_j->ptr, sk->values + j * KN));
+		PVDA_ASSERT(PVDA_EQ(u64, s_j->nn, KN));
+		PVDA_ASSERT(PVDA_EQ(i64, s_j->ptr[0], (int64_t)(j * KN)));
 	}
 	// A view: writing through it modifies the key
-	glwe_sk_extract_poly(sk, KK - 1)[KN - 1] = -5;
+	glwe_sk_extract_poly(sk, KK - 1)->ptr[KN - 1] = -5;
 	PVDA_ASSERT(PVDA_EQ(i64, sk->values[KN * KK - 1], -5));
 	delete_glwe_secret_key(sk);
 	delete_glwe_params(params_glwe);
@@ -224,7 +225,7 @@ PVDA_TEST(glwe_key, uniform_key_bounds_and_invalid_bits)
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_random_uniform(module, sk, 0), -1));
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_random_uniform(module, sk, 65), -1));
 	delete_glwe_secret_key(sk);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 	delete_glwe_params(params_glwe);
 }
 
@@ -238,7 +239,7 @@ PVDA_TEST(glwe_key, sampling_is_sized_by_the_key)
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_random_binary(module, sk), 0));
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_random_uniform(module, sk, 3), 0));
 	delete_glwe_secret_key(sk);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 	delete_glwe_params(params_glwe);
 }
 
@@ -256,19 +257,19 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_random_ternary(module, sk), 0));
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sk_prepare(module, sk_prep, sk), 0));
 
-	int64_t one[KN]    = {1}, got[KN];  // the constant polynomial 1
-	PolyBiv one_biv    = biv_view(KN, 1, KN, one);
-	PolyBiv got_biv    = biv_view(KN, 1, KN, got);
-	BE_PolyBivDFT* dft = pvdai_biv_dft_new(module, 1);
+	int64_t one[KN]     = {1}, got[KN];  // the constant polynomial 1
+	PvdaBivView one_biv = {.nn = KN, .nb_limbs = 1, .log2_base = params_glwe->kappa, .stride = KN, .ptr = one};
+	PvdaBivView got_biv = {.nn = KN, .nb_limbs = 1, .log2_base = params_glwe->kappa, .stride = KN, .ptr = got};
+	PvdaBivDft* dft     = pvdai_biv_dft_new(module, 1);
 	for (uint64_t j = 0; j < KK; ++j)
 	{
 		// Coefficient copy, as a view into the prepared key
-		PolyUnivZnx* c = glwe_sk_prepared_extract_poly_coefs(sk_prep, j);
-		PVDA_ASSERT(PVDA_EQ(ptr, c, sk_prep->values_coef + j * KN));
-		for (int p = 0; p < KN; ++p) PVDA_ASSERT(PVDA_EQ(i64, c[p], sk->values[j * KN + p]));
+		const PvdaZnx* c = glwe_sk_prepared_extract_poly_coefs(sk_prep, j);
+		PVDA_ASSERT(PVDA_EQ(ptr, c->ptr, sk_prep->values_coef + j * KN));
+		for (int p = 0; p < KN; ++p) PVDA_ASSERT(PVDA_EQ(i64, c->ptr[p], sk->values[j * KN + p]));
 
 		// Prepared component j: s_j * 1 = s_j
-		BE_PolyUnivSvpPrep* s_j = glwe_prepared_sk_extract_poly_prep(sk_prep, j);
+		PvdaZnxPrep* s_j = glwe_prepared_sk_extract_poly_prep(sk_prep, j);
 		PVDA_ASSERT((s_j) != NULL);
 		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, dft, 1, s_j, &one_biv), 0));
 		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &got_biv, dft, 1, NULL), 0));
@@ -280,6 +281,6 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 	delete_glwe_secret_key_prepared(sk_prep);
 	delete_glwe_secret_key_prepared(NULL);
 	delete_glwe_secret_key(sk);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 	delete_glwe_params(params_glwe);
 }

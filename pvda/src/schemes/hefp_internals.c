@@ -5,12 +5,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend.h"
 #include "common/complex_internal.h"
 #include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "common/math_internal.h"
 #include "hefp_private.h"
+#include "pvda/adapter/backend.h"
 
 /**
  * @brief Slow hefp encoding function
@@ -214,7 +214,7 @@ static void decode_fft(const HefpTables* tb, PvdaComplex* inout, uint64_t slots)
 int hefp_decode_fft(const PvdaBackend* module, PvdaComplex* inout, uint64_t slots)
 {
 	HefpTables tb;
-	if (tables_init(&tb, pvda_module_extract_nn(module)) < 0) return -1;
+	if (tables_init(&tb, pvda_backend_get_nn(module)) < 0) return -1;
 	decode_fft(&tb, inout, slots);
 	tables_free(&tb);
 	return 0;
@@ -235,7 +235,7 @@ int hefp_encode_internal(const PvdaBackend* module, double* out, uint64_t slots,
 	}
 
 	HefpTables tb;
-	int status = tables_init(&tb, pvda_module_extract_nn(module));
+	int status = tables_init(&tb, pvda_backend_get_nn(module));
 	if (status == 0)
 	{
 		encode_ifft(&tb, in, slots);

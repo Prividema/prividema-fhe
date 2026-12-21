@@ -4,14 +4,14 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include "backend_internal.h"
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "common/error_internal.h"
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
 #include "glwe_params.h"
-#include "random_polynomial.h"
-#include "univariate_polynomial.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 
 // bivGGSW Part (begin)
 
@@ -55,15 +55,19 @@ GLWECiphertext ggsw_glwe_view(const GGSWCiphertext* ggsw_ct, int64_t sk_idx, int
 	return (GLWECiphertext){params_glwe, ggsw_ct->mat + offset};
 }
 
-PolyBiv ggsw_as_biv(const GGSWCiphertext* ggsw_ct)
+PvdaBivView ggsw_as_biv(const GGSWCiphertext* ggsw_ct)
 {
 	const GGSWParams* params_ggsw = ggsw_ct->params;
 	const GLWEParams* glwe_params = params_ggsw->params_glwe;
-	return biv_view(glwe_params->nn, ggsw_total_n_glwe_limbs(params_ggsw), (int64_t)glwe_params->nn, ggsw_ct->mat);
+	return (PvdaBivView){.nn        = glwe_params->nn,
+	                     .nb_limbs  = ggsw_total_n_glwe_limbs(params_ggsw),
+	                     .log2_base = glwe_params->kappa,
+	                     .stride    = (int64_t)glwe_params->nn,
+	                     .ptr       = ggsw_ct->mat};
 }
 
 int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GLWESecretKeyPrepared* sk_prep,
-                        const PolyUnivZnx* m_univ)
+                        const PvdaZnx* m_univ)
 {
 	int status = -1;
 
@@ -78,12 +82,12 @@ int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GL
 	uint64_t k_tilde = params_ggsw->k_tilde;
 
 	// Variables
-	BE_PolyUnivZnxDFT* m_univ_dft     = new_univ_znx_dft(module);   // DFT(msg)
-	BE_PolyUnivZnxDFT* m_skj_univ_dft = new_univ_znx_dft(module);   // DFT(msg * sk_j)
-	PolyUnivZnx* m_skj_univ           = new_univ_znx(params_glwe);  // -msg * sk_j
+	PvdaZnxDft* m_univ_dft     = pvda_znx_dft_new(module);       // DFT(msg)
+	PvdaZnxDft* m_skj_univ_dft = pvda_znx_dft_new(module);       // DFT(msg * sk_j)
+	PvdaZnx* m_skj_univ        = pvda_znx_new(params_glwe->nn);  // -msg * sk_j
 	// Temp space for -m * sk * 2^{-kappa_tilde}
-	PolyBiv* glwe_biv_msg   = new_biv(params_glwe);
-	PolyBiv* glwe_biv_noise = new_biv(params_glwe);
+	PvdaBiv* glwe_biv_msg   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaBiv* glwe_biv_noise = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
 
 	CHECK_ALLOC(m_univ_dft, "malloc failed in ggsw_secret_encrypt");
 	CHECK_ALLOC(m_skj_univ_dft, "malloc failed in ggsw_secret_encrypt");
@@ -92,7 +96,7 @@ int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GL
 	CHECK_ALLOC(glwe_biv_noise, "malloc failed in ggsw_secret_encrypt");
 
 	// Computes DFT(msg)
-	univ_znx_to_dft(module, m_univ_dft, m_univ);
+	pvda_znx_coef_to_dft(module, m_univ_dft, m_univ);
 
 	for (uint64_t ij = 0; ij < ggsw_num_rows(params_ggsw); ++ij)
 	{
@@ -104,45 +108,44 @@ int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GL
 			if (j < k_tilde)
 			{
 				// Computes DFT(msg * sk_j)
-				CHECK_CALL(pvdai_biv_dft_svp(module, pvdai_univ_dft_view(module, m_skj_univ_dft), 1,
+				CHECK_CALL(pvdai_biv_dft_svp(module, pvdai_znx_dft_view(module, m_skj_univ_dft), 1,
 				                             glwe_prepared_sk_extract_poly_prep(sk_prep, j),
-				                             pvdai_univ_dft_view_const(module, m_univ_dft), 1),
+				                             pvdai_znx_dft_view_const(module, m_univ_dft), 1),
 				           "svp_apply_dft_to_dft failed in ggsw_secret_encrypt");
 
 				// Invert the DFT to get -msg * sk_j
-				CHECK_CALL(univ_dft_to_znx(module, m_skj_univ, m_skj_univ_dft),
+				CHECK_CALL(pvda_znx_dft_to_coef(module, m_skj_univ, m_skj_univ_dft),
 				           "vec_znx_idft_p failed in compute_phase_ij");
 
 				// Negate in coefficient space to get -msg * sk_j
-				PolyBiv m_skj_vec = biv_view(nn, 1, nn, m_skj_univ);
-				CHECK_CALL(pvdai_biv_neg(module, &m_skj_vec, &m_skj_vec), "negation failed in ggsw_secret_encrypt");
+				for (uint64_t p = 0; p < nn; ++p) m_skj_univ->ptr[p] = -m_skj_univ->ptr[p];
 			}
 
-			CHECK_CALL(univ_znx_to_biv(params_glwe, glwe_biv_msg, (j == k_tilde) ? m_univ : m_skj_univ,
+			CHECK_CALL(pvda_znx_to_biv(module, &glwe_biv_msg->v, (j == k_tilde) ? m_univ : m_skj_univ,
 			                           params_ggsw->kappa_tilde * i),
 			           "univ_to_biv failed in compute_phase_ij");
 
-			CHECK_CALL(biv_random_noise(module, params_glwe, glwe_biv_noise),
+			CHECK_CALL(pvda_glwe_sample_noise(module, params_glwe, &glwe_biv_noise->v),
 			           "Noise sampling failed in GGSW encryption");
-			CHECK_CALL(biv_add(module, glwe_biv_msg, glwe_biv_msg, glwe_biv_noise),
+			CHECK_CALL(pvda_biv_add(module, &glwe_biv_msg->v, &glwe_biv_msg->v, &glwe_biv_noise->v),
 			           "Noise addition failed in GGSW encryption");
 		}
 		// View on the result positiopn
 		GLWECiphertext glwe_ct = ggsw_glwe_view(res, j, i);
 
-		//Compute: bivGLWE(glwe_biv_msg) into glwe_vec
-		CHECK_CALL(glwe_secret_encrypt_phase(module, &glwe_ct, sk_prep, glwe_biv_msg),
+		//Compute: bivGLWE(&glwe_biv_msg->v) into glwe_vec
+		CHECK_CALL(glwe_secret_encrypt_phase(module, &glwe_ct, sk_prep, &glwe_biv_msg->v),
 		           "glwe_secret_encrypt_phase failed in ggsw_secret_encrypt");
 	}
 
 	status = 0;
 
 cleanup:
-	delete_biv(glwe_biv_msg);
-	delete_biv(glwe_biv_noise);
-	delete_univ_znx_dft(module, m_skj_univ_dft);
-	delete_univ_znx(m_skj_univ);
-	delete_univ_znx_dft(module, m_univ_dft);
+	pvda_biv_free(glwe_biv_msg);
+	pvda_biv_free(glwe_biv_noise);
+	pvda_znx_dft_free(module, m_skj_univ_dft);
+	pvda_znx_free(m_skj_univ);
+	pvda_znx_dft_free(module, m_univ_dft);
 
 	return status;
 }
@@ -181,7 +184,7 @@ int ggsw_prepare(const PvdaBackend* module, GGSWCiphertextPrep* ggsw_prep, const
 	size_t nrows = ggsw_prep->params->ciphertext_nb_limbs_tilde;
 	size_t ncols = glwe_params_n_limbs(ggsw_prep->params->params_glwe);
 
-	PolyBiv ggsw_flattened = ggsw_as_biv(ggsw_ct);
+	PvdaBivView ggsw_flattened = ggsw_as_biv(ggsw_ct);
 	CHECK_CALL(pvdai_mat_coef_to_prep(module, ggsw_prep->mat, &ggsw_flattened, nrows, ncols, NULL),
 	           "ggsw_prepare(): VMP prepare failed");
 

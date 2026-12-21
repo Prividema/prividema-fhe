@@ -3,11 +3,11 @@
 
 #include <stdint.h>
 
-#include "bivariate_polynomial.h"
 #include "glwe_key.h"
 #include "glwe_params.h"
-#include "pvda_types.h"
-#include "univariate_polynomial.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
+#include "pvda/types/poly.h"
 
 /**
  * @file glwe_ciphertext.h
@@ -68,24 +68,24 @@ void delete_glwe(GLWECiphertext* glwe);
 void glwe_copy(GLWECiphertext* dst, const GLWECiphertext* src);
 
 /**
- * @brief Returns a PolyBiv view of the pos'th element (in a_0, ..., a_k = b) in a GLWE
+ * @brief Returns a PvdaBivView view of the pos'th element (in a_0, ..., a_k = b) in a GLWE
  *
  * @param glwe_ct Source GLWE
  * @param pos Position to create a view of
  *
- * @returns A PolyBiv view (does NOT own memory) of the pos'th element in the GLWE
+ * @returns A PvdaBivView view (does NOT own memory) of the pos'th element in the GLWE
  */
-PolyBiv glwe_extract_poly_view(const GLWECiphertext* glwe_ct, uint64_t pos);
+PvdaBivView glwe_extract_poly_view(const GLWECiphertext* glwe_ct, uint64_t pos);
 
 /**
  * @brief Flat Znx view of the whole ciphertext (all limbs of all elements, in memory order), for element-wise operations.
  *
  * @param glwe_ct Source GLWE
  *
- * @returns A PolyBiv view (does NOT own memory) of all the limbs of the GLWE, as a flat vector of polynomials
+ * @returns A PvdaBivView view (does NOT own memory) of all the limbs of the GLWE, as a flat vector of polynomials
  *          (nb_limbs is the total number of limbs of the GLWE, stride is nn)
  */
-PolyBiv glwe_as_biv(const GLWECiphertext* glwe_ct);
+PvdaBivView glwe_as_biv(const GLWECiphertext* glwe_ct);
 
 /**
  * @brief Encrypts a phase (message + noise) and puts it in result.
@@ -99,7 +99,7 @@ PolyBiv glwe_as_biv(const GLWECiphertext* glwe_ct);
  * @retval  0 otherwise.
  */
 int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* res, const GLWESecretKeyPrepared* sk_prep,
-                              const PolyBiv* phase);
+                              const PvdaBivView* phase);
 
 /**
  * @brief Encrypts a univariate message in RnX form
@@ -113,7 +113,7 @@ int glwe_secret_encrypt_phase(const PvdaBackend* module, GLWECiphertext* res, co
  * @retval  0 otherwise.
  */
 int glwe_secret_encrypt_rnx(const PvdaBackend* module, GLWECiphertext* res, const GLWESecretKeyPrepared* sk_prep,
-                            const PolyUnivRnX* m_univ_rnx);
+                            const PvdaRnx* m_univ_rnx);
 
 /**
  * @brief Encrypts a univariate message in TnX form
@@ -127,7 +127,7 @@ int glwe_secret_encrypt_rnx(const PvdaBackend* module, GLWECiphertext* res, cons
  * @retval  0 otherwise.
  */
 int glwe_secret_encrypt_tnx(const PvdaBackend* module, GLWECiphertext* res, const GLWESecretKeyPrepared* sk_prep,
-                            const PolyUnivTnX* m_univ_tnx);
+                            const PvdaTnx* m_univ_tnx);
 
 /**
  * @brief Decrypts the ciphertext into the
@@ -141,7 +141,7 @@ int glwe_secret_encrypt_tnx(const PvdaBackend* module, GLWECiphertext* res, cons
  * @retval -1 if an error occurs.
  * @retval  0 otherwise.
  */
-int glwe_secret_decrypt(const PvdaBackend* module, PolyBiv* res, const GLWESecretKeyPrepared* sk_prep,
+int glwe_secret_decrypt(const PvdaBackend* module, PvdaBivView* res, const GLWESecretKeyPrepared* sk_prep,
                         const GLWECiphertext* glwe);
 
 // =============================================
@@ -157,7 +157,7 @@ typedef struct glwe_ciphertext_dft
 {
 	const PvdaBackend* module;  ///< Backend that owns vec
 	const GLWEParams* params;   ///< GLWE parameters
-	BE_PolyBivDFT* vec;         ///< Opaque DFT-domain vector, one entry per limb of the GLWE.
+	PvdaBivDft* vec;            ///< Opaque DFT-domain vector, one entry per limb of the GLWE.
 } GLWECiphertextDFT;
 
 /**

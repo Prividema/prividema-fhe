@@ -5,14 +5,14 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include "backend_internal.h"
+#include "adapter/backend_internal.h"
 #include "common/error_internal.h"
 #include "common/math_internal.h"
 #include "glwe_params.h"
+#include "pvda/adapter/rng.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
-#include "rng.h"
-#include "univariate_polynomial.h"
 
 double generate_sigma(PvdaTstParams* p)
 {
@@ -24,7 +24,7 @@ double generate_sigma(PvdaTstParams* p)
 	return ldexp(1.0, 4 - l_a * p->kappa);
 }
 
-void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PolyUnivRnX* a, PolyUnivRnX* b, double max_err,
+void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PvdaRnx* a, PvdaRnx* b, double max_err,
                                      double critical_err)
 {
 	const int prob_factor = 3;
@@ -32,7 +32,7 @@ void pvda_assert_polynomial_distance(const GLWEParams* params_glwe, PolyUnivRnX*
 	int big_error_count = 0;
 	for (uint64_t p = 0; p < params_glwe->nn; p++)
 	{
-		double diff = pvdai_rnx_get_torus_distance(a[p], b[p]);
+		double diff = pvdai_rnx_get_torus_distance(a->ptr[p], b->ptr[p]);
 
 		PVDA_ASSERT_MSG(PVDA_LT(dbl, diff, critical_err), "Difference outside range (too big)");
 
@@ -102,20 +102,18 @@ PvdaTestParamTable default_params_fn(void)
 	return PVDA_TEST_PARAMS(default_params);
 }
 
-int rnx_random_vec(const PvdaBackend* module, PolyUnivRnX* res, GLWEParams* params_glwe)
+int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, GLWEParams* params_glwe)
 {
 	int status = -1;
 
-	PolyUnivTnX* tmp_tnx = new_univ_tnx(params_glwe);
+	PvdaTnx* tmp_tnx = pvda_tnx_new(params_glwe->nn);
 
-	// (ab)use the fact that tnx and Z mod 2^64 are isomorphic and
-	// the memory representation is the same for isomorphic values
-	univ_znx_random_uniform_pow2(module, (int64_t*)tmp_tnx, params_glwe->nn, 64);
+	pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), tmp_tnx);
 
-	univ_tnx_to_rnx(params_glwe, res, tmp_tnx);
+	pvda_tnx_to_rnx(res, tmp_tnx);
 
 	status = 0;
-	delete_univ_tnx(tmp_tnx);
+	pvda_tnx_free(tmp_tnx);
 	return status;
 }
 /*
@@ -158,13 +156,13 @@ uint64_t pvda_test_mulmod(uint64_t a, uint64_t b, uint64_t m)
 
 PvdaBackend* pvda_test_backend(uint64_t nn)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(nn);
+	PvdaBackend* module = pvda_backend_new_spqlios(nn);
 	if (!module) return NULL;
 	PvdaSeed seed;
 	pvda_test_rand_bytes(seed.bytes, PVDA_SEED_BYTES);
 	if (pvda_backend_set_rng(module, pvda_rng_get_type(pvdai_backend_get_rng(module)), &seed) != 0)
 	{
-		pvda_delete_backend(module);
+		pvda_backend_free(module);
 		return NULL;
 	}
 	return module;

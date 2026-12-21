@@ -1,10 +1,10 @@
 #ifndef PARTIAL_GGSW_H
 #define PARTIAL_GGSW_H
 
-#include "backend.h"
 #include "glwe_ciphertext.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
+#include "pvda/adapter/backend.h"
 
 /**
  * @file glwegadget_arithmetic.h
@@ -26,7 +26,7 @@
  * @retval 0 otherwise
  */
 int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
-                         const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PolyBiv* a);
+                         const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivView* a);
 
 /**
  * @brief Computes the half-external product between a GLWEGadget and
@@ -41,7 +41,7 @@ int glwegadget_half_prod(const PvdaBackend* module, GLWECiphertext* res,
  * @retval 0 otherwise
  */
 int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft,
-                                    const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const BE_PolyBivDFT* a_dft);
+                                    const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivDft* a_dft);
 
 /**
  * @brief Computes the half-external product between a GLWEGadget and
@@ -56,8 +56,7 @@ int glwegadget_half_prod_dft_to_dft(const PvdaBackend* module, GLWECiphertextDFT
  * @retval 0 otherwise
  */
 int glwegadget_half_prod_prepared_to_dft(const PvdaBackend* module, GLWECiphertextDFT* res_dft,
-                                         const GLWEGadgetCiphertextPrep* glwegadget_prep_ct,
-                                         const BE_PolyBivVmpPrep* a_prep);
+                                         const GLWEGadgetCiphertextPrep* glwegadget_prep_ct, const PvdaBivPrep* a_prep);
 /**
  * @brief Computes an automorphism key for an automorphism of degree automorphism_p from
  * the provided secret key

@@ -1,7 +1,7 @@
 #ifndef PVDA_TESTS_FAULT_INJECTION_H
 #define PVDA_TESTS_FAULT_INJECTION_H
 
-#include "backend.h"
+#include "pvda/adapter/backend.h"
 
 /**
  * @file fault_injection.h

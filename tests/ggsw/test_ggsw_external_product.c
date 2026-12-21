@@ -1,18 +1,18 @@
 #include <float.h>
 #include <math.h>
 
-#include "backend_internal.h"
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "core/ggsw/ggsw_arithmetic.h"
 #include "core/glwe/glwe_arithmetic.h"
 #include "core/glwe/glwe_ciphertext.h"
 #include "core/glwe/glwe_key.h"
 #include "ggsw_params.h"
 #include "glwe_params.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 /** The test is done without error, it is a proof of concept*/
 PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_fn)
@@ -38,53 +38,55 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 	GGSWCiphertext* ggsw                = new_ggsw(params_ggsw);
 	GLWECiphertext* glwe_tilde          = new_glwe(params_glwe);
 	GLWECiphertext* ext_prod_observed   = new_glwe(params_glwe);
-	PolyUnivZnx* u_univ                 = new_univ_znx(params_glwe);
-	PolyBiv* m                          = new_biv(params_glwe);
+	PvdaZnx* u_univ                     = pvda_znx_new(params_glwe->nn);
+	PvdaBiv* m                          = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
 
-	PolyBiv* phase_observed           = new_biv(params_glwe);
-	PolyUnivRnX* um_observed_univ_rnx = new_univ_rnx(params_glwe);
-	BE_PolyUnivSvpPrep* u_univ_prep   = new_univ_svp_prep(module);
-	BE_PolyBivDFT* um_dft             = new_biv_dft(module, params_glwe);
-	PolyBiv* um                       = new_biv(params_glwe);
-	PolyUnivRnX* um_univ_rnx          = new_univ_rnx(params_glwe);
+	PvdaBiv* phase_observed       = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaRnx* um_observed_univ_rnx = pvda_rnx_new(params_glwe->nn);
+	PvdaZnxPrep* u_univ_prep      = pvda_znx_prep_new(module);
+	PvdaBivDft* um_dft            = pvda_biv_dft_new(module, glwe_params_l_a(params_glwe));
+	PvdaBiv* um                   = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	PvdaRnx* um_univ_rnx          = pvda_rnx_new(params_glwe->nn);
 
 	glwe_sk_random_uniform(module, sk_ggsw, 3);
 	glwe_sk_prepare(module, sk_glwe_prep, sk_ggsw);
 
 	// Draws uniformly both messages
-	univ_znx_random_uniform_pow2(module, u_univ, params_glwe->nn, params_glwe->kappa);
-	biv_random_uniform(module, params_glwe, m, 1);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u_univ, params_glwe->kappa);
+	PvdaBivView m_head = m->v;
+	m_head.nb_limbs    = 1;
+	pvda_biv_sample_uniform(module, pvdai_backend_get_rng(module), &m_head);
 
 	// Computation with function
-	glwe_secret_encrypt_phase(module, glwe_tilde, sk_glwe_prep, m);
+	glwe_secret_encrypt_phase(module, glwe_tilde, sk_glwe_prep, &m->v);
 	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, u_univ);
 
 	// Computes the external product of glwe_tilde and ggsw
 	// It should result in a bivGLWE(u*m) using the base-2Kappa decomposition
 	ggsw_external_product_unprepared(module, ext_prod_observed, glwe_tilde, ggsw);
 	glwe_normalize(module, ext_prod_observed, ext_prod_observed);
-	glwe_secret_decrypt(module, phase_observed, sk_glwe_prep, ext_prod_observed);
-	biv_to_univ_rnx(params_glwe, um_observed_univ_rnx, phase_observed, 0);
+	glwe_secret_decrypt(module, &phase_observed->v, sk_glwe_prep, ext_prod_observed);
+	pvda_biv_to_rnx(module, um_observed_univ_rnx, &phase_observed->v, 0);
 
 	//Computes u*m manually
-	univ_znx_to_svp_prep(module, u_univ_prep, u_univ);
-	pvdai_biv_svp(module, um_dft, ggsw_params_l_tilde_a(params_ggsw), u_univ_prep, m);
-	biv_from_dft(module, params_glwe, um, um_dft);
-	biv_normalize(module, params_glwe->kappa, um, um);
-	biv_to_univ_rnx(params_glwe, um_univ_rnx, um, 0);
+	pvda_znx_coef_to_prep(module, u_univ_prep, u_univ);
+	pvdai_biv_svp(module, um_dft, ggsw_params_l_tilde_a(params_ggsw), u_univ_prep, &m->v);
+	pvda_biv_dft_to_coef(module, &um->v, um_dft, glwe_params_l_a(params_glwe));
+	pvda_biv_normalize(module, &um->v, &um->v);
+	pvda_biv_to_rnx(module, um_univ_rnx, &um->v, 0);
 
 	//! Asserts um_computed_univ(X) = u * m_univ
 	pvda_assert_polynomial_distance(params_glwe, um_observed_univ_rnx, um_univ_rnx, err_length, critical_err_length);
 
 	// Clean up
-	delete_biv(m);
-	delete_univ_znx(u_univ);
-	delete_univ_svp_prep(module, u_univ_prep);
-	delete_biv(phase_observed);
-	delete_biv(um);
-	delete_univ_rnx(um_univ_rnx);
-	delete_biv_dft(module, um_dft);
-	delete_univ_rnx(um_observed_univ_rnx);
+	pvda_biv_free(m);
+	pvda_znx_free(u_univ);
+	pvda_znx_prep_free(module, u_univ_prep);
+	pvda_biv_free(phase_observed);
+	pvda_biv_free(um);
+	pvda_rnx_free(um_univ_rnx);
+	pvda_biv_dft_free(module, um_dft);
+	pvda_rnx_free(um_observed_univ_rnx);
 
 	delete_glwe(ext_prod_observed);
 	delete_glwe(glwe_tilde);

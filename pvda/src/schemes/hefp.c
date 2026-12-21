@@ -2,49 +2,47 @@
 
 #include <assert.h>
 #include <stdint.h>
-#include <string.h>
 
-#include "backend.h"
-#include "bivariate_polynomial.h"
 #include "common/error_internal.h"
 #include "glwe_params.h"
 #include "hefp_private.h"
-#include "univariate_polynomial.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 
-int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBiv* out, uint64_t n_slots,
+int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* out, uint64_t n_slots,
                 int64_t scale_bits, PvdaComplex* in)
 {
 	int status = -1;
 
-	PolyUnivRnX* tmp = new_univ_rnx(params_glwe);
+	PvdaRnx* tmp = pvda_rnx_new(params_glwe->nn);
 	CHECK_ALLOC(tmp, "Tmp vector alloc failed in HE Fixed Point encoding");
-	// The encoding fills only the first 2 * n_slots coefficients: the others must be zero, not leftover memory
-	memset(tmp, 0, params_glwe->nn * sizeof(PolyUnivRnX));
-	CHECK_CALL(hefp_encode_internal(module, tmp, n_slots, in, 0), "HE Fixed Point encoding failed");
-	CHECK_CALL(univ_rnx_to_biv(params_glwe, out, tmp, -scale_bits),
+	// The encoding fills only the first 2 * n_slots coefficients, the others stay zero
+	CHECK_CALL(hefp_encode_internal(module, tmp->ptr, n_slots, in, 0), "HE Fixed Point encoding failed");
+	CHECK_CALL(pvda_rnx_to_biv(module, out, tmp, -scale_bits),
 	           "Biv conversion + scaling in HE Fixed Point encoding failed");
 
 	status = 0;
 
 cleanup:
-	delete_univ_rnx(tmp);
+	pvda_rnx_free(tmp);
 	return status;
 }
 
 int hefp_decode(const PvdaBackend* module, const GLWEParams* params_glwe, PvdaComplex* out, uint64_t n_slots,
-                int64_t scale_bits, PolyBiv* in)
+                int64_t scale_bits, const PvdaBivView* in)
 
 {
 	int status = -1;
 
-	PolyUnivRnX* tmp = new_univ_rnx(params_glwe);
+	PvdaRnx* tmp = pvda_rnx_new(params_glwe->nn);
 	CHECK_ALLOC(tmp, "Tmp vector alloc failed in HE Fixed Point decoding");
-	biv_to_univ_rnx(params_glwe, tmp, in, -scale_bits);
-	CHECK_CALL(hefp_decode_internal(module, out, n_slots, tmp), "HE Fixed Point decoding failed");
+	CHECK_CALL(pvda_biv_to_rnx(module, tmp, in, -scale_bits), "Biv conversion in HE Fixed Point decoding failed");
+	CHECK_CALL(hefp_decode_internal(module, out, n_slots, tmp->ptr), "HE Fixed Point decoding failed");
 
 	status = 0;
 
 cleanup:
-	delete_univ_rnx(tmp);
+	pvda_rnx_free(tmp);
 	return status;
 }

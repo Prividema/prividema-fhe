@@ -1,17 +1,18 @@
 #include <float.h>
 #include <math.h>
 
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "core/ggsw/ggsw_arithmetic.h"
 #include "core/glwe/glwe_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_utils.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 /**
  * @brief Tests ggsw_secret_encrpyt
@@ -33,20 +34,20 @@ PVDA_TEST_P(ggsw_secret_encrypt, works, PvdaTstParams, default_params_fn)
 	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
 	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
 	GGSWCiphertext* ggsw           = new_ggsw(params_ggsw);
-	PolyUnivZnx* m_univ            = new_univ_znx(params_glwe);
+	PvdaZnx* m_univ                = pvda_znx_new(params_glwe->nn);
 	// Variables to compute the phase of each ggsw's row
 
 	// Draws uniformly in (Zn[X])^k the secret key
 	glwe_sk_random_uniform(module, sk, 3);
 	glwe_sk_prepare(module, sk_prep, sk);
-	univ_znx_random_uniform_pow2(module, m_univ, params_glwe->nn, params_glwe->kappa);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, params_glwe->kappa);
 
 	ggsw_secret_encrypt(module, ggsw, sk_prep, m_univ);
 
 	check_ggsw(module, ggsw, sk_prep, m_univ, max_err_length, critical_err_length);
 
 	// Clean up
-	delete_univ_znx(m_univ);
+	pvda_znx_free(m_univ);
 	delete_ggsw(ggsw);
 	delete_glwe_secret_key_prepared(sk_prep);
 	delete_glwe_secret_key(sk);

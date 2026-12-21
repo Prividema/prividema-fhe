@@ -5,14 +5,14 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include "backend.h"
-#include "backend_internal.h"
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "common/math_internal.h"
 #include "montgomery_private.h"
-#include "univariate_polynomial.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 
 // =============================================
 // |                                           |
@@ -73,7 +73,7 @@ static int tables_init(HeintTables* tb, uint64_t nn, uint64_t t)
 int internal_slow_intt_heint(const PvdaBackend* module, uint64_t* out_int, uint64_t* in, uint64_t t)
 {
 	int status  = -1;
-	uint64_t nn = pvda_module_extract_nn(module);
+	uint64_t nn = pvda_backend_get_nn(module);
 
 	HeintTables tb;
 	if (tables_init(&tb, nn, t) < 0) return -1;
@@ -128,7 +128,7 @@ int internal_slow_ntt_heint(const PvdaBackend* module, uint64_t* out_int, uint64
 {
 	int status = -1;
 
-	uint64_t nn = pvda_module_extract_nn(module);
+	uint64_t nn = pvda_backend_get_nn(module);
 
 	HeintTables tb;
 	if (tables_init(&tb, nn, t) < 0) return -1;
@@ -174,11 +174,12 @@ cleanup:
 	return status;
 }
 
-int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBiv* out, uint64_t slots, int64_t t,
-                 uint64_t* in)
+int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* out, uint64_t slots,
+                 int64_t t, uint64_t* in)
 {
 	int status  = -1;
-	uint64_t nn = pvda_module_extract_nn(module);
+	uint64_t nn = pvda_backend_get_nn(module);
+	(void)params_glwe;
 
 	assert(t <= (1ll << 31));
 
@@ -202,8 +203,10 @@ int heint_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyB
 	// Since all positions can share the same scale factor,
 	// go rnx -> tnx -> biv since it is faster than the
 	// direct rnx -> biv conversion (which supports different scales)
-	CHECK_CALL(univ_rnx_to_tnx(params_glwe, out_tnx, out_rnx), "univ_rnx_to_tnx failed in heint_encode");
-	CHECK_CALL(univ_tnx_to_biv(params_glwe, out, out_tnx, 0), "tnx_to_biv failed in heint_encode");
+	PvdaTnx tnx = {.nn = nn, .ptr = out_tnx};
+	PvdaRnx rnx = {.nn = nn, .ptr = out_rnx};
+	CHECK_CALL(pvda_rnx_to_tnx(&tnx, &rnx), "pvda_rnx_to_tnx failed in heint_encode");
+	CHECK_CALL(pvda_tnx_to_biv(module, out, &tnx, 0), "pvda_tnx_to_biv failed in heint_encode");
 
 	status = 0;
 
@@ -216,10 +219,11 @@ cleanup:
 }
 
 int heint_decode(const PvdaBackend* module, const GLWEParams* params_glwe, uint64_t* out, uint64_t slots, int64_t t,
-                 PolyBiv* in)
+                 const PvdaBivView* in)
 {
 	int status  = -1;
-	uint64_t nn = pvda_module_extract_nn(module);
+	uint64_t nn = pvda_backend_get_nn(module);
+	(void)params_glwe;
 
 	assert(t <= (1ll << 31));
 
@@ -231,7 +235,8 @@ int heint_decode(const PvdaBackend* module, const GLWEParams* params_glwe, uint6
 
 	if (slots != nn) RAISE_ERROR("Unsupported (for now) number of slots != N");
 
-	biv_to_univ_rnx(params_glwe, in_rnx, in, 0);
+	PvdaRnx rnx = {.nn = nn, .ptr = in_rnx};
+	CHECK_CALL(pvda_biv_to_rnx(module, &rnx, in, 0), "biv_to_rnx failed in heint_decode");
 
 	// Use the [0,1) torus representation
 	for (size_t i = 0; i < nn; ++i) in_rnx[i] = in_rnx[i] < 0 ? 1 + in_rnx[i] : in_rnx[i];

@@ -1,10 +1,10 @@
 #ifndef GLWE_KEY_H
 #define GLWE_KEY_H
 
-#include "backend.h"
 #include "glwe_params.h"
-#include "pvda_types.h"
-#include "univariate_polynomial.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/poly/univ.h"
+#include "pvda/types/poly.h"
 
 /**
  *
@@ -28,6 +28,7 @@ typedef struct glwe_secret_key
 	uint64_t nn;      ///< Ring dimension (also the number of coefficients in one polynomial)
 	uint64_t k;       ///< Number of polynomials in the key
 	int64_t* values;  ///< Flattened vector containing the data
+	PvdaZnx* polys;   ///< The k polynomials, each a view into values
 } GLWESecretKey;
 
 /**
@@ -89,7 +90,7 @@ int glwe_sk_random_ternary(const PvdaBackend* module, GLWESecretKey* sk);
  *
  * @return A pointer to the N coefficients of the pos'th polynomial, inside sk.
  */
-PolyUnivZnx* glwe_sk_extract_poly(GLWESecretKey* sk, uint64_t pos);
+PvdaZnx* glwe_sk_extract_poly(GLWESecretKey* sk, uint64_t pos);
 
 // =============================================
 // |                                           |
@@ -108,11 +109,12 @@ PolyUnivZnx* glwe_sk_extract_poly(GLWESecretKey* sk, uint64_t pos);
  */
 typedef struct glwe_secret_key_prepared
 {
-	const PvdaBackend* module;         ///< The backend instance
-	uint64_t nn;                       ///< Ring dimension
-	uint64_t k;                        ///< Number of polynomials in the key
-	PolyUnivZnx* values_coef;          ///< The k key polynomials in coefficient space, contiguous (k * nn coefficients)
-	BE_PolyUnivSvpPrep** values_prep;  ///< The k key polynomials as SVP operands (k separate backend objects)
+	const PvdaBackend* module;  ///< The backend instance
+	uint64_t nn;                ///< Ring dimension
+	uint64_t k;                 ///< Number of polynomials in the key
+	int64_t* values_coef;       ///< The k key polynomials in coefficient space, contiguous (k * nn coefficients)
+	PvdaZnx* polys_coef;        ///< The k polynomials, each a view into values_coef
+	PvdaZnxPrep** values_prep;  ///< The k key polynomials as SVP operands (k separate backend objects)
 } GLWESecretKeyPrepared;
 
 /**
@@ -140,7 +142,7 @@ void delete_glwe_secret_key_prepared(GLWESecretKeyPrepared* sk_prep);
  * @return The pos'th key polynomial, prepared as the scalar operand of scalar-vector products.
  *         It is owned by sk_prep: do not delete it.
  */
-BE_PolyUnivSvpPrep* glwe_prepared_sk_extract_poly_prep(const GLWESecretKeyPrepared* sk_prep, uint64_t pos);
+PvdaZnxPrep* glwe_prepared_sk_extract_poly_prep(const GLWESecretKeyPrepared* sk_prep, uint64_t pos);
 
 /**
  * @brief Returns a view of the pos'th polynomial in the prepared secret key.
@@ -151,7 +153,7 @@ BE_PolyUnivSvpPrep* glwe_prepared_sk_extract_poly_prep(const GLWESecretKeyPrepar
  *
  * @return A pointer to the beginning of the pos-th polynomial in the key, in coefficient form.
  */
-PolyUnivZnx* glwe_sk_prepared_extract_poly_coefs(const GLWESecretKeyPrepared* sk_prep, uint64_t pos);
+const PvdaZnx* glwe_sk_prepared_extract_poly_coefs(const GLWESecretKeyPrepared* sk_prep, uint64_t pos);
 
 // =============================================
 // |                                           |

@@ -7,8 +7,6 @@
 #include <string.h>
 #include <time.h>
 
-#include "backend.h"
-#include "bivariate_polynomial.h"
 #include "ggsw_arithmetic.h"
 #include "ggsw_ciphertext.h"
 #include "ggsw_key.h"
@@ -20,9 +18,11 @@
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_ciphertext.h"
 #include "glwegadget_key.h"
+#include "pvda/adapter/backend.h"
 #include "pvda/common/log.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 #include "schemes/hebits.h"
-#include "univariate_polynomial.h"
 
 // Error handling of this example: print a message and jump to a cleanup label
 #define CHECK_ALLOC_LABEL(ptr, m, label)         \
@@ -109,44 +109,51 @@
 // Replace with desired placeholder for the example, or with actual data
 // when going to production
 // At present, it places a polynomial with alternating column number and row number coefficients
-int onionpir_fill_bivariate_with_matrix_position(const GLWEParams* params_glwe, PolyBiv* biv, int64_t row,
-                                                 int64_t column)
+int onionpir_fill_bivariate_with_matrix_position(const PvdaBackend* module, const GLWEParams* params_glwe,
+                                                 const PvdaBivView* biv, int64_t row, int64_t column)
 {
-	PolyUnivTnX* test = new_univ_tnx(params_glwe);
-	uint64_t rn       = (row + 1l) << SHFT_AMT;
-	uint64_t cn       = (column + 1l) << SHFT_AMT;
+	PvdaTnx* test = pvda_tnx_new(params_glwe->nn);
+	uint64_t rn   = (row + 1l) << SHFT_AMT;
+	uint64_t cn   = (column + 1l) << SHFT_AMT;
 
 	for (int i = 0; i < NBASE; ++i)
 	{
 		//Sample pattern of alternating column and row number in the polynomial coefficients.
 		if (i % 2)
-			test[i] = cn;
+			test->ptr[i] = cn;
 		else
-			test[i] = rn;
+			test->ptr[i] = rn;
 	}
 	if (row < DB_PRINT_SUBMAT && column < DB_PRINT_SUBMAT)
 	{
 		printf("DB pos %" PRId64 " %" PRId64 " contents:", row + 1, column + 1);
-		for (int i = 0; i < DB_PRINT_COEFS; ++i) printf("   %" PRIu64 " (%" PRIu64 ")", test[i], test[i] >> SHFT_AMT);
+		for (int i = 0; i < DB_PRINT_COEFS; ++i)
+			printf("   %" PRIu64 " (%" PRIu64 ")", test->ptr[i], test->ptr[i] >> SHFT_AMT);
 		printf("...\n");
 	}
 
-	univ_tnx_to_biv(params_glwe, biv, (uint64_t*)test, 0);
+	int status = pvda_tnx_to_biv(module, biv, test, 0);
 
-	delete_univ_tnx(test);
-	return 0;
+	pvda_tnx_free(test);
+	return status;
 }
 
 // Creates a matrix-column bivariate polynomial by generating each of its elements and concatenating them
-int onionpir_fill_column_with_matrix_position(const GLWEParams* params_glwe, PolyBiv* biv, int64_t column,
-                                              int64_t biv_depth, int64_t rows)
+int onionpir_fill_column_with_matrix_position(const PvdaBackend* module, const GLWEParams* params_glwe,
+                                              const PvdaBivView* biv, int64_t column, int64_t biv_depth, int64_t rows)
 {
 	assert(biv->nb_limbs == (uint64_t)(biv_depth * rows));
 
 	for (int i = 0; i < rows; ++i)
 	{
-		PolyBiv rowbiv = {biv->nn, biv_depth, biv->nn, biv->ptr + (biv_depth * biv->nn) * i};
-		onionpir_fill_bivariate_with_matrix_position(params_glwe, &rowbiv, i, column);
+		PvdaBivView rowbiv = {.backend   = biv->backend,
+		                      .nn        = biv->nn,
+		                      .nb_limbs  = (uint64_t)biv_depth,
+		                      .log2_base = biv->log2_base,
+		                      .stride    = biv->stride,
+		                      .ptr       = biv->ptr + biv_depth * biv->stride * i};
+		int status         = onionpir_fill_bivariate_with_matrix_position(module, params_glwe, &rowbiv, i, column);
+		if (status) return status;
 	}
 	return 0;
 }
@@ -154,11 +161,11 @@ int onionpir_fill_column_with_matrix_position(const GLWEParams* params_glwe, Pol
 // This stores the database columns after being pre-processed ("prepared") for faster operation
 // In a real use case, this would not exist as a variable in memory.
 // Instead, we would use a memory mapping and it would reside in disk
-BE_PolyBivVmpPrep* columns_prep[IN_MEMORY_DFT_COLS + 1] = {0};
+PvdaBivPrep* columns_prep[IN_MEMORY_DFT_COLS + 1] = {0};
 
 // Retrieve a prepared column. This would be simple pointer arithmetic
 // to an mmaped file in disk in a real use case
-BE_PolyBivVmpPrep* onionpir_get_prepared_column(int64_t column)
+PvdaBivPrep* onionpir_get_prepared_column(int64_t column)
 {
 	if (column >= IN_MEMORY_DFT_COLS) return columns_prep[0];
 	return columns_prep[column + 1];
@@ -184,7 +191,7 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 		// If it has not yet been set, do it, otherwise just return
 		if (columns_prep[0] == NULL)
 		{
-			columns_prep[0] = new_biv_prep_custom_params(module, total_depth);
+			columns_prep[0] = pvda_biv_prep_new(module, total_depth);
 			// We do not need to do memset to 0 at this point since new_biv_prep_custom_params already
 			// sets the data to 0
 			// Unsure if this will change in the future for performance reasons
@@ -201,17 +208,17 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 
 	// Custom-depth bivariate polynomials, since each "bivariate polynomial" actually corresponds
 	// to the concatenation of all the bivariate polynomials in the column
-	BE_PolyBivVmpPrep* pos_biv_prep = new_biv_prep_custom_params(module, total_depth);
-	PolyBiv* pos_biv                = new_biv_custom_params(db_params->nn, total_depth);
+	PvdaBivPrep* pos_biv_prep = pvda_biv_prep_new(module, total_depth);
+	PvdaBiv* pos_biv          = pvda_biv_new(module, total_depth, db_params->kappa);
 	CHECK_ALLOC(pos_biv_prep, "column 'bivariate' polynomial (prepared) allocation failed");
 	CHECK_ALLOC(pos_biv, "column 'bivariate' polynomial allocation failed");
 
 	columns_prep[column + 1] = pos_biv_prep;
 
 	// Fill a whole column with the data generated or retrieved by the generator functions
-	CHECK_CALL(
-	    onionpir_fill_column_with_matrix_position(db_params, pos_biv, column, query1_params->l_tilde, MATRIX_ROWS),
-	    "Filling the onionPIR column failed");
+	CHECK_CALL(onionpir_fill_column_with_matrix_position(module, db_params, &pos_biv->v, column, query1_params->l_tilde,
+	                                                     MATRIX_ROWS),
+	           "Filling the onionPIR column failed");
 
 	// This GLWEParams object is a dummy parameter set that is used only for biv_to_prep to be able to work on a
 	// "bivariate_polynomial" of depth total_depth (= l_tilde * MATRIX_ROWS).
@@ -222,10 +229,11 @@ int prepare_column(const PvdaBackend* module, int64_t column, const GLWEParams* 
 	                           .ciphertext_nb_limbs = MATRIX_ROWS * db_params->ciphertext_nb_limbs};
 
 	//Prepare the column
-	CHECK_CALL(biv_to_prep(module, &total_params, pos_biv_prep, pos_biv), "Column preparation (preprocessing) failed");
+	CHECK_CALL(pvda_biv_coef_to_prep(module, pos_biv_prep, &pos_biv->v, glwe_params_l_a(&total_params)),
+	           "Column preparation (preprocessing) failed");
 	status = 0;
 cleanup:
-	delete_biv(pos_biv);
+	pvda_biv_free(pos_biv);
 	return status;
 }
 
@@ -400,19 +408,19 @@ int onionpir_client_phase1(const PvdaBackend* module, GLWECiphertext** row_query
                            const GLWEParams* params_row_query, const GLWEParams* params_col_query,
                            const GLWEGadgetParams* row_query_gad_params, const GLWEGadgetParams* col_query_gad_params)
 {
-	int status           = -1;
-	*row_query           = new_glwe(params_row_query);
-	*col_query           = new_glwe(params_col_query);
-	PolyUnivZnx* sel_row = new_univ_znx(params_row_query);
-	PolyUnivZnx* sel_col = new_univ_znx(params_col_query);
+	int status       = -1;
+	*row_query       = new_glwe(params_row_query);
+	*col_query       = new_glwe(params_col_query);
+	PvdaZnx* sel_row = pvda_znx_new(params_row_query->nn);
+	PvdaZnx* sel_col = pvda_znx_new(params_col_query->nn);
 
 	CHECK_ALLOC(row_query, "GLWE allocation failed in onionpir phase 1");
 	CHECK_ALLOC(col_query, "GLWE allocation failed in onionpir phase 1");
 	CHECK_ALLOC(sel_row, "Univariate polynomial allocation failed in onionpir phase 1");
 	CHECK_ALLOC(sel_col, "Univariate polynomial allocation failed in onionpir phase 1");
 
-	memset(sel_row, 0, univ_znx_bytes(params_row_query));
-	memset(sel_col, 0, univ_znx_bytes(params_col_query));
+	memset(sel_row->ptr, 0, sel_row->nn * sizeof(*sel_row->ptr));
+	memset(sel_col->ptr, 0, sel_col->nn * sizeof(*sel_col->ptr));
 
 	uint64_t col_num = column;
 	uint64_t row_num = row;
@@ -420,12 +428,12 @@ int onionpir_client_phase1(const PvdaBackend* module, GLWECiphertext** row_query
 	// Fill sel_col with the binary representation of col_num
 	for (int i = 0; i < LOG2_COLS; ++i)
 	{
-		sel_col[i] = (int64_t)col_num % 2;
+		sel_col->ptr[i] = (int64_t)col_num % 2;
 		col_num >>= 1;
 	}
 
 	// Set sel_row to be all-zeroes except on the selected row number
-	sel_row[row_num] = 1;
+	sel_row->ptr[row_num] = 1;
 
 	CHECK_CALL(
 	    glwegadget_packed_secret_encrypt(module, *row_query, row_query_gad_params, sk_prep, sel_row, MATRIX_ROWS),
@@ -435,8 +443,8 @@ int onionpir_client_phase1(const PvdaBackend* module, GLWECiphertext** row_query
 
 	status = 0;
 cleanup:
-	delete_univ_znx(sel_row);
-	delete_univ_znx(sel_col);
+	pvda_znx_free(sel_row);
+	pvda_znx_free(sel_col);
 	return status;
 }
 
@@ -470,7 +478,7 @@ int main(int argc, char* argv[])
 	double sigma8       = ldexp(1.0, 2 - 8 * KAPPABASE);
 	double sigma5       = ldexp(1.0, 2 - 5 * KAPPABASE);
 	double sigma6       = ldexp(1.0, 2 - 6 * KAPPABASE);
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
+	PvdaBackend* module = pvda_backend_new_spqlios(NBASE);
 
 	// Automorphism keys
 	double auto_key_sigma = sigma8;
@@ -536,7 +544,8 @@ int main(int argc, char* argv[])
 	printf("Element size (cleartext): %.1f KiB\n", (double)(DB_BITS * NBASE) / 1024);
 	printf("Database size (cleartext): %.1f MiB\n", (double)db_size_bits / 8 / 1024 / 1024);
 
-	uint64_t prep_db_size_bytes = MATRIX_COLS * MATRIX_ROWS * biv_bytes(db_params);
+	uint64_t prep_db_size_bytes =
+	    MATRIX_COLS * MATRIX_ROWS * glwe_params_l_a(db_params) * db_params->nn * sizeof(int64_t);
 
 	printf("Preprocessed DB size (plaintext in prepared form): %.1f MiB\n", (double)prep_db_size_bytes / 1024 / 1024);
 	printf(
@@ -647,7 +656,7 @@ int main(int argc, char* argv[])
 	delete_glwe(res);
 	for (int c = 0; c <= IN_MEMORY_DFT_COLS; ++c)
 	{
-		delete_biv_prep(module, columns_prep[c]);
+		pvda_biv_prep_free(module, columns_prep[c]);
 	}
 	delete_automorphism_key_collection(auto_key_collection, 1);
 	for (int i = 0; i < KBASE; ++i)
@@ -658,7 +667,7 @@ int main(int argc, char* argv[])
 
 	delete_glwe_secret_key_prepared(sk_prep);
 
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 
 	delete_glwe_params(params_glwe_autokey);
 	delete_glwegadget_params(auto_key_params);

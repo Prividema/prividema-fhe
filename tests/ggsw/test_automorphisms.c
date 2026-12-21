@@ -2,8 +2,7 @@
 #include <float.h>
 #include <stdint.h>
 
-#include "backend_internal.h"
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "core/glwe/glwe_arithmetic.h"
 #include "core/glwe/glwe_ciphertext.h"
 #include "core/glwe/glwe_key.h"
@@ -12,10 +11,11 @@
 #include "glwegadget_arithmetic.h"
 #include "glwegadget_key.h"
 #include "glwegadget_utils.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 PVDA_TEST_P(automorphism, generate_key, PvdaTstParams, default_params_fn)
 {
@@ -48,18 +48,19 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 	GLWESecretKeyPrepared* sk_prep        = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 
-	PolyUnivTnX* m_univ_tnx     = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m_expected_tnx = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m_observed_tnx = new_univ_tnx(params_glwe);
-	PolyBiv* m_auto             = new_biv(params_glwe);
-	GLWECiphertext* glwe_ct     = new_glwe(params_glwe);
-	GLWECiphertext* glwe_res    = new_glwe(params_glwe);
-	GLWECiphertext* glwe_norm   = new_glwe(params_glwe);
+	PvdaTnx* m_univ_tnx       = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m_expected_tnx   = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m_observed_tnx   = pvda_tnx_new(params_glwe->nn);
+	PvdaBiv* m_auto           = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	GLWECiphertext* glwe_ct   = new_glwe(params_glwe);
+	GLWECiphertext* glwe_res  = new_glwe(params_glwe);
+	GLWECiphertext* glwe_norm = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
 	glwe_sk_prepare(module, sk_prep, sk);
 
-	univ_znx_random_uniform_pow2(module, (int64_t*)m_univ_tnx, params_glwe->nn, 64);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
+	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 64);
 	glwe_secret_encrypt_tnx(module, glwe_ct, sk_prep, m_univ_tnx);
 
 	int auto_ps[] = {1, 3, 5, 7, 9, 13, 21, 29, 45, 91, -1, -3};
@@ -72,29 +73,30 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 		glwegadget_automorphism(module, glwe_res, automorphism_key, glwe_ct);
 		glwe_normalize(module, glwe_norm, glwe_res);
 
-		glwe_secret_decrypt(module, m_auto, sk_prep, glwe_norm);
-		biv_to_univ_tnx(params_glwe, m_observed_tnx, m_auto, 0);
+		glwe_secret_decrypt(module, &m_auto->v, sk_prep, glwe_norm);
+		pvda_biv_to_tnx(module, m_observed_tnx, &m_auto->v, 0);
 
-		pvdai_univ_automorphism(module, auto_p, (PolyUnivZnx*)m_expected_tnx, (const PolyUnivZnx*)m_univ_tnx);
+		pvdai_znx_automorphism(module, &(PvdaZnx){.nn = m_expected_tnx->nn, .ptr = (int64_t*)m_expected_tnx->ptr},
+		                       &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, auto_p);
 
 		int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_glwegadget);
 
 		for (uint64_t p = 0; p < params_glwe->nn; ++p)
-			assert_tnx_close_enough(m_observed_tnx[p], m_expected_tnx[p], decomp_noise_bits);
+			assert_tnx_close_enough(m_observed_tnx->ptr[p], m_expected_tnx->ptr[p], decomp_noise_bits);
 	}
 
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
 	delete_automorphism_key(automorphism_key);
 
-	delete_univ_tnx(m_univ_tnx);
-	delete_univ_tnx(m_observed_tnx);
-	delete_univ_tnx(m_expected_tnx);
+	pvda_tnx_free(m_univ_tnx);
+	pvda_tnx_free(m_observed_tnx);
+	pvda_tnx_free(m_expected_tnx);
 	delete_glwe(glwe_ct);
 	delete_glwe(glwe_norm);
 	delete_glwe(glwe_res);
 
-	delete_biv(m_auto);
+	pvda_biv_free(m_auto);
 
 	DELETE_PVDA_PARAMS_GGSWGAD;
 }
@@ -107,18 +109,19 @@ PVDA_TEST_P(automorphism, noise, PvdaTstParams, default_params_fn)
 	GLWESecretKeyPrepared* sk_prep        = new_glwe_secret_key_prepared(module, params_glwe);
 	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
 
-	PolyUnivTnX* m_univ_tnx     = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m_expected_tnx = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m_observed_tnx = new_univ_tnx(params_glwe);
-	PolyBiv* m_auto             = new_biv(params_glwe);
-	GLWECiphertext* glwe_ct     = new_glwe(params_glwe);
-	GLWECiphertext* glwe_res    = new_glwe(params_glwe);
-	GLWECiphertext* glwe_norm   = new_glwe(params_glwe);
+	PvdaTnx* m_univ_tnx       = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m_expected_tnx   = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m_observed_tnx   = pvda_tnx_new(params_glwe->nn);
+	PvdaBiv* m_auto           = pvda_biv_new(module, glwe_params_l_a(params_glwe), params_glwe->kappa);
+	GLWECiphertext* glwe_ct   = new_glwe(params_glwe);
+	GLWECiphertext* glwe_res  = new_glwe(params_glwe);
+	GLWECiphertext* glwe_norm = new_glwe(params_glwe);
 
 	glwe_sk_random_uniform(module, sk, 1);
 	glwe_sk_prepare(module, sk_prep, sk);
 
-	univ_znx_random_uniform_pow2(module, (int64_t*)m_univ_tnx, params_glwe->nn, 64);
+	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module),
+	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 64);
 	glwe_secret_encrypt_tnx(module, glwe_ct, sk_prep, m_univ_tnx);
 
 	int auto_ps[] = {1, 3, 5, 7, 9, 13, 21, 29, 45, 91, -1, -3};
@@ -131,31 +134,32 @@ PVDA_TEST_P(automorphism, noise, PvdaTstParams, default_params_fn)
 		glwegadget_automorphism(module, glwe_res, automorphism_key, glwe_ct);
 		glwe_normalize(module, glwe_norm, glwe_res);
 
-		glwe_secret_decrypt(module, m_auto, sk_prep, glwe_norm);
-		biv_to_univ_tnx(params_glwe, m_observed_tnx, m_auto, 0);
+		glwe_secret_decrypt(module, &m_auto->v, sk_prep, glwe_norm);
+		pvda_biv_to_tnx(module, m_observed_tnx, &m_auto->v, 0);
 
 		uint64_t nn = params_glwe->nn;
-		pvdai_univ_automorphism(module, auto_p, (PolyUnivZnx*)m_expected_tnx, (const PolyUnivZnx*)m_univ_tnx);
+		pvdai_znx_automorphism(module, &(PvdaZnx){.nn = m_expected_tnx->nn, .ptr = (int64_t*)m_expected_tnx->ptr},
+		                       &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, auto_p);
 
 		// Not the real noise bound, but it seems like either the info_bits estimation
 		// is more conservative than usually needed
 		int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_glwegadget);
 
-		assert_tnx_close_enough_vec(m_observed_tnx, m_expected_tnx, nn, decomp_noise_bits);
+		assert_tnx_close_enough_vec(m_observed_tnx->ptr, m_expected_tnx->ptr, nn, decomp_noise_bits);
 	}
 
 	delete_glwe_secret_key(sk);
 	delete_glwe_secret_key_prepared(sk_prep);
 	delete_automorphism_key(automorphism_key);
 
-	delete_univ_tnx(m_univ_tnx);
-	delete_univ_tnx(m_observed_tnx);
-	delete_univ_tnx(m_expected_tnx);
+	pvda_tnx_free(m_univ_tnx);
+	pvda_tnx_free(m_observed_tnx);
+	pvda_tnx_free(m_expected_tnx);
 	delete_glwe(glwe_ct);
 	delete_glwe(glwe_norm);
 	delete_glwe(glwe_res);
 
-	delete_biv(m_auto);
+	pvda_biv_free(m_auto);
 
 	DELETE_PVDA_PARAMS_GGSWGAD;
 }

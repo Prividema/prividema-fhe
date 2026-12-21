@@ -3,11 +3,11 @@
 
 #include <stdint.h>
 
-#include "backend.h"
-#include "bivariate_polynomial.h"
 #include "glwe_params.h"
+#include "pvda/adapter/backend.h"
 #include "pvda/common/complex.h"
-#include "univariate_polynomial.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 
 /**
  * @brief Encodes "n_slots" complex numbers using scale 2^-scale_bits from its slots representation to a
@@ -24,7 +24,7 @@
  * @retval -1 if a memory allocation fails
  *
  */
-int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBiv* out, uint64_t n_slots,
+int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, const PvdaBivView* out, uint64_t n_slots,
                 int64_t scale_bits, PvdaComplex* in);
 
 /**
@@ -42,5 +42,5 @@ int hefp_encode(const PvdaBackend* module, const GLWEParams* params_glwe, PolyBi
  *
  */
 int hefp_decode(const PvdaBackend* module, const GLWEParams* params_glwe, PvdaComplex* out, uint64_t n_slots,
-                int64_t scale_bits, PolyBiv* in);
+                int64_t scale_bits, const PvdaBivView* in);
 #endif

@@ -15,7 +15,7 @@
 #include "ggsw_params.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
-#include "univariate_polynomial.h"
+#include "pvda/poly/univ.h"
 
 /**
  * @brief GGSW Ciphertext in the coefficient space.
@@ -74,13 +74,13 @@ void delete_ggsw(GGSWCiphertext* ggsw);
 GLWECiphertext ggsw_glwe_view(const GGSWCiphertext* ggsw_ct, int64_t sk_idx, int64_t prec_lvl);
 
 /**
- * @brief Returns a PolyBiv (view) representing a flattened GGSW: a flat vector with all the limbs in layout order
+ * @brief Returns a PvdaBivView (view) representing a flattened GGSW: a flat vector with all the limbs in layout order
  *
  * @param ggsw_ct The GGSW from which the view is taken
  *
  * @return A view to the flattened (memory) representation of the GGSW. See @ref ggsw_encoding
  */
-PolyBiv ggsw_as_biv(const GGSWCiphertext* ggsw_ct);
+PvdaBivView ggsw_as_biv(const GGSWCiphertext* ggsw_ct);
 
 /**
  * @brief Encrypts the \ZnX message m into the bivGGSW ciphertext res according to the
@@ -95,7 +95,7 @@ PolyBiv ggsw_as_biv(const GGSWCiphertext* ggsw_ct);
  * @retval 0 otherwise.
  */
 int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GLWESecretKeyPrepared* sk_prep,
-                        const PolyUnivZnx* m_univ);
+                        const PvdaZnx* m_univ);
 
 /**
  * @brief Encrypts univariate \ZnX message m_univ into GGSW ciphertext res with parameters params
@@ -110,8 +110,7 @@ int ggsw_secret_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GL
  * @retval -1 if an error occurs
  * @retval 0 otherwise
  * */
-int ggsw_public_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GLWEPublicKey* pk,
-                        const PolyUnivZnx* m_univ);
+int ggsw_public_encrypt(const PvdaBackend* module, GGSWCiphertext* res, const GLWEPublicKey* pk, const PvdaZnx* m_univ);
 
 // =============================================
 // |                                           |
@@ -133,7 +132,7 @@ typedef struct ggsw_ciphertext_prepared
 	const GGSWParams* params;
 
 	/// Prepared matrix (opaque representation)
-	BE_PolyMatVmpPrep* mat;
+	PvdaMatPrep* mat;
 
 } GGSWCiphertextPrep;
 

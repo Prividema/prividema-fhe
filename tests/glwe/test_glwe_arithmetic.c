@@ -5,17 +5,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "backend_internal.h"
-#include "bivariate_polynomial.h"
+#include "adapter/backend_internal.h"
 #include "common/log_internal.h"
 #include "common/math_internal.h"
 #include "glwe_arithmetic.h"
 #include "glwe_ciphertext.h"
 #include "glwe_key.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 #include "pvda_test.h"
-#include "random_polynomial.h"
 #include "test_utils.h"
-#include "univariate_polynomial.h"
 
 // Tests of glwe_ciphertext.h (views, encryption, DFT conversions, print) and glwe_arithmetic.h, checked on
 // decrypted values. Parameters: N = 256, k = 2, K = 12, l_a = l_b = 4 (48 bits), normal noise of stdev 2^-40.
@@ -57,29 +57,29 @@ static void ctx_delete(Ctx* c)
 	delete_glwe_secret_key_prepared(c->sk_prep);
 	delete_glwe_secret_key(c->sk);
 	delete_glwe_params(c->params);
-	pvda_delete_backend(c->module);
+	pvda_backend_free(c->module);
 }
 
 /** @brief Encrypts a random TnX message, returned in m. */
-static GLWECiphertext* encrypt_random(Ctx* c, PolyUnivTnX* m)
+static GLWECiphertext* encrypt_random(Ctx* c, PvdaTnx* m)
 {
 	GLWECiphertext* ct = new_glwe(c->params);
-	PVDA_ASSERT(univ_tnx_random_uniform(c->module, m, GN) == 0);
+	PVDA_ASSERT(pvda_tnx_sample_uniform(pvdai_backend_get_rng(c->module), m) == 0);
 	PVDA_ASSERT(glwe_secret_encrypt_tnx(c->module, ct, c->sk_prep, m) == 0);
 	return ct;
 }
 
 /** @brief Asserts that ct decrypts to expected (up to the noise). */
-static void assert_decrypts_to(Ctx* c, const GLWECiphertext* ct, const PolyUnivTnX* expected)
+static void assert_decrypts_to(Ctx* c, const GLWECiphertext* ct, const PvdaTnx* expected)
 {
-	PolyBiv* dec = new_biv(c->params);
-	PolyUnivTnX got[GN];
-	PVDA_ASSERT(glwe_secret_decrypt(c->module, dec, c->sk_prep, ct) == 0);
-	PVDA_ASSERT(biv_to_univ_tnx(c->params, got, dec, 0) == 0);
+	PvdaBiv* dec = pvda_biv_new(c->module, glwe_params_l_a(c->params), c->params->kappa);
+	PvdaTnx* got = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PVDA_ASSERT(glwe_secret_decrypt(c->module, &dec->v, c->sk_prep, ct) == 0);
+	PVDA_ASSERT(pvda_biv_to_tnx(c->module, got, &dec->v, 0) == 0);
 	for (int p = 0; p < GN; ++p)
-		PVDA_ASSERT_MSG(PVDA_LT(u64, pvdai_tnx_get_torus_distance(got[p], expected[p]), MAX_ERR),
-		                "coef %d: %" PRIx64 " vs %" PRIx64, p, got[p], expected[p]);
-	delete_biv(dec);
+		PVDA_ASSERT_MSG(PVDA_LT(u64, pvdai_tnx_get_torus_distance(got->ptr[p], expected->ptr[p]), MAX_ERR),
+		                "coef %d: %" PRIx64 " vs %" PRIx64, p, got->ptr[p], expected->ptr[p]);
+	pvda_biv_free(dec);
 }
 
 // =============================================
@@ -98,7 +98,7 @@ PVDA_TEST(glwe_views, extract_poly_view_and_as_biv)
 	// Limb-major layout: limb i of element j starts at (i * (k + 1) + j) * N
 	for (uint64_t j = 0; j <= GK; ++j)
 	{
-		PolyBiv v = glwe_extract_poly_view(ct, j);
+		PvdaBivView v = glwe_extract_poly_view(ct, j);
 		PVDA_ASSERT(PVDA_EQ(u64, v.nn, GN));
 		PVDA_ASSERT(PVDA_EQ(u64, v.nb_limbs, j == GK ? l_b : l_a));
 		PVDA_ASSERT(PVDA_EQ(i64, v.stride, (GK + 1) * GN));
@@ -107,7 +107,7 @@ PVDA_TEST(glwe_views, extract_poly_view_and_as_biv)
 		PVDA_ASSERT(PVDA_EQ(i64, ct->vec[((v.nb_limbs - 1) * (GK + 1) + j) * GN + 3], (int64_t)j + 1));
 	}
 
-	PolyBiv flat = glwe_as_biv(ct);
+	PvdaBivView flat = glwe_as_biv(ct);
 	PVDA_ASSERT(PVDA_EQ(u64, flat.nn, GN));
 	PVDA_ASSERT(PVDA_EQ(u64, flat.nb_limbs, G_LIMBS - 1));
 	PVDA_ASSERT(PVDA_EQ(i64, flat.stride, GN));
@@ -136,14 +136,14 @@ PVDA_TEST(glwe_views, new_glwe_is_zero)
 
 PVDA_TEST(glwe_encrypt, tnx_and_rnx_messages)
 {
-	Ctx c = ctx_new();
-	PolyUnivTnX m[GN];
+	Ctx c              = ctx_new();
+	PvdaTnx* m         = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
 	GLWECiphertext* ct = encrypt_random(&c, m);
 	assert_decrypts_to(&c, ct, m);
 
 	// RnX message: same values read as reals in [-1/2, 1/2)
-	PolyUnivRnX r[GN];
-	PVDA_ASSERT(univ_tnx_to_rnx(c.params, r, m) == 0);
+	PvdaRnx* r = &(PvdaRnx){.nn = GN, .ptr = (double[GN]){0}};
+	PVDA_ASSERT(pvda_tnx_to_rnx(r, m) == 0);
 	PVDA_ASSERT(glwe_secret_encrypt_rnx(c.module, ct, c.sk_prep, r) == 0);
 	assert_decrypts_to(&c, ct, m);
 
@@ -159,9 +159,9 @@ PVDA_TEST(glwe_encrypt, tnx_and_rnx_messages)
 
 PVDA_TEST(glwe_encrypt, zero_ciphertext_decrypts_to_zero)
 {
-	Ctx c                = ctx_new();
-	GLWECiphertext* ct   = new_glwe(c.params);
-	PolyUnivTnX zero[GN] = {0};
+	Ctx c              = ctx_new();
+	GLWECiphertext* ct = new_glwe(c.params);
+	PvdaTnx* zero      = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
 	assert_decrypts_to(&c, ct, zero);
 	delete_glwe(ct);
 	ctx_delete(&c);
@@ -175,22 +175,24 @@ PVDA_TEST(glwe_encrypt, zero_ciphertext_decrypts_to_zero)
 
 PVDA_TEST(glwe_arith, add_sub_negate)
 {
-	Ctx c = ctx_new();
-	PolyUnivTnX m1[GN], m2[GN], expected[GN];
+	Ctx c               = ctx_new();
+	PvdaTnx* m1         = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PvdaTnx* m2         = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PvdaTnx* expected   = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
 	GLWECiphertext* c1  = encrypt_random(&c, m1);
 	GLWECiphertext* c2  = encrypt_random(&c, m2);
 	GLWECiphertext* res = new_glwe(c.params);
 
 	PVDA_ASSERT(PVDA_EQ(int, glwe_add(c.module, res, c1, c2), 0));
-	for (int p = 0; p < GN; ++p) expected[p] = m1[p] + m2[p];
+	for (int p = 0; p < GN; ++p) expected->ptr[p] = m1->ptr[p] + m2->ptr[p];
 	assert_decrypts_to(&c, res, expected);
 
 	PVDA_ASSERT(PVDA_EQ(int, glwe_sub(c.module, res, c1, c2), 0));
-	for (int p = 0; p < GN; ++p) expected[p] = m1[p] - m2[p];
+	for (int p = 0; p < GN; ++p) expected->ptr[p] = m1->ptr[p] - m2->ptr[p];
 	assert_decrypts_to(&c, res, expected);
 
 	PVDA_ASSERT(PVDA_EQ(int, glwe_negate(c.module, res, c1), 0));
-	for (int p = 0; p < GN; ++p) expected[p] = -m1[p];
+	for (int p = 0; p < GN; ++p) expected->ptr[p] = -m1->ptr[p];
 	assert_decrypts_to(&c, res, expected);
 	// Coefficient-wise negation
 	for (uint64_t i = 0; i < glwe_coef_number(c.params); ++i) PVDA_ASSERT(PVDA_EQ(i64, res->vec[i], -c1->vec[i]));
@@ -207,14 +209,15 @@ PVDA_TEST(glwe_arith, add_sub_negate)
 
 PVDA_TEST(glwe_arith, normalize_after_many_additions)
 {
-	Ctx c = ctx_new();
-	PolyUnivTnX m[GN], expected[GN];
+	Ctx c               = ctx_new();
+	PvdaTnx* m          = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PvdaTnx* expected   = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
 	GLWECiphertext* ct  = encrypt_random(&c, m);
 	GLWECiphertext* acc = new_glwe(c.params);
 
 	// 64 additions without normalization: digits grow beyond [-2^(K-1), 2^(K-1))
 	for (int r = 0; r < 64; ++r) PVDA_ASSERT(glwe_add(c.module, acc, acc, ct) == 0);
-	for (int p = 0; p < GN; ++p) expected[p] = 64 * m[p];
+	for (int p = 0; p < GN; ++p) expected->ptr[p] = 64 * m->ptr[p];
 
 	PVDA_ASSERT(PVDA_EQ(int, glwe_normalize(c.module, acc, acc), 0));
 	for (uint64_t i = 0; i < glwe_coef_number(c.params); ++i)
@@ -229,19 +232,20 @@ PVDA_TEST(glwe_arith, normalize_after_many_additions)
 
 PVDA_TEST(glwe_arith, mult_const_by_monomial_and_dft_paths)
 {
-	Ctx c = ctx_new();
-	PolyUnivTnX m[GN], expected[GN];
+	Ctx c                = ctx_new();
+	PvdaTnx* m           = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PvdaTnx* expected    = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
 	GLWECiphertext* ct   = encrypt_random(&c, m);
 	GLWECiphertext* res  = new_glwe(c.params);
 	GLWECiphertext* res2 = new_glwe(c.params);
 
 	// u = -X^3: m * u is a negacyclic rotation with a sign change
-	PolyUnivZnx* u          = new_univ_znx(c.params);
-	BE_PolyUnivSvpPrep* u_p = new_univ_svp_prep(c.module);
-	memset(u, 0, univ_znx_bytes(c.params));
-	u[3] = -1;
-	PVDA_ASSERT(univ_znx_to_svp_prep(c.module, u_p, u) == 0);
-	for (int p = 0; p < GN; ++p) expected[p] = p >= 3 ? -m[p - 3] : m[p - 3 + GN];
+	PvdaZnx* u       = pvda_znx_new(c.params->nn);
+	PvdaZnxPrep* u_p = pvda_znx_prep_new(c.module);
+	pvda_znx_zero(u);
+	u->ptr[3] = -1;
+	PVDA_ASSERT(pvda_znx_coef_to_prep(c.module, u_p, u) == 0);
+	for (int p = 0; p < GN; ++p) expected->ptr[p] = p >= 3 ? -m->ptr[p - 3] : m->ptr[p - 3 + GN];
 
 	PVDA_ASSERT(PVDA_EQ(int, glwe_mult_const(c.module, res, u_p, ct), 0));
 	assert_decrypts_to(&c, res, expected);
@@ -268,8 +272,8 @@ PVDA_TEST(glwe_arith, mult_const_by_monomial_and_dft_paths)
 	delete_glwe_dft(d2);
 	delete_glwe_dft(d1);
 	delete_glwe_dft(NULL);
-	delete_univ_svp_prep(c.module, u_p);
-	delete_univ_znx(u);
+	pvda_znx_prep_free(c.module, u_p);
+	pvda_znx_free(u);
 	delete_glwe(res2);
 	delete_glwe(res);
 	delete_glwe(ct);
@@ -289,7 +293,7 @@ PVDA_TEST(glwe_print, print_coefs_of_a_known_message)
 	// Noiseless encryption of m = (1/2, 1/4, 0, ...)
 	GLWEParams* params = new_glwe_params(GN, GK, GKAPPA, G_LIMBS, 0, NOISE_UNIFORM_POWER_OF_TWO);
 	GLWECiphertext* ct = new_glwe(params);
-	PolyUnivTnX m[GN]  = {UINT64_C(1) << 63, UINT64_C(1) << 62};
+	PvdaTnx* m         = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){UINT64_C(1) << 63, UINT64_C(1) << 62}};
 	PVDA_ASSERT(glwe_secret_encrypt_tnx(c.module, ct, c.sk_prep, m) == 0);
 
 	PVDA_ASSERT(PVDA_EQ(int, glwe_print_coefs(c.module, ct, c.sk_prep, 3, 0), 0));

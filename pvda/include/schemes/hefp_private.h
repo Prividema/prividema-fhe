@@ -1,7 +1,7 @@
 #ifndef HEFP_PRIVATE
 #define HEFP_PRIVATE
 
-#include "backend.h"
+#include "pvda/adapter/backend.h"
 #include "pvda/common/complex.h"
 
 void hefp_encode_slow_internal(double* out, uint64_t n, PvdaComplex* in);
