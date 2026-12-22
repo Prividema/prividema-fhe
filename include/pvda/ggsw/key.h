@@ -50,7 +50,11 @@ PVDA_API void pvda_ksk_free(PvdaKsk* a);
 PVDA_API int pvda_ksk_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaKsk* res, const PvdaGlweSkPrep* new_sk,
                              const PvdaGlweSkPrep* old_sk, const PvdaNoise* noise);
 
-/** @brief res = a switched to the new key of ksk. res has the layout ksk->params.row and may be a. */
+/**
+ * @brief res = a switched to the new key of ksk. res has the layout ksk->params.row and may be a.
+ *
+ * The noise of the result grows with the limbs of a, which should be normalized. The result is not normalized.
+ */
 PVDA_API int pvda_glwe_keyswitch(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
                                  const PvdaKsk* ksk);
 
@@ -85,6 +89,8 @@ PVDA_API int pvda_autokey_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaAutoke
 /**
  * @brief res = auto_p(a), a GLWE of auto_p of the message of a under the same key. res has the layout of the key and
  * may be a.
+ *
+ * The noise of the result grows with the limbs of a, which should be normalized. The result is not normalized.
  */
 PVDA_API int pvda_glwe_automorphism(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
                                     const PvdaAutokey* key);

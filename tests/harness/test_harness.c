@@ -40,11 +40,11 @@ PVDA_TEST(harness, same_seed_same_stream)
 
 PVDA_TEST(harness, stdout_capture)
 {
-	pvda_test_capture_stdout();
+	pvda_test_capture(stdout);
 	printf("hello %d", 42);
-	PVDA_ASSERT(strcmp(pvda_test_captured_stdout(), "hello 42") == 0);
+	PVDA_ASSERT(strcmp(pvda_test_captured(), "hello 42") == 0);
 	// Still readable after the capture ended
-	PVDA_ASSERT(strcmp(pvda_test_captured_stdout(), "hello 42") == 0);
+	PVDA_ASSERT(strcmp(pvda_test_captured(), "hello 42") == 0);
 }
 
 static PvdaTestParamTable sizes(void)
@@ -66,7 +66,7 @@ PVDA_TEST(xfail_harness, failed_assert_message) { PVDA_ASSERT_MSG(0, "value %d",
 
 PVDA_TEST(xfail_harness, failure_during_capture)
 {
-	pvda_test_capture_stdout();
+	pvda_test_capture(stdout);
 	printf("not shown");
 	PVDA_ASSERT(0);
 }

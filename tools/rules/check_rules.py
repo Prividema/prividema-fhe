@@ -8,6 +8,7 @@ Rules (see docs/GUIDELINES.md):
             tools/rules/vocabulary.txt; with --nm, every global symbol of our objects has the pvda_/pvdai_ prefix
   api       every public function is marked PVDA_API, and pvda/pvda.h includes every public header; with
             --exports, the shared library exports exactly the functions of the public headers
+  tests     every public function is used by a unit test
   portable  no compiler- or OS-specific construct outside the files allowed to hold them (compat, impls)
   layers    each file includes only headers of its own layer or of the layers below it; private headers stay
             in their layer; third-party headers stay in the adapter's backend implementations
@@ -45,7 +46,7 @@ LAYERS = [
 # Tests and examples sit above every layer. Tests may also use the private headers of the layer they test.
 TEST_LAYERS = [
     ("common", ["tests/common/"]),
-    ("adapter", ["tests/adapter/"]),
+    ("adapter", ["tests/adapter/", "tests/faults/"]),
     ("core", ["tests/glwe/", "tests/ggsw/"]),
     ("schemes", ["tests/heint/", "tests/hefp/", "tests/hebits/"]),
 ]
@@ -55,7 +56,7 @@ UMBRELLA = "include/pvda/pvda.h"
 
 # Where non-portable constructs and third-party headers are allowed
 PLATFORM_FILES = {"include/pvda/common/api.h", "src/common/compat_internal.h", "src/common/compat.c",
-                  "tests/harness/pvda_test.h", "tests/harness/capture.c"}
+                  "tests/harness/pvda_test.h", "tests/harness/capture.c", "tests/faults/alloc_faults.c"}
 BACKEND_IMPL_PREFIXES = ["src/adapter/impls/"]
 
 C17_HEADERS = {
@@ -244,6 +245,22 @@ def check_api(shared_lib, nm_tool):
     return found
 
 
+def check_tests():
+    """The public functions that no unit test uses."""
+    used = set()
+    for f in our_files((".c",)):
+        if rel(f).startswith("tests/") and f.name.startswith("test_"):
+            used |= set(re.findall(r"\bpvda_\w+", strip_comments_and_strings(f.read_text())))
+    found = set()
+    for h in public_headers():
+        if not rel(h).startswith("include/"):
+            continue
+        for kind, name in declared_names(strip_comments_and_strings(h.read_text())):
+            if kind == "function" and name not in used:
+                found.add(f"tests\t{rel(h)}\tno unit test uses {name}")
+    return found
+
+
 def global_symbols(binary, nm_tool, dynamic=False):
     """The global symbols a binary defines, without those reserved for the implementation (sanitizers, compiler)."""
     args = [nm_tool, "-g", "--defined-only"] + (["-D"] if dynamic and sys.platform != "darwin" else [])
@@ -413,7 +430,7 @@ def main():
     if (args.nm or args.exports) and not shutil.which(args.nm_tool):
         ap.error(f"{args.nm_tool} not found: --nm and --exports need it")
 
-    found = check_portable() | check_layers() | check_naming(args.nm, args.nm_tool) | check_api(args.exports, args.nm_tool)
+    found = check_portable() | check_layers() | check_tests() | check_naming(args.nm, args.nm_tool) | check_api(args.exports, args.nm_tool)
     # Without --nm (the CI rules job), symbol entries of the baseline can't be checked: keep them aside
     baseline = set()
     if BASELINE.exists():

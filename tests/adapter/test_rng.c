@@ -355,6 +355,15 @@ PVDA_TEST(rng_distributions, uniform_pow2_rejects_invalid_bits)
 	}
 }
 
+PVDA_TEST(rng_distributions, binomial_rejects_huge_parameter)
+{
+	int64_t x[4];
+	FOR_EACH_RNG(rng)
+	{
+		PVDA_ASSERT(pvda_rng_sample_binomial(rng, x, 4, UINT64_C(1) << 63) == PVDA_STATUS_INVALID_ARGUMENT);
+	}
+}
+
 PVDA_TEST(rng_distributions, uniform_range)
 {
 	int64_t* x = malloc(NB_SAMPLES * sizeof(int64_t));

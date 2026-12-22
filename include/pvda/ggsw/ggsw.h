@@ -85,6 +85,8 @@ PVDA_API int pvda_ggsw_prepare(const PvdaBackend* be, PvdaGgswPrep* res, const P
 /**
  * @brief res = a ⊡ b, the external product of a GLWE of layout b->params.in (fewer limbs read as zero) by a prepared
  * GGSW, in the coefficient domain. res has the layout b->params.row.
+ *
+ * The noise of the result grows with the limbs of a, which should be normalized. The result is not normalized.
  */
 PVDA_API int pvda_glwe_external_product(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
                                         const PvdaGgswPrep* b);

@@ -579,7 +579,7 @@ PVDA_TEST(glwe_errors, objects_of_another_backend)
 
 PVDA_TEST(glwe_print, print_coefs_of_a_known_message)
 {
-	pvda_test_capture_stdout();
+	pvda_test_capture(stdout);
 	Ctx c = ctx_new();
 	// Noiseless encryption of m = (1/2, 1/4, 0, ...)
 	PvdaGlweParams params_val    = pvda_test_glwe_params(GN, GK, GKAPPA, G_LIMBS);
@@ -593,10 +593,10 @@ PVDA_TEST(glwe_print, print_coefs_of_a_known_message)
 	// shft = 62: the values rounded to 2 bits
 	PVDA_ASSERT(PVDA_EQ(int, pvda_test_glwe_print(c.module, &ct->v, c.sk_prep, 2, 62), 0));
 	fflush(stdout);
-	PVDA_ASSERT_MSG(strcmp(pvda_test_captured_stdout(),
+	PVDA_ASSERT_MSG(strcmp(pvda_test_captured(),
 	                       "8000000000000000 (-9223372036854775808) 4000000000000000 (4611686018427387904) 0 (0) |"
 	                       "8000000000000000 (2)  4000000000000000 (1)  ") == 0,
-	                "stdout: %s", pvda_test_captured_stdout());
+	                "stdout: %s", pvda_test_captured());
 
 	pvda_glwe_free(ct);
 	ctx_delete(&c);

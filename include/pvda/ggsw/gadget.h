@@ -85,6 +85,8 @@ PVDA_API int pvda_gadget_prepare(const PvdaBackend* be, PvdaGadgetPrep* res, con
 /**
  * @brief res = a ⊡ b, the gadget product of a bivariate of base 2^b->params.log2_base (fewer limbs read as zero) by a
  * prepared gadget, in the coefficient domain. res has the layout b->params.row.
+ *
+ * The noise of the result grows with the limbs of a, which should be normalized. The result is not normalized.
  */
 PVDA_API int pvda_biv_gadget_product(const PvdaBackend* be, const PvdaGlweView* res, const PvdaBivView* a,
                                      const PvdaGadgetPrep* b);

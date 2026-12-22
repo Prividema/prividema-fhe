@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "adapter/backend_internal.h"
+#include "pvda/common/status.h"
 #include "pvda/glwe/params.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
@@ -276,4 +277,31 @@ PVDA_TEST(tnx_rnx_encoding, tnx_edge_values)
 	double rnx[5];
 	PVDA_ASSERT(PVDA_EQ(int, pvda_tnx_to_rnx(&(PvdaRnx){.nn = 5, .ptr = rnx}, &(PvdaTnx){.nn = 5, .ptr = tnx}), 0));
 	for (int i = 0; i < 5; ++i) PVDA_ASSERT_MSG(PVDA_EQ(dbl, rnx[i], exp[i]), "coef %d", i);
+}
+
+// The three types have the same operations
+#define CHECK_COPY_AND_ZERO(type, elem, new, copy, zero, free)                                       \
+	do                                                                                               \
+	{                                                                                                \
+		type* a = new(5);                                                                            \
+		type* b = new(5);                                                                            \
+		type* c = new(4);                                                                            \
+		PVDA_ASSERT(a && b && c);                                                                    \
+		for (int i = 0; i < 5; ++i) a->ptr[i] = (elem)(i + 1);                                       \
+		PVDA_ASSERT(PVDA_EQ(int, copy(b, a), PVDA_STATUS_OK));                                       \
+		PVDA_ASSERT(PVDA_EQ(int, copy(b, b), PVDA_STATUS_OK));                                       \
+		PVDA_ASSERT(PVDA_EQ(int, copy(c, a), PVDA_STATUS_SIZE_MISMATCH));                            \
+		zero(a);                                                                                     \
+		for (int i = 0; i < 5; ++i) PVDA_ASSERT(a->ptr[i] == (elem)0 && b->ptr[i] == (elem)(i + 1)); \
+		for (int i = 0; i < 4; ++i) PVDA_ASSERT(c->ptr[i] == (elem)0);                               \
+		free(c);                                                                                     \
+		free(b);                                                                                     \
+		free(a);                                                                                     \
+	} while (0)
+
+PVDA_TEST(univ_ops, copy_and_zero)
+{
+	CHECK_COPY_AND_ZERO(PvdaZnx, int64_t, pvda_znx_new, pvda_znx_copy, pvda_znx_zero, pvda_znx_free);
+	CHECK_COPY_AND_ZERO(PvdaTnx, uint64_t, pvda_tnx_new, pvda_tnx_copy, pvda_tnx_zero, pvda_tnx_free);
+	CHECK_COPY_AND_ZERO(PvdaRnx, double, pvda_rnx_new, pvda_rnx_copy, pvda_rnx_zero, pvda_rnx_free);
 }

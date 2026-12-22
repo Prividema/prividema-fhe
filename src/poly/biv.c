@@ -212,7 +212,10 @@ static inline void biv_decomp_internal(uint64_t stnx_num, int lsb_pos, int64_t* 
 
 	uint64_t mask = 0;
 
-	for (uint64_t i = 1; i <= (uint64_t)n_l && (i * kappa - 1 - k_offset) < 64; ++i)
+	// With 1-bit limbs, the digits are the bits of the magnitude: balanced digits -1 and 0 have no positive value.
+	// sgn_ext reads the bit 1 as -1, which the opposite sign corrects.
+	if (kappa == 1) sgn ^= 1;
+	for (uint64_t i = 1; kappa > 1 && i <= (uint64_t)n_l && (i * kappa - 1 - k_offset) < 64; ++i)
 	{
 		mask += 1ULL << (i * kappa - 1 - k_offset);  //hope that the computer optimises this loop
 	}
@@ -234,8 +237,9 @@ static inline void biv_decomp_internal(uint64_t stnx_num, int lsb_pos, int64_t* 
 	int max_limbs_due_depth = last_l;  // The number of limbs from most significant to the one containing lsb_pos
 
 	int max_limbs_due_input_bits = pvdai_i32_div_round_up(
-	    63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
-	// due to using (at most) 63 bits for the magnitude and the least significant limb having its k_offset LSBs set to 0
+	    64 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
+	// due to using (at most) 63 bits for the magnitude, one for the carry of the balanced digits, and the least
+	// significant limb having its k_offset LSBs set to 0
 
 	int nb_limbs_to_write =
 	    max_limbs_due_depth < max_limbs_due_input_bits ? max_limbs_due_depth : max_limbs_due_input_bits;
@@ -297,7 +301,10 @@ static inline void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 	uint64_t mask = 0;
 
 	// Compute the offset-carry mask that converts [0, 2^K) into [-2^(K-1), 2^(K-1))
-	for (uint64_t i = 1; (i * kappa - 1 - k_offset) < 64; ++i)
+	// With 1-bit limbs, the digits are the bits of the magnitude: balanced digits -1 and 0 have no positive value.
+	// sgn_ext reads the bit 1 as -1, which the opposite sign corrects.
+	const int flip = kappa == 1;
+	for (uint64_t i = 1; kappa > 1 && (i * kappa - 1 - k_offset) < 64; ++i)
 	{
 		mask += 1ULL << (i * kappa - 1 - k_offset);
 	}
@@ -320,8 +327,9 @@ static inline void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 	// The number of (potentially) non-zero limbs we have to write to is the minimum between:
 	int max_limbs_due_depth = last_l;  // The number of limbs from most significant to the one containing lsb_pos
 	int max_limbs_due_to_input_bits = pvdai_i32_div_round_up(
-	    63 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
-	// due to using (at most) 63 bits for the magnitude and the least significant limb having its k_offset LSBs set to 0
+	    64 + k_offset, kappa);  // Number of limbs that the magnitude can have non-zero values for,
+	// due to using (at most) 63 bits for the magnitude, one for the carry of the balanced digits, and the least
+	// significant limb having its k_offset LSBs set to 0
 	int nb_limbs_to_write =
 	    max_limbs_due_depth < max_limbs_due_to_input_bits ? max_limbs_due_depth : max_limbs_due_to_input_bits;
 
@@ -334,7 +342,7 @@ static inline void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 				// lsb_pos/k_offset
 				uint64_t stnxt_tmp                 = mag_vec[p] << k_offset;
 				uint64_t s                         = select_bits(stnxt_tmp, 0, kappa);
-				int64_t s2                         = sgn_ext(s, kappa - 1, sgn_vec[p]);
+				int64_t s2                         = sgn_ext(s, kappa - 1, sgn_vec[p] ^ flip);
 				dst[(last_l - 1 - i) * dst_sl + p] = s2;
 			}
 		else
@@ -345,7 +353,7 @@ static inline void biv_decomp_internal_vec(uint64_t* mag_vec, uint8_t* sgn_vec, 
 				// Extend the K-bit 2-complement value (that the mask generated) into 64 bits,
 				// and invert the sign if the input sign was negative
 				// This step is what makes the output be in [-2^(K-1), 2^(K-1)] instead of [-2^(K-1), 2^(K-1))
-				int64_t s2                         = sgn_ext(s, kappa - 1, sgn_vec[p]);
+				int64_t s2                         = sgn_ext(s, kappa - 1, sgn_vec[p] ^ flip);
 				dst[(last_l - 1 - i) * dst_sl + p] = s2;
 			}
 	}
@@ -690,19 +698,18 @@ int pvda_biv_to_tnx(const PvdaBackend* be, PvdaTnx* res, const PvdaBivView* a, i
 
 	uint64_t nn    = a->nn;
 	uint64_t kappa = a->log2_base;
-	uint64_t l_max = pvdai_u64_div_round_up(64, kappa);
-
 	memset(res->ptr, 0, nn * sizeof(uint64_t));
-	for (uint64_t i = 0; i < a->nb_limbs && i < l_max; ++i)
+	for (uint64_t i = 0; i < a->nb_limbs; ++i)
 	{
 		int64_t shft_amt = 64 + bit_offset - (int64_t)kappa - (int64_t)(i * kappa);
 		if (shft_amt >= 64 || shft_amt <= -64) continue;
 		for (uint64_t p = 0; p < nn; p++)
 		{
-			// A shift by a negative amount is undefined in C: shift the other way
+			// A shift by a negative amount is undefined in C: shift the magnitude the other way, towards 0
 			int64_t c        = buf[i * nn + p];
-			uint64_t add_amt = shft_amt >= 0 ? ((uint64_t)c) << shft_amt : (uint64_t)(c >> -shft_amt);
-			res->ptr[p] += add_amt;
+			uint64_t mag     = c < 0 ? 0 - (uint64_t)c : (uint64_t)c;
+			uint64_t shifted = shft_amt >= 0 ? mag << shft_amt : mag >> -shft_amt;
+			res->ptr[p] += c < 0 ? 0 - shifted : shifted;
 		}
 	}
 

@@ -1106,3 +1106,21 @@ PVDA_TEST(znx_mp_to_biv, base_63)
 	pvda_biv_free(a);
 	pvda_backend_free(module);
 }
+
+PVDA_TEST(biv_conversions, reject_out_of_range_bases)
+{
+	PvdaBackend* module = small_module();
+	PvdaBiv* a          = pvda_biv_new(module, 2, SK);
+	PvdaTnx* t          = pvda_tnx_new(SN);
+	PvdaBivView v       = a->v;
+	const uint64_t b[2] = {0, 64};
+	for (int i = 0; i < 2; ++i)
+	{
+		v.log2_base = b[i];
+		PVDA_ASSERT(PVDA_EQ(int, pvda_tnx_to_biv(module, &v, t, 0), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_tnx(module, t, &v, 0), PVDA_STATUS_INVALID_ARGUMENT));
+	}
+	pvda_tnx_free(t);
+	pvda_biv_free(a);
+	pvda_backend_free(module);
+}

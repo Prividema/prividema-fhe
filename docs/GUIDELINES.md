@@ -123,11 +123,12 @@ Every public identifier follows one pattern, built from the words listed in `too
 - Randomized tests draw from the run's seed (`pvda_test_rand64`, and backends from `pvda_test_backend` in `tests/utils/`), so a failure is replayed with the printed `--seed` and `--filter`. Statistical tests use a fixed seed, so they cannot fail by chance.
 - Tests target edge cases: limb boundaries, `k > 1`, `l_a != l_b`, extreme coefficients, aliasing.
 - Every function that allows aliasing is tested with its output aliased to each input, against the non-aliased result.
-- The default `ctest` run stays short. Heavy parameter sets and long runs carry the `slow` label.
+- Every public function is used by a unit test, and every allocation the library makes in an operation is made to fail in turn (`tests/faults/`).
+- The `ctest` run stays short. Most tests use small parameters, fixed or random, and full-scale parameters are kept for the operations that need them.
 
 ## Checks
 
 - `tools/format.sh`: formats C and C++ sources with the repository's `.clang-format`. With `--check`, it lists the files that differ instead.
-- `tools/rules/check_rules.py`: naming, portability, layering and public API rules, and with `--nm` and `--exports` the symbols of the objects and of the shared library. It also runs as the `rules` test. Known violations are in `tools/rules/baseline.txt`, which only shrinks.
+- `tools/rules/check_rules.py`: naming, portability, layering, public API and test rules, and with `--nm` and `--exports` the symbols of the objects and of the shared library. It also runs as the `rules` test. Known violations are in `tools/rules/baseline.txt`, which only shrinks.
 - The library's code builds without warnings under `-Wall -Wextra -Wpedantic -Wvla -Wformat=2 -Wshadow -Wcast-qual` (`-DPVDA_WARNINGS_AS_ERRORS=ON` turns them into errors).
 - CI runs the format and rules checks, builds and tests in Debug and Release (gcc and clang on Linux, clang on macOS) and as a shared library, runs the tests with AddressSanitizer and UndefinedBehaviorSanitizer (Linux, clang), and compiles the benchmarks. Merging requires passing CI.

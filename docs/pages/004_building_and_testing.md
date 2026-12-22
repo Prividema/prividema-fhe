@@ -86,5 +86,5 @@ Tests that draw random inputs print the seed of the run, and a failure prints th
 ### Checks run by CI
 
 - `tools/format.sh --check`: formatting, with clang-format 23 (`tools/format.sh` reformats).
-- `tools/rules/check_rules.py`: naming, portability, layering and public API rules. Known violations are listed in `tools/rules/baseline.txt`, which may only shrink. It also runs as the `rules` CTest test.
+- `tools/rules/check_rules.py`: naming, portability, layering, public API and test rules. Known violations are listed in `tools/rules/baseline.txt`, which may only shrink. It also runs as the `rules` CTest test.
 - Builds with `-DPVDA_WARNINGS_AS_ERRORS=ON`, and a test run with `-DENABLE_ASAN=ON -DENABLE_UBSAN=ON`.

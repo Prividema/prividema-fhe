@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "common/log_internal.h"
@@ -75,4 +76,16 @@ PVDA_TEST(log, status_messages)
 			PVDA_ASSERT(strcmp(pvda_status_get_message(all[i]), pvda_status_get_message(all[j])) != 0);
 	}
 	PVDA_ASSERT(strcmp(pvda_status_get_message((PvdaStatus)-100), "unknown status") == 0);
+}
+
+PVDA_TEST(log, print_stderr_names_every_level)
+{
+	pvda_test_capture(stderr);
+	pvda_log_print_stderr(PVDA_LOG_DEBUG, "a", NULL);
+	pvda_log_print_stderr(PVDA_LOG_INFO, "b", NULL);
+	pvda_log_print_stderr(PVDA_LOG_WARN, "c", NULL);
+	pvda_log_print_stderr(PVDA_LOG_ERROR, "d %d", NULL);
+	const char* text = pvda_test_captured();
+	PVDA_ASSERT_MSG(strcmp(text, "[pvda DEBUG] a\n[pvda INFO] b\n[pvda WARN] c\n[pvda ERROR] d %d\n") == 0,
+	                "stderr: %s", text);
 }

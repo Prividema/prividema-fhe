@@ -26,6 +26,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #if defined(__GNUC__) || defined(__clang__)
 #define PVDA_TEST_PRINTF(fmt_idx, first_arg) __attribute__((format(printf, fmt_idx, first_arg)))
@@ -122,15 +123,15 @@ void pvda_test_rand_bytes(void* buf, size_t n);
 // |              Captured output              |
 // =============================================
 
-/** @brief Starts capturing what the process writes to stdout. */
-void pvda_test_capture_stdout(void);
+/** @brief Starts capturing what the process writes to stream, stdout or stderr. */
+void pvda_test_capture(FILE* stream);
 
 /**
- * @brief Stops the capture and returns what was written to stdout since pvda_test_capture_stdout().
+ * @brief Stops the capture and returns what was written to the stream since pvda_test_capture().
  *
  * The string is owned by the harness and valid until the next capture; it is truncated to 64 KiB.
  */
-const char* pvda_test_captured_stdout(void);
+const char* pvda_test_captured(void);
 
 // =============================================
 // |              Internals                    |

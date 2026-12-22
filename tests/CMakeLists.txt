@@ -10,9 +10,10 @@ add_subdirectory(ggsw)
 add_subdirectory(heint)
 add_subdirectory(hefp)
 add_subdirectory(hebits)
+add_subdirectory(faults)
 
 # Every test_*.c in a test folder must belong to a runner (utils/ holds helpers, not tests)
-pvda_check_test_sources(harness adapter common poly glwe ggsw heint hefp hebits)
+pvda_check_test_sources(harness adapter common poly glwe ggsw heint hefp hebits faults)
 
 # Project rules (naming, portability, layers), the symbols of our objects, and what the shared library exports
 find_package(Python3 COMPONENTS Interpreter)

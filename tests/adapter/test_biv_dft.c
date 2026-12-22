@@ -65,3 +65,48 @@ PVDA_TEST(biv_dft, prepared_vector_rejects_small_ring)
 	pvdai_biv_prep_free(module, pvec);
 	pvda_backend_free(module);
 }
+
+PVDA_TEST(backend, ring_dimensions)
+{
+	const uint64_t invalid[] = {0, 1, 3, 48};
+	for (int i = 0; i < 4; ++i) PVDA_ASSERT(pvda_backend_new_spqlios(invalid[i]) == NULL);
+	for (uint64_t nn = 2; nn <= 4096; nn *= 2)
+	{
+		PvdaBackend* module = pvda_backend_new_spqlios(nn);
+		PVDA_ASSERT(module != NULL);
+		PVDA_ASSERT(PVDA_EQ(u64, pvda_backend_get_nn(module), nn));
+		pvda_backend_free(module);
+	}
+	pvda_backend_free(NULL);
+}
+
+PVDA_TEST(backend, layouts_of_the_transforms)
+{
+	PvdaBackend* module = pvda_test_backend(16);
+	int64_t* mem        = calloc(8 * 16, sizeof(int64_t));
+	PvdaMatPrep* mat    = pvdai_mat_prep_new(module, 2, 2);
+	PvdaBivDft* dft     = pvdai_biv_dft_new(module, 2);
+	PVDA_ASSERT(mem && mat && dft);
+	PvdaBivView a = {.backend = module, .nn = 16, .nb_limbs = 4, .log2_base = 1, .stride = 16, .ptr = mem};
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_coef_to_dft(module, dft, &a, 2), PVDA_STATUS_OK));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_mat_coef_to_prep(module, mat, &a, 2, 2, NULL), PVDA_STATUS_OK));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_mat_coef_to_prep(module, mat, &a, 2, 1, NULL), PVDA_STATUS_SIZE_MISMATCH));
+
+	// A polynomial of another ring
+	int64_t coefs[8] = {0};
+	PvdaZnx x        = {.nn = 8, .ptr = coefs};
+	PvdaZnxDft* xd   = pvdai_znx_dft_new(module);
+	PVDA_ASSERT(xd != NULL);
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_znx_coef_to_dft(module, xd, &x), PVDA_STATUS_SIZE_MISMATCH));
+	pvdai_znx_dft_free(module, xd);
+
+	// Contiguous memory only
+	a.stride = 32;
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_mat_coef_to_prep(module, mat, &a, 2, 2, NULL), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &a, dft, 2, NULL), PVDA_STATUS_INVALID_ARGUMENT));
+
+	pvdai_biv_dft_free(module, dft);
+	pvdai_mat_prep_free(module, mat);
+	free(mem);
+	pvda_backend_free(module);
+}

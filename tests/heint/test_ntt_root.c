@@ -36,4 +36,6 @@ PVDA_TEST(ntt_root, rejects_modulus_without_root)
 	// 2N = 32 does not divide t - 1
 	PVDA_ASSERT(PVDA_EQ(u64, pvdai_ntt_get_root(16, 19), 0));
 	PVDA_ASSERT(PVDA_EQ(u64, pvdai_ntt_get_root(16, 2), 0));
+	// 2N = 8 divides 9 - 1, but no element modulo 9 has order 8
+	PVDA_ASSERT(PVDA_EQ(u64, pvdai_ntt_get_root(4, 9), 0));
 }

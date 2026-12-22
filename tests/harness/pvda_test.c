@@ -236,7 +236,7 @@ static int run_one(const PvdaTestEntry* t, void* param, long param_index)
 
 	clock_t start = clock();
 	run_guarded(t->run, param);
-	// A test that captured stdout and never read it back must not swallow the rest of the output
+	// A test that captured a stream and never read it back must not swallow the rest of the output
 	pvdat_capture_abort();
 	double ms = 1000.0 * (double)(clock() - start) / CLOCKS_PER_SEC;
 

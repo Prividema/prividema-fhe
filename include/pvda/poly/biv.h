@@ -71,23 +71,24 @@ PVDA_API int pvda_biv_normalize(const PvdaBackend* be, const PvdaBivView* res, c
 /**
  * @brief res = a / 2^bit_offset mod 1, decomposed into the limbs of res.
  *
- * The limbs lie in [-2^(log2_base-1), 2^(log2_base-1)]. The value is truncated below the last limb of res.
+ * The limbs lie in [-2^(log2_base-1), 2^(log2_base-1)]. The bits below the last limb of res are rounded, with an error
+ * of at most 2^(log2_base-1) / (2^log2_base - 1) units of that limb.
  */
 PVDA_API int pvda_rnx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaRnx* a, int64_t bit_offset);
 
 /**
  * @brief res = a / 2^bit_offset mod 1, decomposed into the limbs of res.
  *
- * The least significant bit of each coefficient of a is dropped (rounded down). The limbs lie in
- * [-2^(log2_base-1), 2^(log2_base-1)].
+ * The least significant bit of each coefficient of a, read as a signed value, is dropped (towards 0). The limbs and the
+ * rounding below the last limb of res are those of pvda_rnx_to_biv.
  */
 PVDA_API int pvda_tnx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaTnx* a, int64_t bit_offset);
 
 /**
  * @brief res = a / 2^bit_offset mod 1, decomposed into the limbs of res.
  *
- * Only meaningful for bit_offset >= 1. The coefficients of a must lie in (-2^62, 2^62). The limbs lie in
- * [-2^(log2_base-1), 2^(log2_base-1)].
+ * Only meaningful for bit_offset >= 1. The coefficients of a must lie in (-2^62, 2^62). The limbs and the rounding below
+ * the last limb of res are those of pvda_rnx_to_biv.
  */
 PVDA_API int pvda_znx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaZnx* a, int64_t bit_offset);
 
@@ -99,7 +100,9 @@ PVDA_API int pvda_znx_to_biv(const PvdaBackend* be, const PvdaBivView* res, cons
  */
 PVDA_API int pvda_znx_mp_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaZnxMp* a, int64_t bit_offset);
 
-/** @brief res = a(X, 2^-log2_base) · 2^bit_offset mod 1. */
+/**
+ * @brief res = a(X, 2^-log2_base) · 2^bit_offset mod 1. The bits of each limb below 2^-64 are dropped.
+ */
 PVDA_API int pvda_biv_to_tnx(const PvdaBackend* be, PvdaTnx* res, const PvdaBivView* a, int64_t bit_offset);
 
 /** @brief res = a(X, 2^-log2_base) · 2^bit_offset, in double precision. */

@@ -1,5 +1,6 @@
 
 set(UTEST_UTILS_SRCS
+    src/random_params.c
     src/test_utils.c
     src/stat_utils.c
     src/ggsw_utils.c

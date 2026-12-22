@@ -762,3 +762,55 @@ PVDA_TEST(expand, rejects_invalid_arguments)
 	pvda_autokey_set_free(empty);
 	ctx_delete(&c);
 }
+
+PVDA_TEST(expand, rejects_invalid_outputs)
+{
+	Ctx c;
+	ctx_init(&c);
+	const PvdaBackend* be = c.module;
+	PvdaGadgetParams g2   = gadget_params(&c, 2);
+	PvdaGadgetParams g3   = gadget_params(&c, 3);
+	PvdaGlweParams uneven = pvda_test_glwe_params(CN, CK, CKAPPA, C_LIMBS - 1);
+	PvdaGlweParams longer = pvda_test_glwe_params(CN, CK, CKAPPA, C_LIMBS + CK + 1);
+	PvdaGgswParams uneven_in, longer_in;
+	PVDA_ASSERT(pvda_ggsw_params_init(&uneven_in, &uneven, &c.params_glwe) == 0);
+	PVDA_ASSERT(pvda_ggsw_params_init(&longer_in, &longer, &c.params_glwe) == 0);
+	PvdaAutokeySet* keys = all_autokeys(&c, &g2);
+	PvdaGgswKsk* ksk     = pvda_ggsw_ksk_new(be, &c.params_ggsw);
+	PvdaGlwe* ct         = pvda_glwe_new(be, &c.params_glwe);
+	PvdaGadget* d[2]     = {pvda_gadget_new(be, &g2), pvda_gadget_new(be, &g3)};
+	PvdaGadgetPrep* prep = pvda_gadget_prep_new(be, &g3);
+	PvdaGgsw* g[3] = {pvda_ggsw_new(be, &c.params_ggsw), pvda_ggsw_new(be, &longer_in), pvda_ggsw_new(be, &uneven_in)};
+	PVDA_ASSERT(ksk && ct && d[0] && d[1] && prep && g[0] && g[1] && g[2]);
+
+	PVDA_ASSERT(PVDA_EQ(int, pvda_gadget_expand(be, d, 2, &ct->v, keys), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_gadget_prepare(be, prep, d[0]), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_expand(be, g, 2, &ct->v, keys, ksk), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_expand(be, &g[2], 1, &ct->v, keys, ksk), PVDA_STATUS_INVALID_ARGUMENT));
+
+	// More rows than coefficients
+	PvdaGadget* same[CN / 2 + 1];
+	for (int i = 0; i <= CN / 2; ++i) same[i] = d[0];
+	PVDA_ASSERT(PVDA_EQ(int, pvda_gadget_expand(be, same, CN / 2 + 1, &ct->v, keys), PVDA_STATUS_INVALID_ARGUMENT));
+
+	for (int i = 0; i < 3; ++i) pvda_ggsw_free(g[i]);
+	pvda_gadget_prep_free(prep);
+	pvda_gadget_free(d[1]);
+	pvda_gadget_free(d[0]);
+	pvda_glwe_free(ct);
+	pvda_ggsw_ksk_free(ksk);
+	pvda_autokey_set_free(keys);
+	ctx_delete(&c);
+}
+
+PVDA_TEST(ksk, rejects_another_ring_dimension)
+{
+	PvdaBackend* small = pvda_test_backend(CN / 2);
+	Ctx c;
+	ctx_init(&c);
+	PvdaGadgetParams g = gadget_params(&c, 2);
+	PVDA_ASSERT(pvda_ksk_new(small, &g) == NULL);
+	PVDA_ASSERT(pvda_ggsw_ksk_new(small, &c.params_ggsw) == NULL);
+	pvda_backend_free(small);
+	ctx_delete(&c);
+}
