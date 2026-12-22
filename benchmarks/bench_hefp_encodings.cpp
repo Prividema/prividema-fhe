@@ -4,121 +4,103 @@
 #include <cstring>
 
 extern "C" {
-#include "backend.h"
-#include "bivariate_polynomial.h"
-#include "glwe_params.h"
-#include "schemes/hefp.h"
-#include "schemes/hefp_private.h"
-#include "univariate_polynomial.h"
+#include "hefp/encoder_private.h"
+#include "pvda/adapter/backend.h"
+#include "pvda/glwe/params.h"
+#include "pvda/hefp/encoder.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/univ.h"
 }
 
 #include "params.h"
+#include "utils.hpp"
 
 void bench_hefp_encoding(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	const BmEncodingParams& sizes     = HEFP_PARAMS[state.range(0)];
+	PvdaBackend* module               = pvda_backend_new_spqlios(sizes.nn);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(sizes.nn, 1, sizes.log2_base, 2 * sizes.nb_limbs);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
 
-	PolyUnivRnX* initial_vec = new_univ_rnx(params_glwe);
-	PolyBiv* interm_vec      = new_biv(params_glwe);
-	PolyUnivTnX* tmp_tnx     = new_univ_tnx(params_glwe);
+	PvdaRnx* initial_vec = pvda_rnx_new(params_glwe->nn);
+	PvdaBiv* interm_vec  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaTnx* tmp_tnx     = pvda_tnx_new(params_glwe->nn);
 
-	memset(initial_vec, 0, univ_rnx_bytes(params_glwe));
-	uint64_t nn = params_glwe->nn;
+	memset(initial_vec->ptr, 0, initial_vec->nn * sizeof(*initial_vec->ptr));
+	uint64_t nn              = params_glwe->nn;
+	PvdaHefpEncoder* encoder = pvda_hefp_encoder_new(nn);
 
 	for (auto _ : state)
 	{
-		hefp_encode(module, params_glwe, interm_vec, nn / 2, 0, (_Complex double*)initial_vec);
-		benchmark::DoNotOptimize(interm_vec);
+		pvda_hefp_encode(module, &interm_vec->v, encoder, (PvdaComplex*)initial_vec->ptr, nn / 2, 0);
+		benchmark::DoNotOptimize(&interm_vec->v);
 	}
 
-	delete_univ_rnx(initial_vec);
-	delete_biv(interm_vec);
-	delete_univ_tnx(tmp_tnx);
+	pvda_rnx_free(initial_vec);
+	pvda_biv_free(interm_vec);
+	pvda_tnx_free(tmp_tnx);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_hefp_encoder_free(encoder);
+	pvda_backend_free(module);
 }
 
-BENCHMARK(bench_hefp_encoding);
+BENCHMARK(bench_hefp_encoding)->DenseRange(0, 1);
 
 void bench_hefp_decoding(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	const BmEncodingParams& sizes     = HEFP_PARAMS[state.range(0)];
+	PvdaBackend* module               = pvda_backend_new_spqlios(sizes.nn);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(sizes.nn, 1, sizes.log2_base, 2 * sizes.nb_limbs);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
 
-	PolyUnivRnX* final_vec = new_univ_rnx(params_glwe);
-	PolyBiv* interm_vec    = new_biv(params_glwe);
-	PolyUnivTnX* tmp_tnx   = new_univ_tnx(params_glwe);
+	PvdaRnx* final_vec  = pvda_rnx_new(params_glwe->nn);
+	PvdaBiv* interm_vec = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaTnx* tmp_tnx    = pvda_tnx_new(params_glwe->nn);
 
-	uint64_t nn = params_glwe->nn;
+	uint64_t nn              = params_glwe->nn;
+	PvdaHefpEncoder* encoder = pvda_hefp_encoder_new(nn);
 
 	for (auto _ : state)
 	{
-		hefp_decode(module, params_glwe, (_Complex double*)final_vec, nn / 2, 0, interm_vec);
+		pvda_hefp_decode(module, (PvdaComplex*)final_vec->ptr, encoder, &interm_vec->v, nn / 2, 0);
 		benchmark::DoNotOptimize(final_vec);
 	}
 
-	delete_univ_rnx(final_vec);
-	delete_biv(interm_vec);
-	delete_univ_tnx(tmp_tnx);
+	pvda_rnx_free(final_vec);
+	pvda_biv_free(interm_vec);
+	pvda_tnx_free(tmp_tnx);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_hefp_encoder_free(encoder);
+	pvda_backend_free(module);
 }
 
-BENCHMARK(bench_hefp_decoding);
+BENCHMARK(bench_hefp_decoding)->DenseRange(0, 1);
 
 void bench_hefp_decoding_fft(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	const BmEncodingParams& sizes     = HEFP_PARAMS[state.range(0)];
+	PvdaBackend* module               = pvda_backend_new_spqlios(sizes.nn);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(sizes.nn, 1, sizes.log2_base, 2 * sizes.nb_limbs);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
 
-	PolyUnivRnX* final_vec = new_univ_rnx(params_glwe);
-	memset(final_vec, 0, univ_rnx_bytes(params_glwe));
+	PvdaRnx* final_vec   = pvda_rnx_new(params_glwe->nn);
+	PvdaRnx* initial_vec = pvda_rnx_new(params_glwe->nn);
+	memset(initial_vec->ptr, 0, initial_vec->nn * sizeof(*initial_vec->ptr));
 
-	uint64_t nn = params_glwe->nn;
-
-	for (auto _ : state)
-	{
-		hefp_decode_fft(module, (_Complex double*)final_vec, nn / 2);
-		benchmark::DoNotOptimize(final_vec);
-	}
-
-	delete_univ_rnx(final_vec);
-
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
-}
-
-BENCHMARK(bench_hefp_decoding_fft);
-
-void bench_hefp_decoding_fft_slow(benchmark::State& state)
-{
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
-
-	PolyUnivRnX* initial_vec = new_univ_rnx(params_glwe);
-	PolyUnivRnX* final_vec   = new_univ_rnx(params_glwe);
-	memset(initial_vec, 0, univ_rnx_bytes(params_glwe));
-
-	uint64_t nn = params_glwe->nn;
+	uint64_t nn              = params_glwe->nn;
+	PvdaHefpEncoder* encoder = pvda_hefp_encoder_new(nn);
 
 	for (auto _ : state)
 	{
-		hefp_decode_slow_internal((_Complex double*)final_vec, nn / 2, initial_vec);
+		pvdai_hefp_rnx_to_slots(encoder, (PvdaComplex*)final_vec->ptr, initial_vec, nn / 2);
 		benchmark::DoNotOptimize(final_vec);
 	}
 
-	delete_univ_rnx(initial_vec);
-	delete_univ_rnx(final_vec);
+	pvda_rnx_free(final_vec);
+	pvda_rnx_free(initial_vec);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_hefp_encoder_free(encoder);
+	pvda_backend_free(module);
 }
 
-BENCHMARK(bench_hefp_decoding_fft_slow);
+BENCHMARK(bench_hefp_decoding_fft)->DenseRange(0, 1);

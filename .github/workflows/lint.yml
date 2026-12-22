@@ -1,0 +1,49 @@
+name: Lint
+
+# Cheap checks that need no build: formatting and the project rules (naming, portability, layers)
+on:
+  push:
+    branches: [main, cea-main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-format
+        run: pipx install clang-format==23.1.8
+      - name: Check formatting
+        run: tools/format.sh --check
+
+  rules:
+    name: Project rules
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check naming, portability and layers
+        run: python3 tools/rules/check_rules.py
+      # The baseline lists violations that already exist: a change may remove entries, never add any
+      - name: Check the baseline only shrinks
+        if: github.event_name == 'pull_request'
+        run: |
+          # Compared without the file path, so that moving a file keeps its entries
+          git show "origin/${{ github.base_ref }}:tools/rules/baseline.txt" | grep -v '^#' | cut -f1,3 | sort > /tmp/baseline_before
+          grep -v '^#' tools/rules/baseline.txt | cut -f1,3 | sort > /tmp/baseline_after
+          added=$(comm -13 /tmp/baseline_before /tmp/baseline_after)
+          if [ -n "$added" ]; then
+            echo "New entries in tools/rules/baseline.txt:"
+            echo "$added"
+            exit 1
+          fi

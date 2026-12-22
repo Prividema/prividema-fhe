@@ -1,71 +1,77 @@
-cmake_minimum_required(VERSION 3.10)
-project(prividema-fhe)
+cmake_minimum_required(VERSION 3.21)
+project(prividema-fhe VERSION 0.1.0 LANGUAGES C)
+
+# compile_commands.json for tooling (clangd, clang-tidy); it is generated, never committed
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # ----------------------------------------
-# Include FetchContent for external dependencies
-# Enable testing framework
+# Build type: Debug unless asked otherwise.
+# Must be set before add_subdirectory(backends): spqlios forces Release when it is unset.
 # ----------------------------------------
-include(FetchContent)
-include(CTest)
-enable_testing()
+get_property(PVDA_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(PROJECT_IS_TOP_LEVEL AND NOT PVDA_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type: Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
+endif()
 
-# ----------------------------------------
-# Set C standard
-# ----------------------------------------
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_C_STANDARD_REQUIRED ON)
-
-# ----------------------------------------
-# Build options
-# ----------------------------------------
 # ----------------------------------------
 # Build Options
 # ----------------------------------------
 # Note on CMake cache:
-# When you first configure the project with specific options (e.g., -DBUILD_TESTS=ON),
+# When you first configure the project with specific options (e.g., -DPVDA_BUILD_TESTS=ON),
 # the values are stored in CMake's cache at build/CMakeCache.txt.
 # If you later re-run CMake without specifying the option, it will reuse the cached value,
 # which may not be what you expect.
 #
 # Example:
-#   cmake .. -DBUILD_TESTS=ON   # BUILD_TESTS is set to ON
-#   cmake ..                    # BUILD_TESTS will still be ON due to cache
+#   cmake .. -DPVDA_BUILD_TESTS=ON   # PVDA_BUILD_TESTS is set to ON
+#   cmake ..                         # PVDA_BUILD_TESTS will still be ON due to cache
 #
 # To reset, either:
 #   - Use -U option to remove cached variables
 #   - Delete the CMakeCache.txt file manually
 
-option(BUILD_TESTS "Build the Tests" ON)
-option(BUILD_EXAMPLES "Build the examples" ON)
-option(BUILD_BENCHMARKS "Build the benchmarks" OFF)
-option(PROFILING_OPTIONS "Add options to allow for proper profiling even in release-like builds" OFF)
-option(BUILD_NATIVE "Enable march=native optimisations" OFF)
-option(ENABLE_DEBUG "Enable additional prints for debugging purpose" OFF)
-option(BUILD_DOCS "Build the documentation using Doxygen" OFF)
-option(OPENSSL_BACKEND "Allow using OpenSSL for some backend mathematics (for now RNG)" OFF)
+option(PVDA_BUILD_TESTS "Build the Tests" ${PROJECT_IS_TOP_LEVEL})
+option(PVDA_BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
+option(BUILD_SHARED_LIBS "Build pvda as a shared library" OFF)
+option(PVDA_INSTALL "Add pvda to the install target" ${PROJECT_IS_TOP_LEVEL})
+option(PVDA_BUILD_BENCHMARKS "Build the benchmarks" OFF)
+option(PVDA_PROFILING_OPTIONS "Add options to allow for proper profiling even in release-like builds" OFF)
+option(PVDA_BUILD_NATIVE "Enable march=native optimisations" OFF)
+option(PVDA_ENABLE_ASAN "Build with AddressSanitizer" OFF)
+option(PVDA_ENABLE_UBSAN "Build our code with UndefinedBehaviorSanitizer (stops at the first error)" OFF)
+option(PVDA_BUILD_DOCS "Build the documentation using Doxygen" OFF)
+option(PVDA_OPENSSL_BACKEND "Allow using OpenSSL for some backend mathematics (for now RNG)" OFF)
 
 # ----------------------------------------
-# Debug print configuration
+# Options that apply to every target, spqlios included
 # ----------------------------------------
-if(ENABLE_DEBUG)
+if(PVDA_ENABLE_ASAN)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address)
+    message(STATUS "AddressSanitizer enabled")
+  else()
+    message(WARNING "PVDA_ENABLE_ASAN is only supported with GCC and Clang")
   endif()
-  message(STATUS "Debug Prints Enabled")
-  add_compile_definitions(DEBUG=1)
-else()
-  add_compile_definitions(DEBUG=0)
+endif()
+# UBSan instruments only our targets (see pvda_set_strict): spqlios relies on signed shifts that UBSan reports
+if(PVDA_ENABLE_UBSAN)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    add_link_options(-fsanitize=undefined)
+    message(STATUS "UndefinedBehaviorSanitizer enabled on our targets")
+  else()
+    message(WARNING "PVDA_ENABLE_UBSAN is only supported with GCC and Clang")
+  endif()
 endif()
 
-if(PROFILING_OPTIONS)
+if(PVDA_PROFILING_OPTIONS)
   add_compile_options(-fno-omit-frame-pointer -g)
 endif()
 
-if(BUILD_NATIVE)
-  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|IntelLLVM")
-    include(CheckCXXCompilerFlag)
-    check_cxx_compiler_flag("-march=native" COMPILER_SUPPORTS_MARCH_NATIVE)
+if(PVDA_BUILD_NATIVE)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|IntelLLVM")
+    include(CheckCCompilerFlag)
+    check_c_compiler_flag("-march=native" COMPILER_SUPPORTS_MARCH_NATIVE)
 
     if(COMPILER_SUPPORTS_MARCH_NATIVE)
       add_compile_options(-march=native)
@@ -80,56 +86,48 @@ if(BUILD_NATIVE)
 
 endif()
 
-include(CheckIPOSupported)
-check_ipo_supported(RESULT lto_supported OUTPUT lto_error)
-
-if(lto_supported)
-  message(STATUS "LTO/IPO enabled for optimized builds")
-  # This sets the global default for all targets defined after this point
-  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-  add_compile_options(-flto)
-  add_link_options(-flto)
-else()
-  message(STATUS "LTO not supported: ${lto_error}")
-endif()
 # ----------------------------------------
-# Import spqlios library
+# Options for our own targets only (strict C17, warnings): see cmake/PvdaTarget.cmake
+# ----------------------------------------
+include(${PROJECT_SOURCE_DIR}/cmake/PvdaTarget.cmake)
+include(GNUInstallDirs)
+
+# ----------------------------------------
+# Project layout
 #
+#   backends/  Third-party computation backends (spqlios-arithmetic, ...)
+#   include/   Public headers (include/pvda/<module>/)
+#   src/       Sources, private and internal headers, one folder per module
+#   tests/     Test harness, helpers and unit tests, one folder per module
 # ----------------------------------------
-# Disable spqlios internal tests
-set(ENABLE_TESTING OFF CACHE BOOL "Disable Tests" FORCE)
-add_subdirectory(spqlios-arithmetic)
 
 # ----------------------------------------
-# Add main source directory
+# Unit tests setup
 # ----------------------------------------
-add_subdirectory(src)
-
-
-# ----------------------------------------
-# Build unit tests if enabled
-# ----------------------------------------
-if(BUILD_TESTS)
+if(PVDA_BUILD_TESTS)
   message(STATUS "Building Test Files")
-  if (CMAKE_BUILD_TYPE STREQUAL "Release")
-    message(WARNING
-    "Upstream Criterion 2.4.3 (and possibly older versions) have a bug where Release (optimized) builds"
-    "can have their parameterized tests be optimized away (deleted).\n"
-    "PATCH YOUR LOCAL CRITERION INSTALLATION OR COMPILE IN Debug MODE IF YOU WANT TO RUN THE TESTS!"
-    )
-  endif()
+  enable_testing()
+  include(${PROJECT_SOURCE_DIR}/cmake/PvdaTests.cmake)
+endif()
+
+# ----------------------------------------
+# Backends and library
+# ----------------------------------------
+add_subdirectory(backends)
+add_subdirectory(src)
+if(PVDA_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
 
 # ----------------------------------------
 # Build examples if enabled
 # ----------------------------------------
-if(BUILD_EXAMPLES)
+if(PVDA_BUILD_EXAMPLES)
   message(STATUS "Building Example Files")
   add_subdirectory(examples)
 endif()
 
-if(BUILD_BENCHMARKS)
+if(PVDA_BUILD_BENCHMARKS)
   message(STATUS "Building Benchmark Files")
   add_subdirectory(benchmarks)
 endif()
@@ -137,7 +135,7 @@ endif()
 # ----------------------------------------
 # Doxygen documentation
 # ----------------------------------------
-if(BUILD_DOCS)
+if(PVDA_BUILD_DOCS)
   find_package(Doxygen REQUIRED)
   if(DOXYGEN_FOUND)
     set(DOXYGEN_IN ${CMAKE_CURRENT_SOURCE_DIR}/docs/Doxyfile.in)

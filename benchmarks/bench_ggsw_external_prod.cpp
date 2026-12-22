@@ -1,13 +1,13 @@
 #include <benchmark/benchmark.h>
 
 extern "C" {
-#include "bivariate_polynomial.h"
-#include "ggsw_arithmetic.h"
-#include "ggsw_ciphertext.h"
-#include "ggsw_params.h"
-#include "glwe_params.h"
-#include "rng.h"
-#include "univariate_polynomial.h"
+#include "adapter/backend_internal.h"
+#include "pvda/ggsw/ggsw.h"
+#include "pvda/ggsw/params.h"
+#include "pvda/glwe/params.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 }
 
 #include "params.h"
@@ -16,48 +16,51 @@ extern "C" {
 
 void bench_unprepared_ggsw_ext_prod(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
-	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
+	PvdaGlweParams params_in          = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	PvdaGgswParams params_ggsw        = bm_ggsw_params(&params_in, params_glwe);
 
-	GLWESecretKey* sk              = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUniv* m                    = new_univ(params_glwe);
-	GLWECiphertext* glwe_input     = new_glwe(params_glwe);
-	GLWECiphertext* glwe_computed  = new_glwe(params_glwe);
-	GGSWCiphertext* ggsw           = new_ggsw(params_ggsw);
-	PolyBiv* result_biv            = new_biv(params_glwe);
-	PolyUnivRnX* result_univ       = new_univ_rnx(params_glwe);
-	PolyUnivRnX* m_glwe            = new_univ_rnx(params_glwe);
+	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaZnx* m              = pvda_znx_new(params_glwe->nn);
+	PvdaGlwe* glwe_input    = pvda_glwe_new(module, params_glwe);
+	PvdaGlwe* glwe_computed = pvda_glwe_new(module, params_glwe);
+	PvdaGgsw* ggsw          = pvda_ggsw_new(module, &params_ggsw);
+	PvdaGgswPrep* ggsw_prep = pvda_ggsw_prep_new(module, &params_ggsw);
+	PvdaBiv* result_biv     = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
+	PvdaRnx* m_glwe         = pvda_rnx_new(params_glwe->nn);
 
-	glwe_sk_random_uniform(module, sk, SKBITS);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, SKBITS);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	uniform_pow2_random_vec(module, NBASE, m, 1, NBASE, MSGBITS);
-	rnx_random_vec(module, m_glwe, params_glwe);
-	ggsw_secret_encrypt(module, ggsw, sk_prep, m);
-	glwe_secret_encrypt_rnx(module, glwe_input, sk_prep, m_glwe);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m, MSGBITS);
+	bm_rnx_random_vec(m_glwe, params_glwe);
+	pvda_ggsw_encrypt(module, bm_rng(), ggsw, sk_prep, m, &noise);
+	bm_glwe_encrypt_rnx(module, &glwe_input->v, sk_prep, m_glwe, &noise);
 
 	for (auto _ : state)
 	{
-		ggsw_external_product_unprepared(module, glwe_computed, glwe_input, ggsw);
-		benchmark::DoNotOptimize(glwe_computed);
+		pvda_ggsw_prepare(module, ggsw_prep, ggsw);
+		pvda_glwe_external_product(module, &glwe_computed->v, &glwe_input->v, ggsw_prep);
+		benchmark::DoNotOptimize(&glwe_computed->v);
 	}
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
-	delete_univ(m);
-	delete_glwe(glwe_input);
-	delete_glwe(glwe_computed);
-	delete_ggsw(ggsw);
-	delete_biv(result_biv);
-	delete_univ_rnx(result_univ);
-	delete_univ_rnx(m_glwe);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
+	pvda_znx_free(m);
+	pvda_glwe_free(glwe_input);
+	pvda_glwe_free(glwe_computed);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_prep_free(ggsw_prep);
+	pvda_biv_free(result_biv);
+	pvda_rnx_free(result_univ);
+	pvda_rnx_free(m_glwe);
 
-	pvda_delete_backend(module);
-	delete_glwe_params(params_glwe);
-	delete_ggsw_params(params_ggsw);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_unprepared_ggsw_ext_prod);
@@ -66,50 +69,51 @@ void bench_ggsw_prepared_prod(benchmark::State& state)
 {
 	double sigma = ldexp(1.0, 4 - (LBASE)*KAPPABASE);
 
-	PvdaBackend* module     = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe = new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, sigma, NOISE_UNIFORM_POWER_OF_TWO);
-	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, sigma};
+	PvdaGlweParams params_in          = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	PvdaGgswParams params_ggsw        = bm_ggsw_params(&params_in, params_glwe);
 
-	GLWESecretKey* sk                 = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep    = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUniv* m                       = new_univ(params_glwe);
-	GLWECiphertext* glwe_input        = new_glwe(params_glwe);
-	GLWECiphertext* glwe_computed     = new_glwe(params_glwe);
-	GGSWCiphertext* ggsw              = new_ggsw(params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep     = new_ggsw_prep(params_ggsw);
-	PolyBiv* result_biv               = new_biv(params_glwe);
-	PolyUnivRnX* result_univ          = new_univ_rnx(params_glwe);
-	PolyUnivRnX* m_glwe               = new_univ_rnx(params_glwe);
+	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaZnx* m              = pvda_znx_new(params_glwe->nn);
+	PvdaGlwe* glwe_input    = pvda_glwe_new(module, params_glwe);
+	PvdaGlwe* glwe_computed = pvda_glwe_new(module, params_glwe);
+	PvdaGgsw* ggsw          = pvda_ggsw_new(module, &params_ggsw);
+	PvdaGgswPrep* ggsw_prep = pvda_ggsw_prep_new(module, &params_ggsw);
+	PvdaBiv* result_biv     = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
+	PvdaRnx* m_glwe         = pvda_rnx_new(params_glwe->nn);
 
-	glwe_sk_random_uniform(module, sk, 3);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 3);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	uniform_pow2_random_vec(module, NBASE, m, 1, NBASE, 4);
-	rnx_random_vec(module, m_glwe, params_glwe);
-	ggsw_secret_encrypt(module, ggsw, sk_prep, m);
-	ggsw_prepare(module, ggsw_prep, ggsw);
-	glwe_secret_encrypt_rnx(module, glwe_input, sk_prep, m_glwe);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m, 4);
+	bm_rnx_random_vec(m_glwe, params_glwe);
+	pvda_ggsw_encrypt(module, bm_rng(), ggsw, sk_prep, m, &noise);
+	pvda_ggsw_prepare(module, ggsw_prep, ggsw);
+	bm_glwe_encrypt_rnx(module, &glwe_input->v, sk_prep, m_glwe, &noise);
 
 	for (auto _ : state)
 	{
-		ggsw_external_product(module, glwe_computed, glwe_input, ggsw_prep);
-		benchmark::DoNotOptimize(glwe_computed);
+		pvda_glwe_external_product(module, &glwe_computed->v, &glwe_input->v, ggsw_prep);
+		benchmark::DoNotOptimize(&glwe_computed->v);
 	}
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
-	delete_univ(m);
-	delete_glwe(glwe_input);
-	delete_glwe(glwe_computed);
-	delete_ggsw(ggsw);
-	delete_ggsw_prep(ggsw_prep);
-	delete_biv(result_biv);
-	delete_univ_rnx(result_univ);
-	delete_univ_rnx(m_glwe);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
+	pvda_znx_free(m);
+	pvda_glwe_free(glwe_input);
+	pvda_glwe_free(glwe_computed);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_prep_free(ggsw_prep);
+	pvda_biv_free(result_biv);
+	pvda_rnx_free(result_univ);
+	pvda_rnx_free(m_glwe);
 
-	pvda_delete_backend(module);
-	delete_glwe_params(params_glwe);
-	delete_ggsw_params(params_ggsw);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_ggsw_prepared_prod);
@@ -118,41 +122,42 @@ void bench_ggsw_prepare(benchmark::State& state)
 {
 	double sigma = ldexp(1.0, 4 - (LBASE)*KAPPABASE);
 
-	PvdaBackend* module     = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe = new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, sigma, NOISE_UNIFORM_POWER_OF_TWO);
-	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, sigma};
+	PvdaGlweParams params_in          = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	PvdaGgswParams params_ggsw        = bm_ggsw_params(&params_in, params_glwe);
 
-	GLWESecretKey* sk                 = new_glwe_secret_key(params_glwe);
-	GLWESecretKeyPrepared* sk_prep    = new_glwe_secret_key_prepared(module, params_glwe);
-	PolyUniv* m                       = new_univ(params_glwe);
-	GGSWCiphertext* ggsw              = new_ggsw(params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep     = new_ggsw_prep(params_ggsw);
-	PolyBiv* result_biv               = new_biv(params_glwe);
-	PolyUnivRnX* result_univ          = new_univ_rnx(params_glwe);
+	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaZnx* m              = pvda_znx_new(params_glwe->nn);
+	PvdaGgsw* ggsw          = pvda_ggsw_new(module, &params_ggsw);
+	PvdaGgswPrep* ggsw_prep = pvda_ggsw_prep_new(module, &params_ggsw);
+	PvdaBiv* result_biv     = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
 
-	glwe_sk_random_uniform(module, sk, 3);
-	glwe_sk_prepare(module, sk_prep, sk);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 3);
+	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	uniform_pow2_random_vec(module, NBASE, m, 1, NBASE, 4);
-	ggsw_secret_encrypt(module, ggsw, sk_prep, m);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m, 4);
+	pvda_ggsw_encrypt(module, bm_rng(), ggsw, sk_prep, m, &noise);
 
 	for (auto _ : state)
 	{
-		ggsw_prepare(module, ggsw_prep, ggsw);
+		pvda_ggsw_prepare(module, ggsw_prep, ggsw);
 		benchmark::DoNotOptimize(ggsw_prep);
 	}
 
-	delete_glwe_secret_key(sk);
-	delete_glwe_secret_key_prepared(sk_prep);
-	delete_univ(m);
-	delete_ggsw(ggsw);
-	delete_ggsw_prep(ggsw_prep);
-	delete_biv(result_biv);
-	delete_univ_rnx(result_univ);
+	pvda_glwe_sk_free(sk);
+	pvda_glwe_sk_prep_free(sk_prep);
+	pvda_znx_free(m);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_prep_free(ggsw_prep);
+	pvda_biv_free(result_biv);
+	pvda_rnx_free(result_univ);
 
-	pvda_delete_backend(module);
-	delete_glwe_params(params_glwe);
-	delete_ggsw_params(params_ggsw);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_ggsw_prepare);

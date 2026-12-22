@@ -1,0 +1,10 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+# A static library passes its dependencies on to the projects that link it
+if(NOT "@BUILD_SHARED_LIBS@" AND "@PVDA_OPENSSL_BACKEND@")
+  find_dependency(OpenSSL)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/pvda-targets.cmake")
+check_required_components(pvda)

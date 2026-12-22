@@ -1,7 +1,8 @@
-cmake_minimum_required(VERSION 3.10)
+enable_language(CXX)
 
 set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "Disable Google Benchmark's internal tests" FORCE)
-# Google bencmakrk
+set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+# Google Benchmark
 include(FetchContent)
 FetchContent_Declare(
   benchmark
@@ -25,13 +26,9 @@ foreach(bench_file ${BENCH_FILES})
   add_executable(${bench_name} ${bench_file} utils.cpp)
 
   # Link with the main project library
-  target_link_libraries(${bench_name} PRIVATE PVDA_COMMON PVDA_GLWE PVDA_GGSW PVDA_BACKEND PVDA_SCHEMES benchmark::benchmark_main)
-
-  # Add include path for headers
-  target_include_directories(${bench_name} PRIVATE ${PROJECT_SOURCE_DIR}/include)
+  target_link_libraries(${bench_name} PRIVATE pvda_internal benchmark::benchmark_main)
 
 endforeach()
 
 add_executable(bench_all ${BENCH_FILES} utils.cpp)
-target_link_libraries(bench_all PRIVATE PVDA_COMMON PVDA_GLWE PVDA_GGSW PVDA_BACKEND PVDA_SCHEMES benchmark::benchmark_main)
-target_include_directories(bench_all PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(bench_all PRIVATE pvda_internal benchmark::benchmark_main)

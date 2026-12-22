@@ -1,0 +1,2 @@
+# Known violations of tools/rules/check_rules.py. This list only shrinks: fix a violation, then
+# remove its line (or run the checker with --update-baseline and check that it only removed lines).

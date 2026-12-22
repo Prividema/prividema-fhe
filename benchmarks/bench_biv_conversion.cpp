@@ -1,173 +1,173 @@
 #include <benchmark/benchmark.h>
 
 extern "C" {
-#include "backend_arithmetic.h"
-#include "bivariate_polynomial.h"
-#include "glwe_params.h"
-#include "rng.h"
-#include "univariate_polynomial.h"
+#include "adapter/backend_internal.h"
+#include "pvda/glwe/params.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
+#include "pvda/poly/univ.h"
 }
 #include "params.h"
 #include "utils.hpp"
 
 void bench_univ_biv_rnx(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 
-	PolyUnivRnX* m = new_univ_rnx(params_glwe);
-	PolyBiv* m_biv = new_biv(params_glwe);
-	rnx_random_vec(module, m, params_glwe);
+	PvdaRnx* m     = pvda_rnx_new(params_glwe->nn);
+	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	bm_rnx_random_vec(m, params_glwe);
 
 	for (auto _ : state)
 	{
-		univ_rnx_to_biv(params_glwe, m_biv, m, 0);
-		benchmark::DoNotOptimize(m_biv);
+		pvda_rnx_to_biv(module, &m_biv->v, m, 0);
+		benchmark::DoNotOptimize(&m_biv->v);
 	}
 
-	delete_univ_rnx(m);
-	delete_biv(m_biv);
+	pvda_rnx_free(m);
+	pvda_biv_free(m_biv);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_univ_biv_rnx);
 
 void bench_biv_normalize(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 
-	PolyUnivRnX* m = new_univ_rnx(params_glwe);
-	PolyBiv* m_biv = new_biv(params_glwe);
+	PvdaRnx* m     = pvda_rnx_new(params_glwe->nn);
+	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
-	rnx_random_vec(module, m, params_glwe);
+	bm_rnx_random_vec(m, params_glwe);
 
-	univ_rnx_to_biv(params_glwe, m_biv, m, 0);
+	pvda_rnx_to_biv(module, &m_biv->v, m, 0);
 
 	for (auto _ : state)
 	{
-		biv_normalize(module, params_glwe->kappa, m_biv, m_biv);
-		benchmark::DoNotOptimize(m_biv);
+		pvda_biv_normalize(module, &m_biv->v, &m_biv->v);
+		benchmark::DoNotOptimize(&m_biv->v);
 	}
 
-	delete_univ_rnx(m);
-	delete_biv(m_biv);
+	pvda_rnx_free(m);
+	pvda_biv_free(m_biv);
 
-	pvda_delete_backend(module);
-	delete_glwe_params(params_glwe);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_biv_normalize);
 
 void bench_univ_biv_rnx_via_tnx(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 
-	PolyUnivRnX* m     = new_univ_rnx(params_glwe);
-	PolyBiv* m_biv     = new_biv(params_glwe);
-	PolyUnivTnX* m_tnx = new_univ_tnx(params_glwe);
-	rnx_random_vec(module, m, params_glwe);
+	PvdaRnx* m     = pvda_rnx_new(params_glwe->nn);
+	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	PvdaTnx* m_tnx = pvda_tnx_new(params_glwe->nn);
+	bm_rnx_random_vec(m, params_glwe);
 
 	for (auto _ : state)
 	{
-		univ_rnx_to_tnx(params_glwe, m_tnx, m);
-		univ_tnx_to_biv(params_glwe, m_biv, m_tnx, 0);
-		benchmark::DoNotOptimize(m_biv);
+		pvda_rnx_to_tnx(m_tnx, m);
+		pvda_tnx_to_biv(module, &m_biv->v, m_tnx, 0);
+		benchmark::DoNotOptimize(&m_biv->v);
 	}
 
-	delete_univ_rnx(m);
-	delete_univ_tnx(m_tnx);
-	delete_biv(m_biv);
+	pvda_rnx_free(m);
+	pvda_tnx_free(m_tnx);
+	pvda_biv_free(m_biv);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_univ_biv_rnx_via_tnx);
 
 void bench_univ_biv_tnx(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 
-	PolyUnivTnX* m = new_univ_tnx(params_glwe);
-	PolyBiv* m_biv = new_biv(params_glwe);
-	uniform_pow2_random_pol_znx(module, (int64_t*)m, NBASE, 64);
+	PvdaTnx* m     = pvda_tnx_new(params_glwe->nn);
+	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	pvda_tnx_sample_uniform(bm_rng(), m);
 
 	for (auto _ : state)
 	{
-		univ_tnx_to_biv(params_glwe, m_biv, m, 0);
-		benchmark::DoNotOptimize(m_biv);
+		pvda_tnx_to_biv(module, &m_biv->v, m, 0);
+		benchmark::DoNotOptimize(&m_biv->v);
 	}
 
-	delete_univ_tnx(m);
-	delete_biv(m_biv);
+	pvda_tnx_free(m);
+	pvda_biv_free(m_biv);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_univ_biv_tnx);
 
 void bench_biv_univ_tnx(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 
-	PolyUnivTnX* m      = new_univ_tnx(params_glwe);
-	PolyUnivTnX* m_back = new_univ_tnx(params_glwe);
-	PolyBiv* m_biv      = new_biv(params_glwe);
-	uniform_pow2_random_pol_znx(module, (int64_t*)m, NBASE, 64);
-	univ_tnx_to_biv(params_glwe, m_biv, m, 0);
+	PvdaTnx* m      = pvda_tnx_new(params_glwe->nn);
+	PvdaTnx* m_back = pvda_tnx_new(params_glwe->nn);
+	PvdaBiv* m_biv  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	pvda_tnx_sample_uniform(bm_rng(), m);
+	pvda_tnx_to_biv(module, &m_biv->v, m, 0);
 
 	for (auto _ : state)
 	{
-		biv_to_univ_tnx(params_glwe, m_back, m_biv, 0);
+		pvda_biv_to_tnx(module, m_back, &m_biv->v, 0);
 		benchmark::DoNotOptimize(m_back);
 	}
 
-	delete_univ_tnx(m_back);
-	delete_univ_tnx(m);
-	delete_biv(m_biv);
+	pvda_tnx_free(m_back);
+	pvda_tnx_free(m);
+	pvda_biv_free(m_biv);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_biv_univ_tnx);
 
 void bench_biv_univ_rnx(benchmark::State& state)
 {
-	PvdaBackend* module = pvda_new_spqlios_backend(NBASE);
-	GLWEParams* params_glwe =
-	    new_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE, SIGMABASE, NOISE_UNIFORM_POWER_OF_TWO);
+	PvdaBackend* module               = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val    = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe = &params_glwe_val;
+	PvdaNoise noise                   = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
 
-	PolyUnivRnX* m      = new_univ_rnx(params_glwe);
-	PolyUnivRnX* m_back = new_univ_rnx(params_glwe);
-	PolyBiv* m_biv      = new_biv(params_glwe);
-	rnx_random_vec(module, m, params_glwe);
-	univ_rnx_to_biv(params_glwe, m_biv, m, 0);
+	PvdaRnx* m      = pvda_rnx_new(params_glwe->nn);
+	PvdaRnx* m_back = pvda_rnx_new(params_glwe->nn);
+	PvdaBiv* m_biv  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
+	bm_rnx_random_vec(m, params_glwe);
+	pvda_rnx_to_biv(module, &m_biv->v, m, 0);
 
 	for (auto _ : state)
 	{
-		biv_to_univ_rnx(params_glwe, m_back, m_biv, 0);
+		pvda_biv_to_rnx(module, m_back, &m_biv->v, 0);
 		benchmark::DoNotOptimize(m_back);
 	}
 
-	delete_univ_rnx(m);
-	delete_univ_rnx(m_back);
-	delete_biv(m_biv);
+	pvda_rnx_free(m);
+	pvda_rnx_free(m_back);
+	pvda_biv_free(m_biv);
 
-	delete_glwe_params(params_glwe);
-	pvda_delete_backend(module);
+	pvda_backend_free(module);
 }
 
 BENCHMARK(bench_biv_univ_rnx);
