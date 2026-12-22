@@ -5,45 +5,38 @@
 
 #include "common/error_internal.h"
 #include "common/math_internal.h"
-#include "ggsw_arithmetic.h"
+#include "pvda/ggsw/ggsw.h"
 #include "pvda/glwe/dft.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 
 int hebits_cmux_unprepared(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* c0,
-                           const PvdaGlweView* c1, const GGSWCiphertext* sel, int normalize_sub)
+                           const PvdaGlweView* c1, const PvdaGgsw* sel, int normalize_sub)
 {
 	int status = -1;
 
-	PvdaGlwe* tmp_glwe = pvda_glwe_new(module, &c1->params);
-	CHECK_ALLOC(tmp_glwe, "Allocation failed in unprepared CMux");
-
-	pvda_glwe_sub(module, &tmp_glwe->v, c1, c0);
-	if (normalize_sub)
-		CHECK_CALL(pvda_glwe_normalize(module, &tmp_glwe->v, &tmp_glwe->v), "normalization failed in CMux");
-	CHECK_CALL(ggsw_external_product_unprepared(module, res, &tmp_glwe->v, sel),
-	           "GGSW external product failed in CMux");
-	pvda_glwe_add(module, res, res, c0);
-
-	status = 0;
+	PvdaGgswPrep* sel_prep = pvda_ggsw_prep_new(module, &sel->params);
+	CHECK_ALLOC(sel_prep, "Allocation failed in unprepared CMux");
+	CHECK_CALL(pvda_ggsw_prepare(module, sel_prep, sel), "GGSW preparation failed in CMux");
+	status = hebits_cmux(module, res, c0, c1, sel_prep, normalize_sub);
 cleanup:
-	pvda_glwe_free(tmp_glwe);
+	pvda_ggsw_prep_free(sel_prep);
 	return status;
 }
 
 int hebits_cmux(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* c0, const PvdaGlweView* c1,
-                const GGSWCiphertextPrep* sel, int normalize_sub)
+                const PvdaGgswPrep* sel, int normalize_sub)
 {
 	int status = -1;
 
 	PvdaGlwe* tmp_glwe = pvda_glwe_new(module, &c1->params);
 	CHECK_ALLOC(tmp_glwe, "Allocation failed in prepared CMux");
 
-	pvda_glwe_sub(module, &tmp_glwe->v, c1, c0);
+	CHECK_CALL(pvda_glwe_sub(module, &tmp_glwe->v, c1, c0), "subtraction failed in CMux");
 	if (normalize_sub)
 		CHECK_CALL(pvda_glwe_normalize(module, &tmp_glwe->v, &tmp_glwe->v), "normalization failed in CMux");
-	CHECK_CALL(ggsw_external_product(module, res, &tmp_glwe->v, sel), "GGSW external product failed in CMux");
-	pvda_glwe_add(module, res, res, c0);
+	CHECK_CALL(pvda_glwe_external_product(module, res, &tmp_glwe->v, sel), "GGSW external product failed in CMux");
+	CHECK_CALL(pvda_glwe_add(module, res, res, c0), "addition failed in CMux");
 
 	status = 0;
 cleanup:
@@ -52,7 +45,7 @@ cleanup:
 }
 
 int hebits_cmux_tree(const PvdaBackend* module, const PvdaGlweView* res, PvdaGlwe** src, int inp_cols,
-                     const GGSWCiphertextPrep** selectors, int sel_size, int delete_src)
+                     const PvdaGgswPrep* const* selectors, int sel_size, int delete_src)
 {
 	const PvdaGlweParams* aggregation_params = &res->params;
 	int64_t log_inp_cols                     = pvdai_u64_get_log2_ceil(inp_cols);

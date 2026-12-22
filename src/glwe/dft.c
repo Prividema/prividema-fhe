@@ -10,6 +10,7 @@
 
 PvdaGlweDft* pvda_glwe_dft_new(const PvdaBackend* be, const PvdaGlweParams* params)
 {
+	if (pvdai_glwe_params_check(params) != PVDA_STATUS_OK) return NULL;
 	if (params->nn != pvda_backend_get_nn(be))
 	{
 		pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH,

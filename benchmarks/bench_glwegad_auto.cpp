@@ -5,9 +5,8 @@
 
 extern "C" {
 #include "adapter/backend_internal.h"
-#include "ggsw_arithmetic.h"
-#include "ggsw_params.h"
-#include "glwegadget_arithmetic.h"
+#include "pvda/ggsw/key.h"
+#include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
@@ -21,16 +20,15 @@ extern "C" {
 
 void bench_glwegad_auto(benchmark::State& state)
 {
-	PvdaBackend* module                 = pvda_backend_new_spqlios(NBASE);
-	PvdaGlweParams params_glwe_val      = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
-	const PvdaGlweParams* params_glwe   = &params_glwe_val;
-	PvdaNoise noise                     = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
-	GGSWParams* params_ggsw             = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
-	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
+	PvdaBackend* module                = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val     = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe  = &params_glwe_val;
+	PvdaNoise noise                    = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
+	PvdaGadgetParams params_glwegadget = bm_gadget_params(params_glwe, KAPPABASE, LBASE);
 
-	PvdaGlweSk* sk                        = pvda_glwe_sk_new(params_glwe);
-	PvdaGlweSkPrep* sk_prep               = pvda_glwe_sk_prep_new(module, params_glwe);
-	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
+	PvdaGlweSk* sk                = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep       = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaAutokey* automorphism_key = pvda_autokey_new(module, &params_glwegadget);
 
 	PvdaTnx* m_univ_tnx     = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m_expected_tnx = pvda_tnx_new(params_glwe->nn);
@@ -48,17 +46,17 @@ void bench_glwegad_auto(benchmark::State& state)
 
 	int auto_p = 7;
 
-	glwe_automorphism_key_generate(module, automorphism_key, sk_prep, auto_p, &noise);
+	pvda_autokey_keygen(module, pvdai_backend_get_rng(module), automorphism_key, sk_prep, auto_p, &noise);
 
 	for (auto _ : state)
 	{
-		glwegadget_automorphism(module, &glwe_res->v, automorphism_key, &glwe_ct->v);
+		pvda_glwe_automorphism(module, &glwe_res->v, &glwe_ct->v, automorphism_key);
 		benchmark::DoNotOptimize(&glwe_res->v);
 	}
 
 	pvda_glwe_sk_free(sk);
 	pvda_glwe_sk_prep_free(sk_prep);
-	delete_automorphism_key(automorphism_key);
+	pvda_autokey_free(automorphism_key);
 
 	pvda_tnx_free(m_univ_tnx);
 	pvda_tnx_free(m_observed_tnx);
@@ -70,24 +68,21 @@ void bench_glwegad_auto(benchmark::State& state)
 	pvda_biv_free(m_auto);
 
 	pvda_backend_free(module);
-	delete_ggsw_params(params_ggsw);
-	delete_glwegadget_params(params_glwegadget);
 }
 
 BENCHMARK(bench_glwegad_auto);
 
 void bench_glwegad_auto_norm(benchmark::State& state)
 {
-	PvdaBackend* module                 = pvda_backend_new_spqlios(NBASE);
-	PvdaGlweParams params_glwe_val      = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
-	const PvdaGlweParams* params_glwe   = &params_glwe_val;
-	PvdaNoise noise                     = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
-	GGSWParams* params_ggsw             = new_ggsw_params(params_glwe, KBASE, KAPPABASE, NLIMBSBASE);
-	GLWEGadgetParams* params_glwegadget = new_glwegadget_params(params_glwe, KAPPABASE, LBASE);
+	PvdaBackend* module                = pvda_backend_new_spqlios(NBASE);
+	PvdaGlweParams params_glwe_val     = bm_glwe_params(NBASE, KBASE, KAPPABASE, NLIMBSBASE);
+	const PvdaGlweParams* params_glwe  = &params_glwe_val;
+	PvdaNoise noise                    = {PVDA_NOISE_UNIFORM_POW2, SIGMABASE};
+	PvdaGadgetParams params_glwegadget = bm_gadget_params(params_glwe, KAPPABASE, LBASE);
 
-	PvdaGlweSk* sk                        = pvda_glwe_sk_new(params_glwe);
-	PvdaGlweSkPrep* sk_prep               = pvda_glwe_sk_prep_new(module, params_glwe);
-	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
+	PvdaGlweSk* sk                = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep       = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaAutokey* automorphism_key = pvda_autokey_new(module, &params_glwegadget);
 
 	PvdaTnx* m_univ_tnx     = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m_expected_tnx = pvda_tnx_new(params_glwe->nn);
@@ -105,18 +100,18 @@ void bench_glwegad_auto_norm(benchmark::State& state)
 
 	int auto_p = 7;
 
-	glwe_automorphism_key_generate(module, automorphism_key, sk_prep, auto_p, &noise);
+	pvda_autokey_keygen(module, pvdai_backend_get_rng(module), automorphism_key, sk_prep, auto_p, &noise);
 
 	for (auto _ : state)
 	{
-		glwegadget_automorphism(module, &glwe_res->v, automorphism_key, &glwe_ct->v);
+		pvda_glwe_automorphism(module, &glwe_res->v, &glwe_ct->v, automorphism_key);
 		pvda_glwe_normalize(module, &glwe_ct->v, &glwe_ct->v);
 		benchmark::DoNotOptimize(&glwe_res->v);
 	}
 
 	pvda_glwe_sk_free(sk);
 	pvda_glwe_sk_prep_free(sk_prep);
-	delete_automorphism_key(automorphism_key);
+	pvda_autokey_free(automorphism_key);
 
 	pvda_tnx_free(m_univ_tnx);
 	pvda_tnx_free(m_observed_tnx);
@@ -128,8 +123,6 @@ void bench_glwegad_auto_norm(benchmark::State& state)
 	pvda_biv_free(m_auto);
 
 	pvda_backend_free(module);
-	delete_ggsw_params(params_ggsw);
-	delete_glwegadget_params(params_glwegadget);
 }
 
 BENCHMARK(bench_glwegad_auto_norm);

@@ -35,7 +35,7 @@ LAYERS = [
     ("types", ["include/pvda/types/"]),
     ("adapter", ["include/pvda/adapter/", "src/adapter/"]),
     ("poly", ["include/pvda/poly/", "src/poly/"]),
-    ("core", ["include/pvda/glwe/", "src/glwe/", "pvda/include/core/", "pvda/src/core/"]),
+    ("core", ["include/pvda/glwe/", "src/glwe/", "include/pvda/ggsw/", "src/ggsw/"]),
     ("schemes", ["pvda/include/schemes/", "pvda/src/schemes/"]),
 ]
 # Tests and examples sit above every layer. Tests may also use the private headers of the layer they test.

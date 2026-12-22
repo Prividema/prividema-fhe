@@ -19,8 +19,19 @@ int pvdai_glwe_params_check_shape(const PvdaGlweParams* a, const PvdaGlweParams*
 	return PVDA_STATUS_OK;
 }
 
+int pvdai_glwe_params_check(const PvdaGlweParams* params)
+{
+	PvdaGlweParams q;
+	int st = pvda_glwe_params_init(&q, params->nn, params->k, params->log2_base, params->nb_limbs);
+	if (st != PVDA_STATUS_OK) return st;
+	if (!pvda_glwe_params_is_equal(&q, params))
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "GLWE params have inconsistent limb counts");
+	return PVDA_STATUS_OK;
+}
+
 PvdaGlwe* pvda_glwe_new(const PvdaBackend* be, const PvdaGlweParams* params)
 {
+	if (pvdai_glwe_params_check(params) != PVDA_STATUS_OK) return NULL;
 	if (params->nn != pvda_backend_get_nn(be))
 	{
 		pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH, "pvda_glwe_new: params and backend ring dimensions differ");
@@ -147,15 +158,15 @@ cleanup:
 int pvdai_glwe_check_backend(const PvdaBackend* be, const PvdaBackend* other)
 {
 	if (other != be)
-		return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH, "GLWE: the operand belongs to another backend");
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "GLWE: the operand belongs to another backend");
 	return PVDA_STATUS_OK;
 }
 
-static int check_key(const PvdaBackend* be, const PvdaGlweView* a, const PvdaGlweSkPrep* sk)
+int pvdai_glwe_check_key(const PvdaBackend* be, const PvdaGlweParams* params, const PvdaGlweSkPrep* sk)
 {
 	int st = pvdai_glwe_check_backend(be, sk->backend);
 	if (st != PVDA_STATUS_OK) return st;
-	if (sk->nn != a->params.nn || sk->k != a->params.k)
+	if (sk->nn != params->nn || sk->k != params->k)
 		return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH, "GLWE key and ciphertext have different nn or k");
 	return PVDA_STATUS_OK;
 }
@@ -189,7 +200,7 @@ int pvda_glwe_encrypt(const PvdaBackend* be, PvdaRng* rng, const PvdaGlweView* r
 	PvdaStatus status = PVDA_STATUS_OK;
 	PvdaBiv* acc      = NULL;
 	PvdaBiv* e        = NULL;
-	PVDA_TRY(check_key(be, res, sk));
+	PVDA_TRY(pvdai_glwe_check_key(be, &res->params, sk));
 	if (m->log2_base != res->params.log2_base)
 		PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_glwe_encrypt: message and ciphertext have different bases");
 	const PvdaGlweParams* p = &res->params;
@@ -219,7 +230,7 @@ int pvda_glwe_decrypt(const PvdaBackend* be, const PvdaBivView* res, const PvdaG
 {
 	PvdaStatus status = PVDA_STATUS_OK;
 	PvdaBiv* acc      = NULL;
-	PVDA_TRY(check_key(be, a, sk));
+	PVDA_TRY(pvdai_glwe_check_key(be, &a->params, sk));
 	acc = pvda_biv_new(be, a->params.nb_limbs_mask, a->params.log2_base);
 	PVDA_TRY_ALLOC(acc);
 	PVDA_TRY(mask_product(be, &acc->v, a, sk));

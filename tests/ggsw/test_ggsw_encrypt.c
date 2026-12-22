@@ -2,9 +2,8 @@
 #include <math.h>
 
 #include "adapter/backend_internal.h"
-#include "core/ggsw/ggsw_arithmetic.h"
-#include "ggsw_ciphertext.h"
 #include "ggsw_utils.h"
+#include "pvda/ggsw/ggsw.h"
 #include "pvda/glwe/dft.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/sk.h"
@@ -33,7 +32,7 @@ PVDA_TEST_P(ggsw_secret_encrypt, works, PvdaTstParams, default_params_fn)
 
 	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
-	GGSWCiphertext* ggsw    = new_ggsw(params_ggsw);
+	PvdaGgsw* ggsw          = pvda_ggsw_new(module, params_ggsw);
 	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
 	// Variables to compute the phase of each ggsw's row
 
@@ -42,13 +41,13 @@ PVDA_TEST_P(ggsw_secret_encrypt, works, PvdaTstParams, default_params_fn)
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, params_glwe->log2_base);
 
-	ggsw_secret_encrypt(module, ggsw, sk_prep, m_univ, &noise);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_prep, m_univ, &noise), 0));
 
 	check_ggsw(module, ggsw, sk_prep, m_univ, max_err_length, critical_err_length);
 
 	// Clean up
 	pvda_znx_free(m_univ);
-	delete_ggsw(ggsw);
+	pvda_ggsw_free(ggsw);
 	pvda_glwe_sk_prep_free(sk_prep);
 	pvda_glwe_sk_free(sk);
 

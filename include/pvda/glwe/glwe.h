@@ -39,7 +39,8 @@ typedef struct pvda_glwe
 
 /**
  * @brief Allocates a zero ciphertext with the layout params, in the memory of be.
- * @return NULL if params->nn differs from the ring dimension of be, or the allocation fails.
+ * @return NULL if params is not a layout of pvda_glwe_params_init, params->nn differs from the ring dimension of be,
+ * or the allocation fails.
  */
 PvdaGlwe* pvda_glwe_new(const PvdaBackend* be, const PvdaGlweParams* params);
 

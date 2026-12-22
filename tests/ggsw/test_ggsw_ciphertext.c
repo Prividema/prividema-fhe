@@ -2,256 +2,198 @@
 #include <stdint.h>
 
 #include "adapter/backend_internal.h"
-#include "ggsw_arithmetic.h"
-#include "ggsw_ciphertext.h"
-#include "ggsw_params.h"
+#include "pvda/common/status.h"
+#include "pvda/ggsw/ggsw.h"
+#include "pvda/ggsw/params.h"
+#include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
+#include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
-#define NLIMBSBASE       (params_glwe->k * params_glwe->nb_limbs_mask + params_glwe->nb_limbs_body)
-#define NLIMBS_TILDEBASE (params_glwe->k * ggsw_params_l_tilde_a(params_ggsw) + ggsw_params_l_tilde_b(params_ggsw))
-
-//! COMMON PART (begin)
-
-// Test ggsw_size
-PVDA_TEST_P(ggsw_size, basic, PvdaTstParams, default_params_fn)
+/** @brief Fills every row of a with uniform limbs of nb_bits bits. */
+static void sample_rows(const PvdaBackend* module, PvdaGgsw* a, uint64_t nb_bits)
 {
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Asserts ggsw_size returns NLIMBS_TILDEBASE * NLIMBSBASE
-	PVDA_ASSERT(PVDA_EQ(i64, ggsw_total_n_glwe_limbs(params_ggsw), NLIMBS_TILDEBASE * NLIMBSBASE));
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
-
-// Test ggsw_bytes
-PVDA_TEST_P(ggsw_bytes, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Asserts ggsw_bytes returns NLIMBS_TILDEBASE * NLIMBSBASE * params_glwe->nn * sizeof(int64_t)
-	PVDA_ASSERT(
-	    PVDA_EQ(i64, ggsw_bytes(params_ggsw), NLIMBS_TILDEBASE * NLIMBSBASE * params_glwe->nn * sizeof(int64_t)));
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
-
-//! bivGGSW Part (begin)
-
-// Test ggsw_coef_number
-PVDA_TEST_P(ggsw_coef_number, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Asserts ggsw_coeff_number returns NLIMBS_TILDEBASE * NLIMBSBASE * params_glwe->nn
-	PVDA_ASSERT(PVDA_EQ(i64, ggsw_coef_number(params_ggsw), NLIMBS_TILDEBASE * NLIMBSBASE * params_glwe->nn));
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
-
-// Test new_ggsw
-PVDA_TEST_P(new_ggsw, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Variables
-	GGSWCiphertext* ggsw = new_ggsw(params_ggsw);
-
-	// Asserts new_ggsw worked
-	PVDA_ASSERT(PVDA_EQ(int, ggsw->mat != NULL, 1));
-	PVDA_ASSERT(PVDA_EQ(int, ggsw->params != NULL, 1));
-
-	// Clean up
-	delete_ggsw(ggsw);
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
-
-// Test ggsw_Sj_Yti
-PVDA_TEST_P(ggsw_Sj_Yti, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Variables
-	GGSWCiphertext* ggsw = new_ggsw(params_ggsw);
-
-	// asserts ggsw_Sj_Yti returns the right pointer
-	for (uint64_t ij = 0; ij < ggsw_num_rows(params_ggsw); ++ij)
+	const PvdaGlweParams* in = &a->params.in;
+	for (uint64_t r = 0; r < in->nb_limbs; ++r)
 	{
-		uint64_t j         = (ij % (params_ggsw->k_tilde + 1));
-		uint64_t i         = ij / (params_ggsw->k_tilde + 1) + 1;
-		int64_t* ct_mat_ij = ggsw_glwe_view(ggsw, j, i).ptr;
+		PvdaGlweView row = pvda_ggsw_get_row(a, r % (in->k + 1), r / (in->k + 1));
+		PvdaBivView flat = pvda_glwe_get_biv(&row);
+		PVDA_ASSERT(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module), &flat, nb_bits) == 0);
+	}
+}
 
-		// Modify the two firsts coefficients of biGLWE(-m * sk_j / 2^{kappa_tilde * i}).
-		ct_mat_ij[0] = 1;
-		ct_mat_ij[1] = 2;
+PVDA_TEST_P(ggsw_ciphertext, new_is_zero_and_rows_tile_memory, PvdaTstParams, default_params_fn)
+{
+	INIT_PVDA_PARAMS_GGSW(param);
+	PvdaGgsw* ggsw = pvda_ggsw_new(module, params_ggsw);
+	PVDA_ASSERT(ggsw != NULL);
+	PVDA_ASSERT(ggsw->backend == module);
+	PVDA_ASSERT(pvda_ggsw_params_is_equal(&ggsw->params, params_ggsw));
 
-		PVDA_ASSERT(PVDA_EQ(
-		    i64,
-		    ggsw->mat[(i - 1) * (params_glwe->k + 1) * NLIMBSBASE * params_glwe->nn + j * NLIMBSBASE * params_glwe->nn],
-		    1));
-		PVDA_ASSERT(PVDA_EQ(i64,
-		                    ggsw->mat[(i - 1) * (params_glwe->k + 1) * NLIMBSBASE * params_glwe->nn +
-		                              j * NLIMBSBASE * params_glwe->nn + 1],
-		                    2));
+	const PvdaGlweParams* in = &params_ggsw->in;
+	uint64_t row_coefs       = params_glwe->nb_limbs * params_glwe->nn;
+	for (uint64_t r = 0; r < in->nb_limbs; ++r)
+	{
+		uint64_t j       = r % (in->k + 1);
+		uint64_t i       = r / (in->k + 1);
+		PvdaGlweView row = pvda_ggsw_get_row(ggsw, j, i);
+		PVDA_ASSERT_MSG(row.ptr == ggsw->ptr + r * row_coefs, "row (%" PRIu64 ", %" PRIu64 ")", j, i);
+		PVDA_ASSERT(row.backend == module);
+		PVDA_ASSERT(pvda_glwe_params_is_equal(&row.params, params_glwe));
+		for (uint64_t c = 0; c < row_coefs; ++c) PVDA_ASSERT(PVDA_EQ(i64, row.ptr[c], 0));
+	}
+	PVDA_ASSERT(pvda_ggsw_get_row(ggsw, in->k + 1, 0).ptr == NULL);
+	PVDA_ASSERT(pvda_ggsw_get_row(ggsw, 0, in->nb_limbs).ptr == NULL);
+	PVDA_ASSERT(pvda_ggsw_get_row(ggsw, in->k, (in->nb_limbs - 1) / (in->k + 1) + 1).ptr == NULL);
+
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_free(NULL);
+	DELETE_PVDA_PARAMS_GGSW;
+}
+
+PVDA_TEST_P(ggsw_ciphertext, normalize_matches_rows, PvdaTstParams, default_params_fn)
+{
+	INIT_PVDA_PARAMS_GGSW(param);
+	PvdaGgsw* ggsw = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgsw* res  = pvda_ggsw_new(module, params_ggsw);
+	PvdaGlwe* glwe = pvda_glwe_new(module, params_glwe);
+	sample_rows(module, ggsw, params_glwe->log2_base + 4);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_normalize(module, res, ggsw), 0));
+
+	const PvdaGlweParams* in = &params_ggsw->in;
+	for (uint64_t r = 0; r < in->nb_limbs; ++r)
+	{
+		PvdaGlweView src = pvda_ggsw_get_row(ggsw, r % (in->k + 1), r / (in->k + 1));
+		PvdaGlweView got = pvda_ggsw_get_row(res, r % (in->k + 1), r / (in->k + 1));
+		PVDA_ASSERT(pvda_glwe_normalize(module, &glwe->v, &src) == 0);
+		for (uint64_t c = 0; c < params_glwe->nb_limbs * params_glwe->nn; ++c)
+			PVDA_ASSERT_MSG(PVDA_EQ(i64, got.ptr[c], glwe->v.ptr[c]), "row %" PRIu64 " coef %" PRIu64, r, c);
+	}
+	// In place
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_normalize(module, ggsw, ggsw), 0));
+	for (uint64_t c = 0; c < in->nb_limbs * params_glwe->nb_limbs * params_glwe->nn; ++c)
+		PVDA_ASSERT(PVDA_EQ(i64, ggsw->ptr[c], res->ptr[c]));
+
+	pvda_glwe_free(glwe);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_free(res);
+	DELETE_PVDA_PARAMS_GGSW;
+}
+
+PVDA_TEST_P(ggsw_ciphertext, add, PvdaTstParams, default_params_fn)
+{
+	INIT_PVDA_PARAMS_GGSW(param);
+	PvdaGgsw* lhs = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgsw* rhs = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgsw* sum = pvda_ggsw_new(module, params_ggsw);
+	sample_rows(module, lhs, params_glwe->log2_base - 1);
+	sample_rows(module, rhs, params_glwe->log2_base - 1);
+
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_add(module, sum, lhs, rhs), 0));
+	uint64_t total = params_ggsw->in.nb_limbs * params_glwe->nb_limbs * params_glwe->nn;
+	for (uint64_t idx = 0; idx < total; ++idx)
+		PVDA_ASSERT_MSG(PVDA_EQ(i64, sum->ptr[idx], lhs->ptr[idx] + rhs->ptr[idx]), "index %" PRIu64, idx);
+	// Output aliased to an input
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_add(module, lhs, lhs, rhs), 0));
+	for (uint64_t idx = 0; idx < total; ++idx) PVDA_ASSERT(PVDA_EQ(i64, lhs->ptr[idx], sum->ptr[idx]));
+
+	pvda_ggsw_free(lhs);
+	pvda_ggsw_free(rhs);
+	pvda_ggsw_free(sum);
+	DELETE_PVDA_PARAMS_GGSW;
+}
+
+PVDA_TEST_P(ggsw_ciphertext, mul_poly, PvdaTstParams, default_params_fn)
+{
+	INIT_PVDA_PARAMS_GGSW(param);
+	PvdaZnx* u          = pvda_znx_new(params_glwe->nn);
+	PvdaZnxPrep* u_prep = pvda_znx_prep_new(module);
+	PvdaGgsw* ggsw      = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgsw* product   = pvda_ggsw_new(module, params_ggsw);
+	PvdaZnx* expected   = pvda_znx_new(params_glwe->nn);
+
+	PVDA_ASSERT(pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u, params_glwe->log2_base - 1) == 0);
+	sample_rows(module, ggsw, params_glwe->log2_base - 1);
+	PVDA_ASSERT(pvda_znx_coef_to_prep(module, u_prep, u) == 0);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_mul_poly(module, product, ggsw, u_prep), 0));
+
+	uint64_t nn    = params_glwe->nn;
+	uint64_t total = params_ggsw->in.nb_limbs * params_glwe->nb_limbs;
+	for (uint64_t limb = 0; limb < total; ++limb)
+	{
+		PvdaZnx* in_poly = &(PvdaZnx){.nn = nn, .ptr = ggsw->ptr + limb * nn};
+		PVDA_ASSERT(pvdai_znx_mul(module, expected, u, in_poly, NULL) == 0);
+		for (uint64_t p = 0; p < nn; p++)
+			PVDA_ASSERT_MSG(PVDA_EQ(i64, product->ptr[limb * nn + p], expected->ptr[p]), "limb %" PRIu64, limb);
 	}
 
-	// Clean up
-	delete_ggsw(ggsw);
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
-
-// Test ggsw_normalize
-PVDA_TEST_P(ggsw_normalize, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	GGSWCiphertext* ggsw = new_ggsw(params_ggsw);
-	GGSWCiphertext* res  = new_ggsw(params_ggsw);
-
-	// Normalize the ggsw ciphertext
-	int status = ggsw_normalize(module, res, ggsw);
-
-	// Asserts ggsw_normalize succeed
-	PVDA_ASSERT_MSG(PVDA_EQ(int, status, 0), "ggsw_normalize failed");
-
-	// Clean up
-	delete_ggsw(ggsw);
-	delete_ggsw(res);
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
-
-PVDA_TEST_P(ggsw_add, basic, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Variables
-	GGSWCiphertext* ggsw_lhs     = new_ggsw(params_ggsw);
-	GGSWCiphertext* ggsw_rhs     = new_ggsw(params_ggsw);
-	GGSWCiphertext* sum_computed = new_ggsw(params_ggsw);
-
-	// Draws uniformly the bivGGSW ciphertexts
-	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
-	                                            .nb_limbs  = ggsw_total_n_glwe_limbs(params_ggsw),
-	                                            .log2_base = params_glwe->log2_base,
-	                                            .stride    = (int64_t)params_glwe->nn,
-	                                            .ptr       = ggsw_lhs->mat},
-	                             params_glwe->log2_base - 1);
-	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
-	                                            .nb_limbs  = ggsw_total_n_glwe_limbs(params_ggsw),
-	                                            .log2_base = params_glwe->log2_base,
-	                                            .stride    = (int64_t)params_glwe->nn,
-	                                            .ptr       = ggsw_rhs->mat},
-	                             params_glwe->log2_base - 1);
-
-	// Computes ggsw_lhs + ggsw_rhs
-	ggsw_add(module, sum_computed, ggsw_lhs, ggsw_rhs);
-
-	uint64_t nb_rows = ggsw_num_rows(sum_computed->params);
-	uint64_t nb_cols = sum_computed->params->params_glwe->nb_limbs;
-	uint64_t N       = sum_computed->params->params_glwe->nn;
-
-	// Asserts sum_computed = ggsw_lhs + ggsw_rhs
-	for (uint64_t idx = 0; idx < N * nb_cols * nb_rows; ++idx)
-		PVDA_ASSERT_MSG(
-		    PVDA_EQ(i64, sum_computed->mat[idx], ggsw_lhs->mat[idx] + ggsw_rhs->mat[idx]),
-		    "add_biv_ggsw mismatch at index %" PRIu64 ": %" PRId64 " + %" PRId64 " = %" PRId64 ", got %" PRId64, idx,
-		    ggsw_lhs->mat[idx], ggsw_rhs->mat[idx], ggsw_lhs->mat[idx] + ggsw_rhs->mat[idx], sum_computed->mat[idx]);
-
-	// Clean up
-	delete_ggsw(ggsw_lhs);
-	delete_ggsw(ggsw_rhs);
-	delete_ggsw(sum_computed);
-
-	DELETE_PVDA_PARAMS_GGSW;
-}
-
-PVDA_TEST_P(ggsw_mult_const, without_normalization, PvdaTstParams, default_params_fn)
-{
-	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Variables
-	PvdaZnx* u                       = pvda_znx_new(params_glwe->nn);
-	PvdaZnxPrep* u_prep              = pvda_znx_prep_new(module);
-	GGSWCiphertext* ggsw             = new_ggsw(params_ggsw);
-	GGSWCiphertext* product_computed = new_ggsw(params_ggsw);
-	PvdaZnx* prod_expected           = pvda_znx_new(params_glwe->nn);
-
-	// Draws uniformly the Zn[X] constant
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u, params_glwe->log2_base - 1);
-
-	// Draws uniformly the bivGGSW ciphertext
-	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
-	                                            .nb_limbs  = ggsw_total_n_glwe_limbs(params_ggsw),
-	                                            .log2_base = params_glwe->log2_base,
-	                                            .stride    = (int64_t)params_glwe->nn,
-	                                            .ptr       = ggsw->mat},
-	                             params_glwe->log2_base - 1);
-
-	// Computes u in the DFT domain
-	pvda_znx_coef_to_prep(module, u_prep, u);
-
-	// Computes u * ggsw
-	ggsw_mult_const(module, product_computed, ggsw, u_prep);
-
-	// Asserts product_computed = u * ggsw
-	for (uint64_t iijj = 0; iijj < ggsw_num_rows(params_ggsw); ++iijj)
-	{
-		uint64_t jj            = (iijj % (params_ggsw->k_tilde + 1));
-		uint64_t ii            = iijj / (params_ggsw->k_tilde + 1) + 1;
-		int64_t* ct_mat_ii_jj  = ggsw_glwe_view(ggsw, jj, ii).ptr;
-		int64_t* res_mat_ii_jj = ggsw_glwe_view(product_computed, jj, ii).ptr;
-		for (uint64_t ij = 0; ij < params_glwe->nb_limbs; ++ij)
-		{
-			uint64_t j     = (ij % (params_glwe->k + 1));
-			uint64_t i     = ij / (params_glwe->k + 1) + 1;
-			PvdaZnx* ct_ij = &(PvdaZnx){
-			    .nn  = params_glwe->nn,
-			    .ptr = ct_mat_ii_jj + (i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn};
-			pvdai_znx_mul(module, prod_expected, u, ct_ij, NULL);
-			for (uint64_t p = 0; p < params_glwe->nn; p++)
-			{
-				PVDA_ASSERT(PVDA_EQ(
-				    i64, res_mat_ii_jj[(i - 1) * (params_glwe->k + 1) * params_glwe->nn + j * params_glwe->nn + p],
-				    prod_expected->ptr[p]));
-			}
-		}
-	}
-
-	// Clean up
 	pvda_znx_free(u);
-	pvda_znx_free(prod_expected);
+	pvda_znx_free(expected);
 	pvda_znx_prep_free(module, u_prep);
-	delete_ggsw(ggsw);
-	delete_ggsw(product_computed);
-
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_free(product);
 	DELETE_PVDA_PARAMS_GGSW;
 }
 
-//! bivGGSW IN DFT SPACE Part (begin)
-
-// Test new_ggsw
-PVDA_TEST_P(new_ggsw_dft, basic, PvdaTstParams, default_params_fn)
+PVDA_TEST_P(ggsw_ciphertext, prep_new, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSW(param);
-
-	// Variables
-	GGSWCiphertextPrep* ggsw_prep = new_ggsw_prep(module, params_ggsw);
-
-	// Asserts new_ggsw_dft worked
-	PVDA_ASSERT(PVDA_EQ(int, ggsw_prep->mat != NULL, 1));
-	PVDA_ASSERT(PVDA_EQ(int, ggsw_prep->params != NULL, 1));
-
-	// Clean up
-	delete_ggsw_prep(ggsw_prep);
-
+	PvdaGgswPrep* ggsw_prep = pvda_ggsw_prep_new(module, params_ggsw);
+	PVDA_ASSERT(ggsw_prep != NULL);
+	PVDA_ASSERT(ggsw_prep->mat != NULL);
+	PVDA_ASSERT(ggsw_prep->backend == module);
+	PVDA_ASSERT(pvda_ggsw_params_is_equal(&ggsw_prep->params, params_ggsw));
+	pvda_ggsw_prep_free(ggsw_prep);
+	pvda_ggsw_prep_free(NULL);
 	DELETE_PVDA_PARAMS_GGSW;
+}
+
+PVDA_TEST(ggsw_errors, mismatched_layouts_and_backends)
+{
+	PvdaBackend* module = pvda_test_backend(256);
+	PvdaBackend* other  = pvda_test_backend(256);
+	PvdaGlweParams row  = pvda_test_glwe_params(256, 1, 12, 8);
+	PvdaGlweParams in   = pvda_test_glwe_params(256, 1, 12, 6);
+	PvdaGlweParams in2  = pvda_test_glwe_params(256, 1, 12, 4);
+	PvdaGlweParams row9 = pvda_test_glwe_params(512, 1, 12, 8);
+	PvdaGgswParams p, p2, p9;
+	PVDA_ASSERT(pvda_ggsw_params_init(&p, &in, &row) == 0);
+	PVDA_ASSERT(pvda_ggsw_params_init(&p2, &in2, &row) == 0);
+	PVDA_ASSERT(pvda_ggsw_params_init(&p9, &row9, &row9) == 0);
+
+	PVDA_ASSERT(pvda_ggsw_new(module, &p9) == NULL);
+	PVDA_ASSERT(pvda_ggsw_prep_new(module, &p9) == NULL);
+
+	PvdaGgsw* a         = pvda_ggsw_new(module, &p);
+	PvdaGgsw* b         = pvda_ggsw_new(module, &p2);
+	PvdaGgsw* o         = pvda_ggsw_new(other, &p);
+	PvdaGgswPrep* a_pre = pvda_ggsw_prep_new(module, &p);
+	PvdaGgswPrep* o_pre = pvda_ggsw_prep_new(other, &p);
+	PvdaGlwe* x         = pvda_glwe_new(module, &row);
+	PvdaGlwe* y         = pvda_glwe_new(module, &row);
+	PvdaGlweParams row2 = pvda_test_glwe_params(256, 2, 12, 9);
+	PvdaGlwe* x2        = pvda_glwe_new(module, &row2);
+
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_add(module, a, a, b), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_add(module, a, a, o), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_normalize(module, a, b), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_prepare(module, a_pre, b), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_prepare(module, o_pre, a), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_external_product(module, &x->v, &y->v, o_pre), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_external_product(module, &x->v, &x2->v, a_pre), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_external_product(module, &x2->v, &x->v, a_pre), PVDA_STATUS_SIZE_MISMATCH));
+
+	pvda_glwe_free(x2);
+	pvda_glwe_free(x);
+	pvda_glwe_free(y);
+	pvda_ggsw_prep_free(a_pre);
+	pvda_ggsw_prep_free(o_pre);
+	pvda_ggsw_free(a);
+	pvda_ggsw_free(b);
+	pvda_ggsw_free(o);
+	pvda_backend_free(other);
+	pvda_backend_free(module);
 }

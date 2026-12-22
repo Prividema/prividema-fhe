@@ -25,7 +25,8 @@ typedef struct pvda_glwe_dft
 
 /**
  * @brief Allocates a ciphertext in the DFT domain with the layout params.
- * @return NULL if params->nn differs from the ring dimension of be, or the allocation fails.
+ * @return NULL if params is not a layout of pvda_glwe_params_init, params->nn differs from the ring dimension of be,
+ * or the allocation fails.
  */
 PvdaGlweDft* pvda_glwe_dft_new(const PvdaBackend* be, const PvdaGlweParams* params);
 

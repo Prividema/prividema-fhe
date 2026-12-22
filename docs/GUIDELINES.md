@@ -51,7 +51,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 | Function | `pvda_<object>[_<domain>]_<verb>[_<qualifier>]` | `pvda_glwe_add`, `pvda_glwe_dft_add`, `pvda_glwe_encrypt` |
 | Conversion | `pvda_<object>_<from>_to_<to>` | `pvda_glwe_coef_to_dft`, `pvda_biv_to_tnx` |
 | Constructor, destructor, view | `pvda_<object>[_<domain>]_new`, `_free`, `_view` | `pvda_glwe_new`, `pvda_ggsw_prep_free` |
-| Scratch size query | `pvda_<object>[_<domain>]_<verb>_scratch_bytes` | `pvda_ggsw_external_product_scratch_bytes` |
+| Scratch size query | `pvda_<object>[_<domain>]_<verb>_scratch_bytes` | `pvda_glwe_external_product_scratch_bytes` |
 | Type | `Pvda<Object>[<Domain>]` | `PvdaGlwe`, `PvdaGlweDft`, `PvdaGlweParams` |
 | Struct tag | `pvda_<object>[_<domain>]` | `struct pvda_glwe` |
 | Enum type, constants | `Pvda<Name>`, `PVDA_<NAME>_<VALUE>` | `PvdaStatus`, `PVDA_STATUS_OK` |
@@ -69,7 +69,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - Argument order: `(backend, [rng], outputs..., inputs..., options..., [scratch])`, where options are flags, sizes and other non-object values.
 - Every input is `const`. `const` is never cast away.
 - **Aliasing**: an output may be exactly the same object as an input (same pointer, same layout): `pvda_glwe_add(be, x, x, y)` computes `x += y`. Partial overlap, such as two views with different strides over one buffer, is undefined. A function that cannot support aliasing documents it (`@pre res != a`).
-- No `_inplace` twin of a function that already allows aliasing. `_inplace` names a unary form with no separate output (`pvda_glwe_normalize_inplace(be, x)`). `_acc` names an accumulating form (`res += f(...)`, as in `pvda_ggsw_dft_external_product_acc`).
+- No `_inplace` twin of a function that already allows aliasing. `_inplace` names a unary form with no separate output (`pvda_glwe_normalize_inplace(be, x)`). `_acc` names an accumulating form (`res += f(...)`, as in `pvda_glwe_external_product_acc`).
 - One function per operation. The representation (coefficient, DFT, prepared) comes from the argument types, not from variants of the name.
 - No overloading: no `_Generic` dispatch in the public API. The type is spelled in the function name.
 - Parameter sets are immutable values, copied into the objects built from them. State that changes during use (for example the number of limbs in use) lives in the object. Large precomputed data lives in the backend or a context and is referenced, not copied.

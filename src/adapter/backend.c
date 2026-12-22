@@ -9,14 +9,14 @@
 #include "common/compat_internal.h"
 #include "common/log_internal.h"
 
-// Rejects a PvdaBivView of another ring dimension or another backend.
+// Rejects a PvdaBivView of another ring dimension or of another backend.
 #define CHECK_RING(module, biv)                                                                              \
 	do                                                                                                       \
 	{                                                                                                        \
 		if ((biv)->nn != (module)->nn)                                                                       \
 			return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH,                                          \
 			                             "adapter: ring dimension of the input does not match the backend"); \
-		if ((biv)->backend && (biv)->backend != (module))                                                    \
+		if ((biv)->backend != (module))                                                                      \
 			return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT,                                       \
 			                             "adapter: the input belongs to another backend");                   \
 	} while (0)

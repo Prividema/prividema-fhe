@@ -3,9 +3,10 @@
 #include <stdint.h>
 
 #include "adapter/backend_internal.h"
-#include "glwegadget_arithmetic.h"
-#include "glwegadget_key.h"
-#include "glwegadget_utils.h"
+#include "ggsw_utils.h"
+#include "pvda/common/status.h"
+#include "pvda/ggsw/expand.h"
+#include "pvda/ggsw/key.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
@@ -19,19 +20,22 @@ PVDA_TEST_P(automorphism, generate_key, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
-	PvdaGlweSk* sk                        = pvda_glwe_sk_new(params_glwe);
-	PvdaGlweSkPrep* sk_prep               = pvda_glwe_sk_prep_new(module, params_glwe);
-	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
+	PvdaGlweSk* sk                = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep       = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaAutokey* automorphism_key = pvda_autokey_new(module, params_gadget);
 
 	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	int c = glwe_automorphism_key_generate(module, automorphism_key, sk_prep, 7, &noise);
+	int c = pvda_autokey_keygen(module, pvda_test_rng(module), automorphism_key, sk_prep, 7, &noise);
 
 	PVDA_ASSERT(c == 0);
+	PVDA_ASSERT(PVDA_EQ(i64, automorphism_key->p, 7));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_keygen(module, pvda_test_rng(module), automorphism_key, sk_prep, 8, &noise),
+	                    PVDA_STATUS_INVALID_ARGUMENT));
 	pvda_glwe_sk_free(sk);
 	pvda_glwe_sk_prep_free(sk_prep);
-	delete_automorphism_key(automorphism_key);
+	pvda_autokey_free(automorphism_key);
 	DELETE_PVDA_PARAMS_GGSWGAD;
 }
 
@@ -41,9 +45,9 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 
 	noise.sigma = 0;
 
-	PvdaGlweSk* sk                        = pvda_glwe_sk_new(params_glwe);
-	PvdaGlweSkPrep* sk_prep               = pvda_glwe_sk_prep_new(module, params_glwe);
-	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
+	PvdaGlweSk* sk                = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep       = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaAutokey* automorphism_key = pvda_autokey_new(module, params_gadget);
 
 	PvdaTnx* m_univ_tnx     = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m_expected_tnx = pvda_tnx_new(params_glwe->nn);
@@ -65,9 +69,9 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 	for (size_t i = 0; i < sizeof(auto_ps) / sizeof(auto_ps[0]); ++i)
 	{
 		int auto_p = auto_ps[i];
-		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, auto_p, &noise);
+		PVDA_ASSERT(pvda_autokey_keygen(module, pvda_test_rng(module), automorphism_key, sk_prep, auto_p, &noise) == 0);
 
-		glwegadget_automorphism(module, &glwe_res->v, automorphism_key, &glwe_ct->v);
+		PVDA_ASSERT(pvda_glwe_automorphism(module, &glwe_res->v, &glwe_ct->v, automorphism_key) == 0);
 		pvda_glwe_normalize(module, &glwe_norm->v, &glwe_res->v);
 
 		pvda_glwe_decrypt(module, &m_auto->v, sk_prep, &glwe_norm->v);
@@ -76,7 +80,7 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 		pvdai_znx_automorphism(module, &(PvdaZnx){.nn = m_expected_tnx->nn, .ptr = (int64_t*)m_expected_tnx->ptr},
 		                       &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, auto_p);
 
-		int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_glwegadget);
+		int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_gadget);
 
 		for (uint64_t p = 0; p < params_glwe->nn; ++p)
 			assert_tnx_close_enough(m_observed_tnx->ptr[p], m_expected_tnx->ptr[p], decomp_noise_bits);
@@ -84,7 +88,7 @@ PVDA_TEST_P(automorphism, no_noise, PvdaTstParams, default_params_fn)
 
 	pvda_glwe_sk_free(sk);
 	pvda_glwe_sk_prep_free(sk_prep);
-	delete_automorphism_key(automorphism_key);
+	pvda_autokey_free(automorphism_key);
 
 	pvda_tnx_free(m_univ_tnx);
 	pvda_tnx_free(m_observed_tnx);
@@ -102,9 +106,9 @@ PVDA_TEST_P(automorphism, noise, PvdaTstParams, default_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
-	PvdaGlweSk* sk                        = pvda_glwe_sk_new(params_glwe);
-	PvdaGlweSkPrep* sk_prep               = pvda_glwe_sk_prep_new(module, params_glwe);
-	GLWEAutomorphismKey* automorphism_key = new_automorphism_key(module, params_glwegadget);
+	PvdaGlweSk* sk                = pvda_glwe_sk_new(params_glwe);
+	PvdaGlweSkPrep* sk_prep       = pvda_glwe_sk_prep_new(module, params_glwe);
+	PvdaAutokey* automorphism_key = pvda_autokey_new(module, params_gadget);
 
 	PvdaTnx* m_univ_tnx     = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m_expected_tnx = pvda_tnx_new(params_glwe->nn);
@@ -126,9 +130,9 @@ PVDA_TEST_P(automorphism, noise, PvdaTstParams, default_params_fn)
 	for (size_t i = 0; i < sizeof(auto_ps) / sizeof(auto_ps[0]); ++i)
 	{
 		int auto_p = auto_ps[i];
-		glwe_automorphism_key_generate(module, automorphism_key, sk_prep, auto_p, &noise);
+		PVDA_ASSERT(pvda_autokey_keygen(module, pvda_test_rng(module), automorphism_key, sk_prep, auto_p, &noise) == 0);
 
-		glwegadget_automorphism(module, &glwe_res->v, automorphism_key, &glwe_ct->v);
+		PVDA_ASSERT(pvda_glwe_automorphism(module, &glwe_res->v, &glwe_ct->v, automorphism_key) == 0);
 		pvda_glwe_normalize(module, &glwe_norm->v, &glwe_res->v);
 
 		pvda_glwe_decrypt(module, &m_auto->v, sk_prep, &glwe_norm->v);
@@ -140,14 +144,14 @@ PVDA_TEST_P(automorphism, noise, PvdaTstParams, default_params_fn)
 
 		// Not the real noise bound, but it seems like either the info_bits estimation
 		// is more conservative than usually needed
-		int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_glwegadget);
+		int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_gadget);
 
 		assert_tnx_close_enough_vec(m_observed_tnx->ptr, m_expected_tnx->ptr, nn, decomp_noise_bits);
 	}
 
 	pvda_glwe_sk_free(sk);
 	pvda_glwe_sk_prep_free(sk_prep);
-	delete_automorphism_key(automorphism_key);
+	pvda_autokey_free(automorphism_key);
 
 	pvda_tnx_free(m_univ_tnx);
 	pvda_tnx_free(m_observed_tnx);

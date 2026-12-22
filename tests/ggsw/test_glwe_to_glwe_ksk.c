@@ -3,9 +3,9 @@
 #include <stdint.h>
 
 #include "adapter/backend_internal.h"
-#include "glwegadget_arithmetic.h"
-#include "glwegadget_key.h"
-#include "glwegadget_utils.h"
+#include "ggsw_utils.h"
+#include "pvda/ggsw/expand.h"
+#include "pvda/ggsw/key.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
@@ -25,7 +25,7 @@ PVDA_TEST_P(glwe_ksk, no_noise, PvdaTstParams, default_params_fn)
 	PvdaGlweSkPrep* sk_prep     = pvda_glwe_sk_prep_new(module, params_glwe);
 	PvdaGlweSk* new_sk          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* new_sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
-	GLWEKSK* glwe_ksk           = new_glwe_ksk(module, params_glwegadget);
+	PvdaKsk* glwe_ksk           = pvda_ksk_new(module, params_gadget);
 
 	PvdaTnx* m_univ_tnx     = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m_observed_tnx = pvda_tnx_new(params_glwe->nn);
@@ -44,9 +44,9 @@ PVDA_TEST_P(glwe_ksk, no_noise, PvdaTstParams, default_params_fn)
 	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 64);
 	pvda_test_glwe_encrypt_tnx(module, &glwe_ct->v, sk_prep, m_univ_tnx, &noise);
 
-	glwe_ksk_generate(module, glwe_ksk, new_sk_prep, sk_prep, &noise);
+	PVDA_ASSERT(pvda_ksk_keygen(module, pvda_test_rng(module), glwe_ksk, new_sk_prep, sk_prep, &noise) == 0);
 
-	glwe_to_glwe_keyswitch(module, &glwe_res->v, glwe_ksk, &glwe_ct->v);
+	PVDA_ASSERT(pvda_glwe_keyswitch(module, &glwe_res->v, &glwe_ct->v, glwe_ksk) == 0);
 	pvda_glwe_normalize(module, &glwe_norm->v, &glwe_res->v);
 
 	pvda_glwe_decrypt(module, &m_auto->v, new_sk_prep, &glwe_norm->v);
@@ -54,7 +54,7 @@ PVDA_TEST_P(glwe_ksk, no_noise, PvdaTstParams, default_params_fn)
 
 	uint64_t nn = params_glwe->nn;
 
-	int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_glwegadget);
+	int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_gadget);
 
 	assert_tnx_close_enough_vec(m_observed_tnx->ptr, m_univ_tnx->ptr, nn, decomp_noise_bits);
 
@@ -62,7 +62,7 @@ PVDA_TEST_P(glwe_ksk, no_noise, PvdaTstParams, default_params_fn)
 	pvda_glwe_sk_prep_free(sk_prep);
 	pvda_glwe_sk_free(new_sk);
 	pvda_glwe_sk_prep_free(new_sk_prep);
-	delete_glwe_ksk(glwe_ksk);
+	pvda_ksk_free(glwe_ksk);
 
 	pvda_tnx_free(m_univ_tnx);
 	pvda_tnx_free(m_observed_tnx);
@@ -83,7 +83,7 @@ PVDA_TEST_P(glwe_ksk, noise, PvdaTstParams, default_params_fn)
 	PvdaGlweSkPrep* sk_prep     = pvda_glwe_sk_prep_new(module, params_glwe);
 	PvdaGlweSk* new_sk          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* new_sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
-	GLWEKSK* glwe_ksk           = new_glwe_ksk(module, params_glwegadget);
+	PvdaKsk* glwe_ksk           = pvda_ksk_new(module, params_gadget);
 
 	PvdaTnx* m_univ_tnx     = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m_observed_tnx = pvda_tnx_new(params_glwe->nn);
@@ -102,9 +102,9 @@ PVDA_TEST_P(glwe_ksk, noise, PvdaTstParams, default_params_fn)
 	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 64);
 	pvda_test_glwe_encrypt_tnx(module, &glwe_ct->v, sk_prep, m_univ_tnx, &noise);
 
-	glwe_ksk_generate(module, glwe_ksk, new_sk_prep, sk_prep, &noise);
+	PVDA_ASSERT(pvda_ksk_keygen(module, pvda_test_rng(module), glwe_ksk, new_sk_prep, sk_prep, &noise) == 0);
 
-	glwe_to_glwe_keyswitch(module, &glwe_res->v, glwe_ksk, &glwe_ct->v);
+	PVDA_ASSERT(pvda_glwe_keyswitch(module, &glwe_res->v, &glwe_ct->v, glwe_ksk) == 0);
 	pvda_glwe_normalize(module, &glwe_norm->v, &glwe_res->v);
 
 	pvda_glwe_decrypt(module, &m_auto->v, new_sk_prep, &glwe_norm->v);
@@ -113,7 +113,7 @@ PVDA_TEST_P(glwe_ksk, noise, PvdaTstParams, default_params_fn)
 	uint64_t nn = params_glwe->nn;
 
 	//Not the real bound (it should be looser), but it is enough for now
-	int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_glwegadget);
+	int64_t decomp_noise_bits = info_bits_half_prod(params_glwe, params_gadget);
 
 	assert_tnx_close_enough_vec(m_observed_tnx->ptr, m_univ_tnx->ptr, nn, decomp_noise_bits);
 
@@ -121,7 +121,7 @@ PVDA_TEST_P(glwe_ksk, noise, PvdaTstParams, default_params_fn)
 	pvda_glwe_sk_prep_free(sk_prep);
 	pvda_glwe_sk_free(new_sk);
 	pvda_glwe_sk_prep_free(new_sk_prep);
-	delete_glwe_ksk(glwe_ksk);
+	pvda_ksk_free(glwe_ksk);
 
 	pvda_tnx_free(m_univ_tnx);
 	pvda_tnx_free(m_observed_tnx);

@@ -26,7 +26,8 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 	// Small values so the FFT64 round trip is exact
 	for (uint64_t i = 0; i < size * nn; ++i) in[i] = (int64_t)(pvda_test_rand64() % 2001) - 1000;
 
-	PvdaBivView in_vec = {.nn = nn, .nb_limbs = size, .log2_base = 1, .stride = (int64_t)nn, .ptr = in};
+	PvdaBivView in_vec = {
+	    .backend = module, .nn = nn, .nb_limbs = size, .log2_base = 1, .stride = (int64_t)nn, .ptr = in};
 	PVDA_ASSERT(pvdai_biv_coef_to_dft(module, vec_dft, &in_vec, size) == 0);
 
 	for (uint64_t offset = 0; offset < size; ++offset)
@@ -37,7 +38,8 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 		const PvdaBivDft* view_const = pvdai_biv_dft_view_const(module, vec_dft, offset);
 		PVDA_ASSERT_MSG(view == view_const, "const and non-const views differ at offset %" PRIu64, offset);
 
-		PvdaBivView out_vec = {.nn = nn, .nb_limbs = view_size, .log2_base = 1, .stride = (int64_t)nn, .ptr = out};
+		PvdaBivView out_vec = {
+		    .backend = module, .nn = nn, .nb_limbs = view_size, .log2_base = 1, .stride = (int64_t)nn, .ptr = out};
 		PVDA_ASSERT(pvdai_biv_dft_to_coef(module, &out_vec, view_const, view_size, NULL) == 0);
 
 		for (uint64_t i = 0; i < view_size * nn; ++i)
@@ -56,7 +58,7 @@ PVDA_TEST(biv_dft, prepared_vector_rejects_small_ring)
 {
 	PvdaBackend* module = pvda_test_backend(4);
 	int64_t in[4]       = {1, 2, 3, 4};
-	PvdaBivView a       = {.nn = 4, .nb_limbs = 1, .log2_base = 1, .stride = 4, .ptr = in};
+	PvdaBivView a       = {.backend = module, .nn = 4, .nb_limbs = 1, .log2_base = 1, .stride = 4, .ptr = in};
 	PvdaBivPrep* pvec   = pvdai_biv_prep_new(module, 1);
 	PVDA_ASSERT(pvec != NULL);
 	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_coef_to_prep(module, pvec, &a, 1, NULL), PVDA_STATUS_BACKEND));

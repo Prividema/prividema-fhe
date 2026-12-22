@@ -2,8 +2,8 @@
 #include <math.h>
 
 #include "adapter/backend_internal.h"
-#include "core/ggsw/ggsw_arithmetic.h"
-#include "ggsw_params.h"
+#include "pvda/ggsw/ggsw.h"
+#include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
@@ -23,9 +23,9 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 	double eps  = pvda_test_glwe_epsilon(params_glwe);
 
 	// Even with sigma = 0, truncating the GGSW bodies to l_b limbs leaves a rounding noise of
-	// variance eps^2/12 in every row. The external product sums it over ggsw_num_rows * nn terms,
+	// variance eps^2/12 in every row. The external product sums it over in.nb_limbs * nn terms,
 	// each multiplied by a decomposition digit of variance 4^kappa/12.
-	double sigma_ext = eps * sqrt((double)ggsw_num_rows(params_ggsw) * (double)params_glwe->nn *
+	double sigma_ext = eps * sqrt((double)params_ggsw->in.nb_limbs * (double)params_glwe->nn *
 	                              (ldexp(1.0, 2 * (int)params_glwe->log2_base) / 12) / 12);
 
 	double err_length          = eps + 3 * sigma_ext + 3 * DBL_EPSILON;
@@ -33,7 +33,8 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 
 	PvdaGlweSk* sk_ggsw          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* sk_glwe_prep = pvda_glwe_sk_prep_new(module, params_glwe);
-	GGSWCiphertext* ggsw         = new_ggsw(params_ggsw);
+	PvdaGgsw* ggsw               = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgswPrep* ggsw_prep      = pvda_ggsw_prep_new(module, params_ggsw);
 	PvdaGlwe* glwe_tilde         = pvda_glwe_new(module, params_glwe);
 	PvdaGlwe* ext_prod_observed  = pvda_glwe_new(module, params_glwe);
 	PvdaZnx* u_univ              = pvda_znx_new(params_glwe->nn);
@@ -57,18 +58,19 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 
 	// Computation with function
 	pvda_glwe_encrypt(module, pvda_test_rng(module), &glwe_tilde->v, sk_glwe_prep, &m->v, &pvda_test_no_noise);
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, u_univ, &noise);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, u_univ, &noise), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_prepare(module, ggsw_prep, ggsw), 0));
 
 	// Computes the external product of glwe_tilde and ggsw
 	// It should result in a bivGLWE(u*m) using the base-2Kappa decomposition
-	ggsw_external_product_unprepared(module, &ext_prod_observed->v, &glwe_tilde->v, ggsw);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_external_product(module, &ext_prod_observed->v, &glwe_tilde->v, ggsw_prep), 0));
 	pvda_glwe_normalize(module, &ext_prod_observed->v, &ext_prod_observed->v);
 	pvda_glwe_decrypt(module, &phase_observed->v, sk_glwe_prep, &ext_prod_observed->v);
 	pvda_biv_to_rnx(module, um_observed_univ_rnx, &phase_observed->v, 0);
 
 	//Computes u*m manually
 	pvda_znx_coef_to_prep(module, u_univ_prep, u_univ);
-	pvdai_biv_svp(module, um_dft, ggsw_params_l_tilde_a(params_ggsw), u_univ_prep, &m->v);
+	pvdai_biv_svp(module, um_dft, params_ggsw->in.nb_limbs_mask, u_univ_prep, &m->v);
 	pvda_biv_dft_to_coef(module, &um->v, um_dft, params_glwe->nb_limbs_mask);
 	pvda_biv_normalize(module, &um->v, &um->v);
 	pvda_biv_to_rnx(module, um_univ_rnx, &um->v, 0);
@@ -88,7 +90,8 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 
 	pvda_glwe_free(ext_prod_observed);
 	pvda_glwe_free(glwe_tilde);
-	delete_ggsw(ggsw);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_prep_free(ggsw_prep);
 
 	pvda_glwe_sk_free(sk_ggsw);
 	pvda_glwe_sk_prep_free(sk_glwe_prep);

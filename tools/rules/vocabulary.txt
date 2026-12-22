@@ -20,7 +20,7 @@ new free copy view zero set get
 add sub neg mul div normalize prepare
 encrypt decrypt keygen apply rotate automorphism decompose recompose
 encode decode sample extract expand trace
-external product cmux
+external product cmux keyswitch
 init count bytes size print
 svp vmp take release is check
 load store
@@ -29,7 +29,7 @@ invert
 [qualifiers]
 inplace acc const aligned secure
 uniform normal binomial ternary binary
-scratch
+scratch packed
 
 [words]
 # anything else: units, connectors, adjectives
@@ -37,4 +37,4 @@ to from of at by with
 limb limbs bits base pow2 type seeded default available root
 stderr callback level message error
 leading zeros ones scalar abs unit round up mod torus distance log2 ceil
-nn spqlios stdev equal shape
+nn spqlios stdev equal shape row

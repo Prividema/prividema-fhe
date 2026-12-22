@@ -453,15 +453,15 @@ PVDA_TEST(glwe_errors, objects_of_another_backend)
 	PvdaBiv* dec         = pvda_biv_new(c.module, c.params.nb_limbs_mask, GKAPPA);
 	PvdaRng* rng         = pvda_test_rng(c.module);
 
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_prepare(c.module, sk_o, c.sk), PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_prepare(c.module, sk_o, c.sk), PVDA_STATUS_INVALID_ARGUMENT));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_encrypt(c.module, rng, &a->v, sk_o, &m->v, &pvda_test_no_noise),
-	                    PVDA_STATUS_SIZE_MISMATCH));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_decrypt(c.module, &dec->v, sk_o, &a->v), PVDA_STATUS_SIZE_MISMATCH));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_coef_to_dft(c.module, dft_o, &a->v), PVDA_STATUS_SIZE_MISMATCH));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_dft_to_coef(c.module, &a->v, dft_o), PVDA_STATUS_SIZE_MISMATCH));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_dft_add(c.module, dft, dft, dft_o), PVDA_STATUS_SIZE_MISMATCH));
+	                    PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_decrypt(c.module, &dec->v, sk_o, &a->v), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_coef_to_dft(c.module, dft_o, &a->v), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_dft_to_coef(c.module, &a->v, dft_o), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_dft_add(c.module, dft, dft, dft_o), PVDA_STATUS_INVALID_ARGUMENT));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_dft_mul_poly(c.module, dft, dft_o, pvda_glwe_sk_prep_get_poly(c.sk_prep, 0)),
-	                    PVDA_STATUS_SIZE_MISMATCH));
+	                    PVDA_STATUS_INVALID_ARGUMENT));
 
 	pvda_biv_free(dec);
 	pvda_biv_free(m);

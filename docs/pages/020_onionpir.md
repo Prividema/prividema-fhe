@@ -45,7 +45,7 @@ Let the plaintext be \f$ a(x) = a_0 + ... + a_{d-1} \cdot x^{d-1} \f$ (\f$d\f$ c
 The GLWEGadget can be packed in a GLWE if and only if \f$ d \cdot \tilde{\ell} \le N\f$, in which case, its packed version is a(ny) encryption of \f$a_p(x) = A_1(x) + A_2(x) \cdot x^d + ... + A_{\tilde{\ell}}(x)  \cdot  x^{(\tilde{\ell}-1)\cdot d}\f$ where \f$A_i(x) = a(x) \cdot 2^{-i\kappatilde} \f$, that is, the polynomial corresponding to GLWEGadget limb \f$i\f$.
 
 In practice, the packed plaintext is additionally divided by \f$ 2^{\delta} \f$ with \f$ \delta = \lceil \log_2(d \cdot \tilde{\ell}) \rceil \f$
-(see glwegadget_packed_secret_encrypt), since trace expanding the \f$ d \cdot \tilde{\ell} \f$ coefficients multiplies each of them by \f$ 2^{\delta} \f$.
+(see pvda_gadget_encrypt_packed), since trace expanding the \f$ d \cdot \tilde{\ell} \f$ coefficients multiplies each of them by \f$ 2^{\delta} \f$.
 
 With a way to pack the required GLWEGadgets into GLWEs, the full protocol can be described below.
 

@@ -3,7 +3,6 @@ set(UTEST_UTILS_SRCS
     src/test_utils.c
     src/stat_utils.c
     src/ggsw_utils.c
-    src/glwegadget_utils.c
     # Adapter test helper, used by the tests of the layers above
     ../adapter/fault_injection.c
 )

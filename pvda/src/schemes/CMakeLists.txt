@@ -14,7 +14,7 @@ montgomery.c)
 set_target_properties(PVDA_SCHEMES PROPERTIES OUTPUT_NAME pvda_schemes)
 pvda_set_strict(PVDA_SCHEMES)
 
-target_link_libraries(PVDA_SCHEMES PRIVATE PVDA_COMMON PVDA_ADAPTER PVDA_CORE)
+target_link_libraries(PVDA_SCHEMES PRIVATE PVDA_COMMON PVDA_ADAPTER PVDA_GGSW)
 # Include directories
 target_include_directories(PVDA_SCHEMES
     PUBLIC

@@ -1,7 +1,7 @@
 #ifndef HEBITS_H
 #define HEBITS_H
 
-#include "ggsw_ciphertext.h"
+#include "pvda/ggsw/ggsw.h"
 #include "pvda/glwe/dft.h"
 #include "pvda/glwe/sk.h"
 
@@ -28,7 +28,7 @@
  * @retval 0 otherwise
  */
 int hebits_cmux_unprepared(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* c0,
-                           const PvdaGlweView* c1, const GGSWCiphertext* sel, int normalize_sub);
+                           const PvdaGlweView* c1, const PvdaGgsw* sel, int normalize_sub);
 
 /**
  * @brief Performs a CMux (secret inputs and selector multiplex) operation
@@ -47,13 +47,13 @@ int hebits_cmux_unprepared(const PvdaBackend* module, const PvdaGlweView* res, c
  * @retval 0 otherwise
  */
 int hebits_cmux(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweView* c0, const PvdaGlweView* c1,
-                const GGSWCiphertextPrep* sel, int normalize_sub);
+                const PvdaGgswPrep* sel, int normalize_sub);
 
 /**
  * @brief Select one GLWE ciphertext out of many using an encrypted selection signal, using a Mux tree
  *
  * Implements a CMux tree to select between inp_cols GLWEs provided in src.
- * It takes as selection signals GGSWCiphertextPreps that encode either 0 or 1.
+ * It takes as selection signals prepared GGSW ciphertexts that encode either 0 or 1.
  * selectors[0] encodes the LSB of the column number that is to be selected,
  * selectors[1] the second least significant bit of the column number, etc.
  * Column numbers start from 0.
@@ -74,6 +74,6 @@ int hebits_cmux(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGl
  * @retval 0 otherwise
  */
 int hebits_cmux_tree(const PvdaBackend* module, const PvdaGlweView* res, PvdaGlwe** src, int inp_cols,
-                     const GGSWCiphertextPrep** selectors, int sel_size, int delete_src);
+                     const PvdaGgswPrep* const* selectors, int sel_size, int delete_src);
 
 #endif

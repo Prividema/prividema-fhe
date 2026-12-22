@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-#include "ggsw_params.h"
 #include "pvda/adapter/backend.h"
+#include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
@@ -98,24 +98,25 @@ double generate_sigma(PvdaTstParams* p);
 
 #define DELETE_PVDA_PARAMS_GLWE DELETE_PVDA_PARAMS_BASE
 
-#define INIT_PVDA_PARAMS_GGSW(PRS) \
-	INIT_PVDA_PARAMS_GLWE((PRS))   \
-	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, (PRS)->k, (PRS)->kappa, (PRS)->ciphertext_nb_limbs_tilde)
+#define INIT_PVDA_PARAMS_GGSW(PRS)                                                                  \
+	INIT_PVDA_PARAMS_GLWE((PRS))                                                                    \
+	const PvdaGlweParams params_in_val =                                                            \
+	    pvda_test_glwe_params((PRS)->nn, (PRS)->k, (PRS)->kappa, (PRS)->ciphertext_nb_limbs_tilde); \
+	PvdaGgswParams params_ggsw_val;                                                                 \
+	PVDA_ASSERT(pvda_ggsw_params_init(&params_ggsw_val, &params_in_val, params_glwe) == 0);         \
+	const PvdaGgswParams* params_ggsw = &params_ggsw_val;                                           \
+	(void)params_ggsw;
 
-#define DELETE_PVDA_PARAMS_GGSW \
-	DELETE_PVDA_PARAMS_GLWE     \
-	delete_ggsw_params(params_ggsw);
+#define DELETE_PVDA_PARAMS_GGSW DELETE_PVDA_PARAMS_GLWE
 
-#define INIT_PVDA_PARAMS_GGSWGAD(PRS)                                                                                 \
-	INIT_PVDA_PARAMS_GLWE((PRS))                                                                                      \
-	GGSWParams* params_ggsw = new_ggsw_params(params_glwe, (PRS)->k, (PRS)->kappa, (PRS)->ciphertext_nb_limbs_tilde); \
-	GLWEGadgetParams* params_glwegadget =                                                                             \
-	    new_glwegadget_params(params_glwe, (PRS)->kappa, ((PRS)->ciphertext_nb_limbs_tilde + 1) / ((PRS)->k + 1));
+#define INIT_PVDA_PARAMS_GGSWGAD(PRS)                                                                   \
+	INIT_PVDA_PARAMS_GGSW((PRS))                                                                        \
+	PvdaGadgetParams params_gadget_val;                                                                 \
+	PVDA_ASSERT(pvda_gadget_params_init(&params_gadget_val, params_glwe, (PRS)->kappa,                  \
+	                                    ((PRS)->ciphertext_nb_limbs_tilde + 1) / ((PRS)->k + 1)) == 0); \
+	const PvdaGadgetParams* params_gadget = &params_gadget_val;
 
-#define DELETE_PVDA_PARAMS_GGSWGAD   \
-	DELETE_PVDA_PARAMS_GLWE          \
-	delete_ggsw_params(params_ggsw); \
-	delete_glwegadget_params(params_glwegadget);
+#define DELETE_PVDA_PARAMS_GGSWGAD DELETE_PVDA_PARAMS_GLWE
 /**
  * @brief A new backend for ring dimension nn whose RNG is seeded from the test's random stream, so that a run is
  * replayed with the same --seed. NULL on failure.

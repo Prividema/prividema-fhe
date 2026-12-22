@@ -26,8 +26,7 @@ extern "C" {
  *   backend. Bivariate coefficient memory belongs to the backend: it is allocated by pvdai_biv_mem_new, and the host
  *   reads or writes it only through pvdai_biv_load and pvdai_biv_store. A PvdaBivView describes nb_limbs limbs of N
  *   coefficients, limb i starting at ptr + i * stride. A view whose nn is not N is rejected
- *   (PVDA_STATUS_SIZE_MISMATCH), and so is a view whose backend is set to another backend
- *   (PVDA_STATUS_INVALID_ARGUMENT).
+ *   (PVDA_STATUS_SIZE_MISMATCH), and so is a view whose backend is not this one (PVDA_STATUS_INVALID_ARGUMENT).
  * - Transform domains: PvdaZnxDft and PvdaBivDft (DFT), PvdaZnxPrep, PvdaBivPrep and PvdaMatPrep (prepared
  *   operands) are opaque. Only the backend reads or writes them, in its own layout. Their number of polynomials is
  *   passed next to them.

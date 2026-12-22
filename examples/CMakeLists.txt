@@ -12,7 +12,7 @@ foreach(test_file ${TEST_FILES})
   pvda_set_strict(${test_name})
 
   # Link with the main project library
-  target_link_libraries(${test_name} PVDA_CORE PVDA_SCHEMES)
+  target_link_libraries(${test_name} PVDA_GGSW PVDA_SCHEMES)
 
   # Add include path for headers
   target_include_directories(${test_name} PRIVATE ${PVDA_INCLUDE_DIR})

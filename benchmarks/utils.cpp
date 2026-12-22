@@ -15,6 +15,20 @@ PvdaGlweParams bm_glwe_params(uint64_t nn, uint64_t k, uint64_t log2_base, uint6
 	return res;
 }
 
+PvdaGgswParams bm_ggsw_params(const PvdaGlweParams* in, const PvdaGlweParams* row)
+{
+	PvdaGgswParams res;
+	if (pvda_ggsw_params_init(&res, in, row) != 0) abort();
+	return res;
+}
+
+PvdaGadgetParams bm_gadget_params(const PvdaGlweParams* row, uint64_t log2_base, uint64_t nb_limbs)
+{
+	PvdaGadgetParams res;
+	if (pvda_gadget_params_init(&res, row, log2_base, nb_limbs) != 0) abort();
+	return res;
+}
+
 int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe)
 
 {

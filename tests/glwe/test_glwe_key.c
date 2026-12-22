@@ -260,9 +260,11 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_prepare(module, sk_prep, sk), 0));
 
 	int64_t one[KN]     = {1}, got[KN];  // the constant polynomial 1
-	PvdaBivView one_biv = {.nn = KN, .nb_limbs = 1, .log2_base = params_glwe->log2_base, .stride = KN, .ptr = one};
-	PvdaBivView got_biv = {.nn = KN, .nb_limbs = 1, .log2_base = params_glwe->log2_base, .stride = KN, .ptr = got};
-	PvdaBivDft* dft     = pvdai_biv_dft_new(module, 1);
+	PvdaBivView one_biv = {
+	    .backend = module, .nn = KN, .nb_limbs = 1, .log2_base = params_glwe->log2_base, .stride = KN, .ptr = one};
+	PvdaBivView got_biv = {
+	    .backend = module, .nn = KN, .nb_limbs = 1, .log2_base = params_glwe->log2_base, .stride = KN, .ptr = got};
+	PvdaBivDft* dft = pvdai_biv_dft_new(module, 1);
 	for (uint64_t j = 0; j < KK; ++j)
 	{
 		// Coefficient copy, as a view into the prepared key

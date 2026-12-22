@@ -3,5 +3,5 @@ pvda_add_test_runner(test_adapter
         test_biv_dft.c
         test_nt.c
         test_rng.c
-    LIBRARIES PVDA_UTEST_UTILS PVDA_CORE
+    LIBRARIES PVDA_UTEST_UTILS PVDA_ADAPTER
 )

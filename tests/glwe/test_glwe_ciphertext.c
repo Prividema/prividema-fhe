@@ -46,14 +46,16 @@ PVDA_TEST_P(pvda_glwe_add, basic, PvdaTstParams, default_params_fn)
 
 	// Draws in Zn[X] the bivGLWE's bivariate elements
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,
 	                                            .ptr       = glwe_lhs->v.ptr},
 	                             params_glwe->log2_base - 1);
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,
@@ -88,7 +90,8 @@ PVDA_TEST_P(copy_glwe, basic, PvdaTstParams, default_params_fn)
 
 	// Fills the source glwe glwe_src with random data
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,
@@ -126,7 +129,8 @@ PVDA_TEST_P(copy_glwe, src_gt_dst, PvdaTstParams, default_params_fn)
 
 	// Fills the source glwe glwe_src with random data
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,
@@ -162,7 +166,8 @@ PVDA_TEST_P(copy_glwe, src_lt_dst, PvdaTstParams, default_params_fn)
 
 	// Fills the source glwe glwe_src with random data
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,
@@ -199,14 +204,16 @@ PVDA_TEST_P(pvda_glwe_sub, basic, PvdaTstParams, default_params_fn)
 
 	// Draws in Zn[X] the bivGLWE's bivariate elements
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,
 	                                            .ptr       = glwe_lhs->v.ptr},
 	                             params_glwe->log2_base - 1);
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,
@@ -244,7 +251,8 @@ PVDA_TEST_P(glwe_mult_const, without_normalization, PvdaTstParams, default_param
 
 	// Draws uniformly the bivGLWE ciphertext and the ZnX polynomial
 	pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module),
-	                             &(PvdaBivView){.nn        = params_glwe->nn,
+	                             &(PvdaBivView){.backend   = module,
+	                                            .nn        = params_glwe->nn,
 	                                            .nb_limbs  = params_glwe->nb_limbs,
 	                                            .log2_base = params_glwe->log2_base,
 	                                            .stride    = (int64_t)params_glwe->nn,

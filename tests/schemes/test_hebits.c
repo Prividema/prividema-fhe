@@ -4,10 +4,9 @@
 #include <string.h>
 
 #include "adapter/backend_internal.h"
-#include "core/ggsw/ggsw_arithmetic.h"
-#include "ggsw_ciphertext.h"
-#include "ggsw_params.h"
 #include "hebits.h"
+#include "pvda/ggsw/ggsw.h"
+#include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
@@ -28,7 +27,7 @@ PVDA_TEST_P(hebits_cmux_unprepared, without_error, PvdaTstParams, default_params
 	PvdaGlweSk* sk_ggsw          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* sk_glwe_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	GGSWCiphertext* ggsw = new_ggsw(params_ggsw);
+	PvdaGgsw* ggsw = pvda_ggsw_new(module, params_ggsw);
 
 	PvdaTnx* m1 = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m2 = pvda_tnx_new(params_glwe->nn);
@@ -53,7 +52,7 @@ PVDA_TEST_P(hebits_cmux_unprepared, without_error, PvdaTstParams, default_params
 
 	//Case 0:
 	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 
 	hebits_cmux_unprepared(module, &res->v, &glwe1->v, &glwe2->v, ggsw, 1);
 
@@ -68,7 +67,7 @@ PVDA_TEST_P(hebits_cmux_unprepared, without_error, PvdaTstParams, default_params
 	//
 	//
 	m_sel->ptr[0] = 1;
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 
 	hebits_cmux_unprepared(module, &res->v, &glwe1->v, &glwe2->v, ggsw, 1);
 
@@ -85,7 +84,7 @@ PVDA_TEST_P(hebits_cmux_unprepared, without_error, PvdaTstParams, default_params
 	pvda_glwe_free(glwe2);
 	pvda_glwe_free(res);
 
-	delete_ggsw(ggsw);
+	pvda_ggsw_free(ggsw);
 
 	pvda_biv_free(res_biv);
 	pvda_tnx_free(res_tnx);
@@ -107,8 +106,8 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 	PvdaGlweSk* sk_ggsw          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* sk_glwe_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	GGSWCiphertext* ggsw          = new_ggsw(params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep = new_ggsw_prep(module, params_ggsw);
+	PvdaGgsw* ggsw          = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgswPrep* ggsw_prep = pvda_ggsw_prep_new(module, params_ggsw);
 
 	PvdaTnx* m1 = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m2 = pvda_tnx_new(params_glwe->nn);
@@ -137,9 +136,9 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 	//Case 0:
 	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
 	// Encrypt a 0 into ggsw to have a selection signal of 0
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 	// Prepare the ggsw
-	ggsw_prepare(module, ggsw_prep, ggsw);
+	PVDA_ASSERT(pvda_ggsw_prepare(module, ggsw_prep, ggsw) == 0);
 	// And use it as the selector in a Mux gate.
 	// The output should be a ciphertext of m1
 	hebits_cmux(module, &res->v, &glwe1->v, &glwe2->v, ggsw_prep, 1);
@@ -156,9 +155,9 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 
 	// Encrypt a 1 into ggsw to have a selection signal of 2
 	m_sel->ptr[0] = 1;
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 	// Prepare the ggsw
-	ggsw_prepare(module, ggsw_prep, ggsw);
+	PVDA_ASSERT(pvda_ggsw_prepare(module, ggsw_prep, ggsw) == 0);
 
 	// And use it as the selector in a Mux gate.
 	// The output should now be a ciphertext of m2 due to the selection signal being 1
@@ -177,8 +176,8 @@ PVDA_TEST_P(hebits_cmux_prepared, without_error, PvdaTstParams, default_params_f
 	pvda_glwe_free(glwe2);
 	pvda_glwe_free(res);
 
-	delete_ggsw(ggsw);
-	delete_ggsw_prep(ggsw_prep);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_prep_free(ggsw_prep);
 
 	pvda_biv_free(res_biv);
 	pvda_tnx_free(res_tnx);
@@ -201,8 +200,8 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 	PvdaGlweSk* sk_ggsw          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* sk_glwe_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	GGSWCiphertext* ggsw          = new_ggsw(params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep = new_ggsw_prep(module, params_ggsw);
+	PvdaGgsw* ggsw          = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgswPrep* ggsw_prep = pvda_ggsw_prep_new(module, params_ggsw);
 
 	PvdaTnx* m1 = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m2 = pvda_tnx_new(params_glwe->nn);
@@ -231,9 +230,9 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 	//Case 0:
 	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
 	// Encrypt a 0 into ggsw to have a selection signal of 0
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 	// Prepare the ggsw
-	ggsw_prepare(module, ggsw_prep, ggsw);
+	PVDA_ASSERT(pvda_ggsw_prepare(module, ggsw_prep, ggsw) == 0);
 	// And use it as the selector in a Mux gate.
 	// The output should be a ciphertext of m1
 	hebits_cmux(module, &res->v, &glwe1->v, &glwe2->v, ggsw_prep, 1);
@@ -250,9 +249,9 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 
 	// Encrypt a 1 into ggsw to have a selection signal of 2
 	m_sel->ptr[0] = 1;
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 	// Prepare the ggsw
-	ggsw_prepare(module, ggsw_prep, ggsw);
+	PVDA_ASSERT(pvda_ggsw_prepare(module, ggsw_prep, ggsw) == 0);
 
 	// And use it as the selector in a Mux gate.
 	// The output should now be a ciphertext of m2 due to the selection signal being 1
@@ -271,8 +270,8 @@ PVDA_TEST_P(hebits_cmux_prepared, with_error, PvdaTstParams, default_params_fn)
 	pvda_glwe_free(glwe2);
 	pvda_glwe_free(res);
 
-	delete_ggsw(ggsw);
-	delete_ggsw_prep(ggsw_prep);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_prep_free(ggsw_prep);
 
 	pvda_biv_free(res_biv);
 	pvda_tnx_free(res_tnx);
@@ -291,9 +290,9 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 	PvdaGlweSk* sk_ggsw          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* sk_glwe_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 
-	GGSWCiphertext* ggsw           = new_ggsw(params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep0 = new_ggsw_prep(module, params_ggsw);
-	GGSWCiphertextPrep* ggsw_prep1 = new_ggsw_prep(module, params_ggsw);
+	PvdaGgsw* ggsw           = pvda_ggsw_new(module, params_ggsw);
+	PvdaGgswPrep* ggsw_prep0 = pvda_ggsw_prep_new(module, params_ggsw);
+	PvdaGgswPrep* ggsw_prep1 = pvda_ggsw_prep_new(module, params_ggsw);
 
 	// How many inputs to put in the tree, and its log2
 	enum { num_msgs = 64, msgs_log2 = 6 };
@@ -326,16 +325,16 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 
 	// Prepare a GGSW for 0 and another for 1
 	memset(m_sel->ptr, 0, m_sel->nn * sizeof(*m_sel->ptr));
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 
-	ggsw_prepare(module, ggsw_prep0, ggsw);
+	PVDA_ASSERT(pvda_ggsw_prepare(module, ggsw_prep0, ggsw) == 0);
 
 	m_sel->ptr[0] = 1;
-	ggsw_secret_encrypt(module, ggsw, sk_glwe_prep, m_sel, &noise);
+	PVDA_ASSERT(pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, m_sel, &noise) == 0);
 
-	ggsw_prepare(module, ggsw_prep1, ggsw);
+	PVDA_ASSERT(pvda_ggsw_prepare(module, ggsw_prep1, ggsw) == 0);
 
-	GGSWCiphertextPrep* selector[msgs_log2];
+	PvdaGgswPrep* selector[msgs_log2];
 	for (size_t i = 0; i < sizeof(selections) / sizeof(selections[0]); ++i)
 	{
 		int sel = selections[i];
@@ -359,8 +358,7 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 		// Do not forget to restore sel to the actual value since we destroyed it while decomposing it
 		sel = selections[i];
 
-		hebits_cmux_tree(module, &res->v, (PvdaGlwe**)glwes, num_msgs, (const GGSWCiphertextPrep**)selector, msgs_log2,
-		                 0);
+		hebits_cmux_tree(module, &res->v, (PvdaGlwe**)glwes, num_msgs, (const PvdaGgswPrep**)selector, msgs_log2, 0);
 		pvda_glwe_normalize(module, &res->v, &res->v);
 
 		pvda_glwe_decrypt(module, &res_biv->v, sk_glwe_prep, &res->v);
@@ -377,9 +375,9 @@ PVDA_TEST_P(hebits_cmux_tree, normal, PvdaTstParams, default_params_fn)
 	}
 	pvda_glwe_free(res);
 
-	delete_ggsw(ggsw);
-	delete_ggsw_prep(ggsw_prep0);
-	delete_ggsw_prep(ggsw_prep1);
+	pvda_ggsw_free(ggsw);
+	pvda_ggsw_prep_free(ggsw_prep0);
+	pvda_ggsw_prep_free(ggsw_prep1);
 
 	pvda_biv_free(res_biv);
 	pvda_tnx_free(res_tnx);

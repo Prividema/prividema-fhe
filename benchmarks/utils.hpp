@@ -3,6 +3,7 @@
 
 extern "C" {
 #include "pvda/adapter/backend.h"
+#include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
@@ -12,6 +13,12 @@ extern "C" {
 
 /** @brief The GLWE layout of the given sizes, aborting on invalid sizes. */
 PvdaGlweParams bm_glwe_params(uint64_t nn, uint64_t k, uint64_t log2_base, uint64_t nb_limbs);
+
+/** @brief The GGSW layout of in and row, aborting on invalid layouts. */
+PvdaGgswParams bm_ggsw_params(const PvdaGlweParams* in, const PvdaGlweParams* row);
+
+/** @brief The gadget layout of nb_limbs rows of layout row, aborting on invalid sizes. */
+PvdaGadgetParams bm_gadget_params(const PvdaGlweParams* row, uint64_t log2_base, uint64_t nb_limbs);
 
 int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe);
 
