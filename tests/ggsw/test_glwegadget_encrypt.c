@@ -72,7 +72,7 @@ PVDA_TEST_P(glwegadgetpacked_encrypt, works, PvdaTstParams, default_params_fn)
 
 	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	const int D = 4;
+	const uint64_t D = 4;
 	// Draws the message
 	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
