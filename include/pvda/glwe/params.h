@@ -8,6 +8,8 @@
 
 #include <stdint.h>
 
+#include "pvda/common/api.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -36,10 +38,10 @@ typedef struct pvda_glwe_params
  * @retval PVDA_STATUS_INVALID_ARGUMENT unless nn >= 1, k >= 1, 1 <= log2_base <= 63 and nb_limbs is k * l + l for
  * some l >= 1 or k * l + l - 1 for some l >= 2, so that the body has at least one limb.
  */
-int pvda_glwe_params_init(PvdaGlweParams* res, uint64_t nn, uint64_t k, uint64_t log2_base, uint64_t nb_limbs);
+PVDA_API int pvda_glwe_params_init(PvdaGlweParams* res, uint64_t nn, uint64_t k, uint64_t log2_base, uint64_t nb_limbs);
 
 /** @brief 1 if a and b describe the same layout, 0 otherwise. */
-int pvda_glwe_params_is_equal(const PvdaGlweParams* a, const PvdaGlweParams* b);
+PVDA_API int pvda_glwe_params_is_equal(const PvdaGlweParams* a, const PvdaGlweParams* b);
 
 #ifdef __cplusplus
 }

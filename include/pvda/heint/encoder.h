@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "pvda/adapter/backend.h"
+#include "pvda/common/api.h"
 #include "pvda/types/poly.h"
 
 #ifdef __cplusplus
@@ -26,10 +27,10 @@ typedef struct pvda_heint_encoder PvdaHeintEncoder;
  *
  * @return NULL if nn or t is invalid, or if the allocation fails.
  */
-PvdaHeintEncoder* pvda_heint_encoder_new(uint64_t nn, uint64_t t);
+PVDA_API PvdaHeintEncoder* pvda_heint_encoder_new(uint64_t nn, uint64_t t);
 
 /** @brief Frees an encoder. Accepts NULL. */
-void pvda_heint_encoder_free(PvdaHeintEncoder* a);
+PVDA_API void pvda_heint_encoder_free(PvdaHeintEncoder* a);
 
 /**
  * @brief res = p / t, for the polynomial p modulo t whose slots are the given values.
@@ -40,15 +41,16 @@ void pvda_heint_encoder_free(PvdaHeintEncoder* a);
  * @param slots N integers in [0, t)
  * @retval PVDA_STATUS_INVALID_ARGUMENT if res has too few limbs.
  */
-int pvda_heint_encode(const PvdaBackend* be, const PvdaBivView* res, const PvdaHeintEncoder* encoder,
-                      const uint64_t* slots);
+PVDA_API int pvda_heint_encode(const PvdaBackend* be, const PvdaBivView* res, const PvdaHeintEncoder* encoder,
+                               const uint64_t* slots);
 
 /**
  * @brief Inverse of pvda_heint_encode, with t · a rounded to the nearest integers.
  *
  * @param slots The N decoded integers, in [0, t)
  */
-int pvda_heint_decode(const PvdaBackend* be, uint64_t* slots, const PvdaHeintEncoder* encoder, const PvdaBivView* a);
+PVDA_API int pvda_heint_decode(const PvdaBackend* be, uint64_t* slots, const PvdaHeintEncoder* encoder,
+                               const PvdaBivView* a);
 
 #ifdef __cplusplus
 }

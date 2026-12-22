@@ -39,6 +39,8 @@ backends/  spqlios-arithmetic                third-party, used only by src/adapt
 - The public API is backend construction and configuration, the opaque types, polynomials, core and schemes. The adapter's arithmetic functions are internal (`pvdai_`).
 - One object per public header: its type, constructors, and operations on it. An operation between two objects goes with the object it produces.
 - Public headers are self-contained, have an include guard `PVDA_<PATH>_H`, wrap their declarations in `extern "C"` for C++, and declare nothing that is not public API.
+- Every public function is marked `PVDA_API`. The shared library exports nothing else. `pvda/pvda.h` includes every public header, for the users of the library: its own sources include the headers they need.
+- All modules are compiled into one library, `pvda`. A new source file is added to `src/CMakeLists.txt`.
 - Everything not used outside its file is `static`.
 - Tests mirror the modules: `tests/<module>/`, one test program per module (see [Tests](#tests)).
 
@@ -50,8 +52,8 @@ Every public identifier follows one pattern, built from the words listed in `too
 |---|---|---|
 | Function | `pvda_<object>[_<domain>]_<verb>[_<qualifier>]` | `pvda_glwe_add`, `pvda_glwe_dft_add`, `pvda_glwe_encrypt` |
 | Conversion | `pvda_<object>_<from>_to_<to>` | `pvda_glwe_coef_to_dft`, `pvda_biv_to_tnx` |
-| Constructor, destructor, view | `pvda_<object>[_<domain>]_new`, `_free`, `_view` | `pvda_glwe_new`, `pvda_ggsw_prep_free` |
-| Scratch size query | `pvda_<object>[_<domain>]_<verb>_scratch_bytes` | `pvda_glwe_external_product_scratch_bytes` |
+| Constructor, destructor | `pvda_<object>[_<domain>]_new`, `_free` | `pvda_glwe_new`, `pvda_ggsw_prep_free` |
+| Accessor, including to a view of a part | `pvda_<object>[_<domain>]_get_<part>` | `pvda_glwe_get_poly`, `pvda_ggsw_get_row` |
 | Type | `Pvda<Object>[<Domain>]` | `PvdaGlwe`, `PvdaGlweDft`, `PvdaGlweParams` |
 | Struct tag | `pvda_<object>[_<domain>]` | `struct pvda_glwe` |
 | Enum type, constants | `Pvda<Name>`, `PVDA_<NAME>_<VALUE>` | `PvdaStatus`, `PVDA_STATUS_OK` |
@@ -62,11 +64,11 @@ Every public identifier follows one pattern, built from the words listed in `too
 | `static` function | free `snake_case` | |
 
 - Domains: `coef` (the default, omitted except in conversions), `dft`, `prep`.
-- Every symbol exported by the library starts with `pvda_` or `pvdai_`.
+- Every global symbol of the library's own objects starts with `pvda_` or `pvdai_`. The static library also contains the symbols of spqlios-arithmetic.
 
 ## API shape
 
-- Argument order: `(backend, [rng], outputs..., inputs..., options..., [scratch])`, where options are flags, sizes and other non-object values.
+- Argument order: `(backend, [rng], outputs..., inputs..., options...)`, where options are flags, sizes and other non-object values.
 - Every input is `const`. `const` is never cast away.
 - **Aliasing**: an output may be exactly the same object as an input (same pointer, same layout): `pvda_glwe_add(be, x, x, y)` computes `x += y`. Partial overlap, such as two views with different strides over one buffer, is undefined. A function that cannot support aliasing documents it (`@pre res != a`).
 - No `_inplace` twin of a function that already allows aliasing. `_inplace` names a unary form with no separate output (`pvda_glwe_normalize_inplace(be, x)`). `_acc` names an accumulating form (`res += f(...)`, as in `pvda_glwe_external_product_acc`).
@@ -81,7 +83,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - A view borrows memory from another object, has its own type, and is never freed. It must not outlive the object it views.
 - An object never keeps a pointer to an argument after the call returns, unless its documentation says it borrows it.
 - An object allocated by a backend keeps a pointer to it, so the backend is freed after every such object.
-- Temporaries come from the optional `PvdaScratch*` argument, a caller-owned arena. With `NULL`, the function allocates them itself. When a scratch is given, the function makes no heap allocation. The size needed comes from the matching `_scratch_bytes` query.
+- A public function allocates its temporaries itself, through the backend for coefficient and transform-domain memory, so that reusing memory is up to the backend. Inside the library, the adapter functions that need a buffer also accept a `PvdaScratch*` (`common/scratch_internal.h`), with `NULL` meaning that they allocate it.
 - Aligned memory goes through the aligned allocation functions of `compat`.
 - Error handling in a function that allocates uses a single `cleanup:` label. Every pointer released there is initialized to `NULL` before the first jump to it.
 - Secret material (secret keys, their prepared forms, temporaries derived from them) is wiped with the secure-zero function of `compat` before it is freed.
@@ -103,14 +105,14 @@ Every public identifier follows one pattern, built from the words listed in `too
 - The coefficient domain is owned by the library: a `PvdaBivView` describes `nb_limbs` limbs of `nn` int64 values, `stride` elements apart, in base `2^log2_base`. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
 - The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Univariate polynomials are host memory. Only the adapter and the polynomial layer read or write bivariate coefficient memory, through backend functions.
 - Moving data between backends is an explicit copy. An operation whose operands belong to different backends returns an error.
-- Mutable execution state (randomness, temporaries, ordering of asynchronous work) lives in caller-owned objects passed as arguments, such as `PvdaRng` and `PvdaScratch`, never in the backend or in globals. Such an object is used by one thread at a time. A backend is read-only after construction and can be shared.
+- Mutable execution state (randomness, temporaries, ordering of asynchronous work) lives in caller-owned objects passed as arguments, such as `PvdaRng`, never in the backend or in globals. Such an object is used by one thread at a time. A backend is read-only after construction and can be shared.
 - Code under `src/adapter/impls/` may be written in another language if it exposes a C interface.
 - No `#ifdef` on the backend, and no mention of a specific backend, outside `src/adapter/impls/`.
 
 ## Portability
 
 - ISO C17 with no compiler extensions (`-std=c17`, `-pedantic`) and no optional features: no VLAs, `<complex.h>`, `<threads.h>`, `<stdatomic.h>` or Annex K.
-- Every compiler- or OS-specific construct (`__attribute__`, `__builtin_*`, POSIX or Win32 calls, platform `#if`s) is in the `compat` header and source of the `common` module, behind a portable function or macro.
+- Every compiler- or OS-specific construct (`__attribute__`, `__builtin_*`, POSIX or Win32 calls, platform `#if`s) is in `api.h` (symbol export) or in the `compat` header and source of the `common` module, behind a portable function or macro.
 - Fixed-width integer types for data, printed with the `<inttypes.h>` macros (`PRId64`, `PRIu64`). No assumption that `long` is 64 bits: no `l`/`ul` literal suffixes or `%ld` for 64-bit values.
 - No left shift of a negative value, no shift by the width of the type or more, no signed overflow.
 
@@ -126,6 +128,6 @@ Every public identifier follows one pattern, built from the words listed in `too
 ## Checks
 
 - `tools/format.sh`: formats C and C++ sources with the repository's `.clang-format`. With `--check`, it lists the files that differ instead.
-- `tools/rules/check_rules.py`: naming, portability and layering rules, and with `--nm` the exported symbols. It also runs as the `rules` test. Known violations are in `tools/rules/baseline.txt`, which only shrinks.
+- `tools/rules/check_rules.py`: naming, portability, layering and public API rules, and with `--nm` and `--exports` the symbols of the objects and of the shared library. It also runs as the `rules` test. Known violations are in `tools/rules/baseline.txt`, which only shrinks.
 - The library's code builds without warnings under `-Wall -Wextra -Wpedantic -Wvla -Wformat=2 -Wshadow` (`-DPVDA_WARNINGS_AS_ERRORS=ON` turns them into errors).
-- CI runs the format and rules checks, builds and tests in Debug and Release (gcc and clang on Linux, clang on macOS), runs the tests with AddressSanitizer and UndefinedBehaviorSanitizer (Linux, clang), and compiles the benchmarks. Merging requires passing CI.
+- CI runs the format and rules checks, builds and tests in Debug and Release (gcc and clang on Linux, clang on macOS) and as a shared library, runs the tests with AddressSanitizer and UndefinedBehaviorSanitizer (Linux, clang), and compiles the benchmarks. Merging requires passing CI.

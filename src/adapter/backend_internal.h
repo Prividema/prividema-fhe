@@ -4,9 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "common/scratch_internal.h"
 #include "pvda/adapter/backend.h"
 #include "pvda/adapter/rng.h"
-#include "pvda/common/scratch.h"
 #include "pvda/types/poly.h"
 
 #ifdef __cplusplus

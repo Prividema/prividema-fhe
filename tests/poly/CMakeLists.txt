@@ -4,5 +4,5 @@ pvda_add_test_runner(test_poly
         test_sample.c
         test_univ.c
         test_znx_mp.c
-    LIBRARIES PVDA_UTEST_UTILS PVDA_POLY
+    LIBRARIES PVDA_UTEST_UTILS
 )

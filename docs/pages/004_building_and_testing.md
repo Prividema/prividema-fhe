@@ -11,11 +11,34 @@
 
 ## Project layout
 
-- `include/pvda/`: the public headers, one folder per module (`common`, `types`, `adapter`, `poly`, `glwe`, `ggsw`, `heint`, `hefp`, `hebits`), included as `pvda/<module>/<header>.h`.
+- `include/pvda/`: the public headers, one folder per module (`common`, `types`, `adapter`, `poly`, `glwe`, `ggsw`, `heint`, `hefp`, `hebits`), included as `pvda/<module>/<header>.h`, and `pvda/pvda.h`, which includes them all.
 - `src/`: the sources, private headers and internal headers of those modules, one folder per module.
 - `backends/`: the computation backends themselves (for now [spqlios-arithmetic](https://github.com/tfhe/spqlios-arithmetic)), used only by `src/adapter/impls/`.
 - `tests/`: the unit tests, one folder per module, with the test harness (`tests/harness/`) and shared helpers (`tests/utils/`).
 - `tools/`: the formatting script and the project rules checker.
+
+## Using the library in a CMake project
+
+Install the library, then import it with `find_package`:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cmake --install build --prefix <prefix>
+```
+
+```cmake
+find_package(pvda REQUIRED)  # with <prefix> in CMAKE_PREFIX_PATH
+target_link_libraries(my_target PRIVATE pvda::pvda)
+```
+
+A single header gives the whole public API, in C and in C++:
+
+```c
+#include <pvda/pvda.h>
+```
+
+Each module's header can also be included on its own, for example `pvda/glwe/glwe.h`. `libpvda` contains spqlios-arithmetic. Its other dependencies (the math library, and OpenSSL with `OPENSSL_BACKEND`) are linked by the CMake target. The repository can also be added to a project with `add_subdirectory`, which gives the same `pvda::pvda` target and by default does not build the tests and examples.
 
 ## To compile and run
 
@@ -29,16 +52,18 @@ ctest --test-dir build --output-on-failure
 
 ### CMake options
 
-The build type defaults to `Debug`. Pass `-DCMAKE_BUILD_TYPE=Release` for an optimized build (with link-time optimization when the compiler supports it). The library's code is compiled as strict ISO C17.
+The build type defaults to `Debug`. Pass `-DCMAKE_BUILD_TYPE=Release` for an optimized build. The library's code is compiled as strict ISO C17.
 
 ON/OFF options:
 
+- `BUILD_SHARED_LIBS`: Builds `libpvda` as a shared library, which exports only the public functions.
+- `PVDA_INSTALL`: Adds the library, its headers and its CMake package to the install target.
 - `BUILD_TESTS`: Build the test files.
 - `ENABLE_ASAN` : Builds everything with AddressSanitizer. Leak detection (`ASAN_OPTIONS=detect_leaks=1`) depends on the toolchain: Apple's clang does not support it, upstream LLVM does.
 - `ENABLE_UBSAN`: Builds the library's code with UndefinedBehaviorSanitizer.
 - `PVDA_WARNINGS_AS_ERRORS`: Turns warnings in the library's code into errors.
 - `BUILD_DOCS` : Build the Documentation.
-- `BUILD_EXAMPLES`: Build the example executables (TODO)
+- `BUILD_EXAMPLES`: Build the example executables
 - `BUILD_BENCHMARKS`: Build the benchmarks (requires C++ compiler)
 - `BUILD_NATIVE`: Enables -march=native optimisations, makes output NON-portable
 - `PROFILING_OPTIONS`: Adds debugging options and info even in Release builds, intended for profiling traces
@@ -61,5 +86,5 @@ Tests that draw random inputs print the seed of the run, and a failure prints th
 ### Checks run by CI
 
 - `tools/format.sh --check`: formatting, with clang-format 23 (`tools/format.sh` reformats).
-- `tools/rules/check_rules.py`: naming, portability and layering rules. Known violations are listed in `tools/rules/baseline.txt`, which may only shrink. It also runs as the `rules` CTest test.
+- `tools/rules/check_rules.py`: naming, portability, layering and public API rules. Known violations are listed in `tools/rules/baseline.txt`, which may only shrink. It also runs as the `rules` CTest test.
 - Builds with `-DPVDA_WARNINGS_AS_ERRORS=ON`, and a test run with `-DENABLE_ASAN=ON -DENABLE_UBSAN=ON`.

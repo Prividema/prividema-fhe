@@ -9,7 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Must be set before add_subdirectory(backends): spqlios forces Release when it is unset.
 # ----------------------------------------
 get_property(PVDA_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
-if(NOT PVDA_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+if(PROJECT_IS_TOP_LEVEL AND NOT PVDA_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type: Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
 endif()
 
@@ -30,8 +30,10 @@ endif()
 #   - Use -U option to remove cached variables
 #   - Delete the CMakeCache.txt file manually
 
-option(BUILD_TESTS "Build the Tests" ON)
-option(BUILD_EXAMPLES "Build the examples" ON)
+option(BUILD_TESTS "Build the Tests" ${PROJECT_IS_TOP_LEVEL})
+option(BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
+option(BUILD_SHARED_LIBS "Build pvda as a shared library" OFF)
+option(PVDA_INSTALL "Add pvda to the install target" ${PROJECT_IS_TOP_LEVEL})
 option(BUILD_BENCHMARKS "Build the benchmarks" OFF)
 option(PROFILING_OPTIONS "Add options to allow for proper profiling even in release-like builds" OFF)
 option(BUILD_NATIVE "Enable march=native optimisations" OFF)
@@ -85,9 +87,10 @@ if(BUILD_NATIVE)
 endif()
 
 # ----------------------------------------
-# Options for our own targets only (strict C17, LTO in Release): see cmake/PvdaTarget.cmake
+# Options for our own targets only (strict C17, warnings): see cmake/PvdaTarget.cmake
 # ----------------------------------------
 include(${PROJECT_SOURCE_DIR}/cmake/PvdaTarget.cmake)
+include(GNUInstallDirs)
 
 # ----------------------------------------
 # Project layout

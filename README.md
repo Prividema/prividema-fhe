@@ -79,9 +79,7 @@ The library is to be divided in the following layers:
 Its implementation in C allows for close-to-the metal optimisations
 and maximum portability, due to the spread of C toolchains as well
 as ability to call C functions (via an FFI) from most other programming languages.
-Additionally, the library is structured in different layers that can be imported
-independently, providing the developer a choice on the level of abstraction
-that their application requires.
+The library is structured in layers, each with its own headers, providing the developer a choice on the level of abstraction that their application requires. `pvda/pvda.h` includes them all.
 
 ![Block representation of the library's layers](docs/images/block.svg)
 
@@ -93,7 +91,7 @@ To ensure adequate security levels, parameter selection should be performed care
 
 ## Building
 
-Instructions for building the library can be found in [BUILDING.md](BUILDING.md).
+Instructions for building the library and using it in another project can be found in [BUILDING.md](BUILDING.md).
 
 Development rules (architecture, naming, memory, errors, tests) are in [docs/GUIDELINES.md](docs/GUIDELINES.md).
 

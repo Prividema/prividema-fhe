@@ -3,8 +3,6 @@
 
 #include <stddef.h>
 
-#include "pvda/common/scratch.h"
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -12,12 +10,24 @@ extern "C" {
 /**
  * @file scratch_internal.h
  *
- * @brief How the library takes temporary buffers from a PvdaScratch.
+ * @brief Reusable temporary memory.
+ *
+ * A function that takes a PvdaScratch* gets its temporary buffers from it, makes no heap allocation, and fails if the
+ * scratch is too small. Its `_scratch_bytes` query returns the size it takes. With NULL, it allocates the buffers.
  *
  * Buffers are taken in a stack: release them in the reverse order of the takes. Each buffer is aligned to 64 bytes
  * and uses pvdai_scratch_bytes(bytes) bytes of the scratch, so a `_scratch_bytes` query returns the sum of
- * pvdai_scratch_bytes over the buffers its function takes at the same time.
+ * pvdai_scratch_bytes over the buffers its function takes at the same time. A scratch is not thread-safe.
  */
+
+/** @brief Opaque scratch memory. */
+typedef struct pvda_scratch PvdaScratch;
+
+/** @brief Allocates a scratch of at least `bytes` bytes. @return NULL on failure. */
+PvdaScratch* pvdai_scratch_new(size_t bytes);
+
+/** @brief Frees a scratch. Accepts NULL. */
+void pvdai_scratch_free(PvdaScratch* scratch);
 
 /** @brief Bytes of scratch used by a buffer of `bytes` bytes: `bytes` rounded up to the alignment. */
 size_t pvdai_scratch_bytes(size_t bytes);

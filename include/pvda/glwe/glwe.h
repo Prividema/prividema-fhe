@@ -10,6 +10,7 @@
 
 #include "pvda/adapter/backend.h"
 #include "pvda/adapter/rng.h"
+#include "pvda/common/api.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
 #include "pvda/poly/sample.h"
@@ -42,48 +43,52 @@ typedef struct pvda_glwe
  * @return NULL if params is not a layout of pvda_glwe_params_init, params->nn differs from the ring dimension of be,
  * or the allocation fails.
  */
-PvdaGlwe* pvda_glwe_new(const PvdaBackend* be, const PvdaGlweParams* params);
+PVDA_API PvdaGlwe* pvda_glwe_new(const PvdaBackend* be, const PvdaGlweParams* params);
 
 /** @brief Frees a ciphertext, before its backend is freed. Accepts NULL. */
-void pvda_glwe_free(PvdaGlwe* a);
+PVDA_API void pvda_glwe_free(PvdaGlwe* a);
 
 /** @brief Bivariate view of polynomial j of a, the body for j = k. An empty view (NULL ptr) if j > k. */
-PvdaBivView pvda_glwe_get_poly(const PvdaGlweView* a, uint64_t j);
+PVDA_API PvdaBivView pvda_glwe_get_poly(const PvdaGlweView* a, uint64_t j);
 
 /** @brief Bivariate view of all the limbs of a, in memory order. */
-PvdaBivView pvda_glwe_get_biv(const PvdaGlweView* a);
+PVDA_API PvdaBivView pvda_glwe_get_biv(const PvdaGlweView* a);
 
 /** @brief res = a. */
-int pvda_glwe_copy(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a);
+PVDA_API int pvda_glwe_copy(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a);
 
 /** @brief Sets every coefficient of res to 0. */
-int pvda_glwe_zero(const PvdaBackend* be, const PvdaGlweView* res);
+PVDA_API int pvda_glwe_zero(const PvdaBackend* be, const PvdaGlweView* res);
 
 /** @brief res = a + b, limb by limb. */
-int pvda_glwe_add(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, const PvdaGlweView* b);
+PVDA_API int pvda_glwe_add(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
+                           const PvdaGlweView* b);
 
 /** @brief res = a - b, limb by limb. */
-int pvda_glwe_sub(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, const PvdaGlweView* b);
+PVDA_API int pvda_glwe_sub(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
+                           const PvdaGlweView* b);
 
 /** @brief res = -a, limb by limb. */
-int pvda_glwe_neg(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a);
+PVDA_API int pvda_glwe_neg(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a);
 
 /** @brief res = a with every polynomial normalized (see pvda_biv_normalize). */
-int pvda_glwe_normalize(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a);
+PVDA_API int pvda_glwe_normalize(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a);
 
 /** @brief res = u · a, limb by limb, for a prepared polynomial u. */
-int pvda_glwe_mul_poly(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, const PvdaZnxPrep* u);
+PVDA_API int pvda_glwe_mul_poly(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
+                                const PvdaZnxPrep* u);
 
 /**
  * @brief res = (a, sum_j a_j · s_j + m + e), with a uniform mask a, the key s and e drawn from noise.
  *
  * m has nb_limbs_mask limbs in base 2^log2_base, and the noise is scaled to that precision.
  */
-int pvda_glwe_encrypt(const PvdaBackend* be, PvdaRng* rng, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
-                      const PvdaBivView* m, const PvdaNoise* noise);
+PVDA_API int pvda_glwe_encrypt(const PvdaBackend* be, PvdaRng* rng, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
+                               const PvdaBivView* m, const PvdaNoise* noise);
 
 /** @brief res = b - sum_j a_j · s_j, normalized, for a = (a_0, ..., a_{k-1}, b). */
-int pvda_glwe_decrypt(const PvdaBackend* be, const PvdaBivView* res, const PvdaGlweSkPrep* sk, const PvdaGlweView* a);
+PVDA_API int pvda_glwe_decrypt(const PvdaBackend* be, const PvdaBivView* res, const PvdaGlweSkPrep* sk,
+                               const PvdaGlweView* a);
 
 #ifdef __cplusplus
 }

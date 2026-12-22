@@ -1,6 +1,8 @@
 #ifndef PVDA_COMMON_LOG_H
 #define PVDA_COMMON_LOG_H
 
+#include "pvda/common/api.h"
+
 /**
  * @file log.h
  *
@@ -29,10 +31,10 @@ typedef void PvdaLogCallback(PvdaLogLevel level, const char* message, void* user
  *
  * The callback is shared by the whole program. Install it before other threads use the library.
  */
-void pvda_log_set_callback(PvdaLogCallback* callback, void* user_data);
+PVDA_API void pvda_log_set_callback(PvdaLogCallback* callback, void* user_data);
 
 /** @brief A callback that writes each message to stderr, prefixed with its level. */
-void pvda_log_print_stderr(PvdaLogLevel level, const char* message, void* user_data);
+PVDA_API void pvda_log_print_stderr(PvdaLogLevel level, const char* message, void* user_data);
 
 #ifdef __cplusplus
 }

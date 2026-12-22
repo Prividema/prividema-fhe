@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "pvda/adapter/backend.h"
+#include "pvda/common/api.h"
 #include "pvda/ggsw/ggsw.h"
 #include "pvda/glwe/glwe.h"
 
@@ -25,8 +26,8 @@ extern "C" {
  * @param normalize Non-zero to normalize b - a before the product, which lowers the noise when the limbs of a and b
  *                  are normalized
  */
-int pvda_hebits_cmux(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, const PvdaGlweView* b,
-                     const PvdaGgswPrep* sel, int normalize);
+PVDA_API int pvda_hebits_cmux(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
+                              const PvdaGlweView* b, const PvdaGgswPrep* sel, int normalize);
 
 /**
  * @brief res = an encryption of the message of a[s], for s = sum_j s_j · 2^j and sel[j] an encryption of the bit s_j.
@@ -42,8 +43,8 @@ int pvda_hebits_cmux(const PvdaBackend* be, const PvdaGlweView* res, const PvdaG
  * Allocates at most ceil(log2(n)) temporary ciphertexts of the layout of res, besides those of one CMux at a time.
  * res can be one of the inputs.
  */
-int pvda_hebits_cmux_tree(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, uint64_t n,
-                          const PvdaGgswPrep* const* sel, uint64_t nb_sel);
+PVDA_API int pvda_hebits_cmux_tree(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, uint64_t n,
+                                   const PvdaGgswPrep* const* sel, uint64_t nb_sel);
 
 #ifdef __cplusplus
 }

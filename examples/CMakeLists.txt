@@ -12,6 +12,9 @@ foreach(test_file ${TEST_FILES})
   pvda_set_strict(${test_name})
 
   # Link with the main project library
-  target_link_libraries(${test_name} PVDA_GGSW PVDA_HEBITS)
+  target_link_libraries(${test_name} PRIVATE pvda::pvda)
+  if(UNIX AND NOT APPLE)
+    target_link_libraries(${test_name} PRIVATE m)
+  endif()
 
 endforeach()

@@ -1,6 +1,8 @@
 #ifndef PVDA_COMMON_STATUS_H
 #define PVDA_COMMON_STATUS_H
 
+#include "pvda/common/api.h"
+
 /**
  * @file status.h
  *
@@ -22,7 +24,7 @@ typedef enum pvda_status {
 } PvdaStatus;
 
 /** @brief Returns a short description of a status. Unknown values give "unknown status". */
-const char* pvda_status_get_message(PvdaStatus status);
+PVDA_API const char* pvda_status_get_message(PvdaStatus status);
 
 #ifdef __cplusplus
 }

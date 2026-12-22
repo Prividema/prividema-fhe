@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "pvda/common/api.h"
 #include "pvda/types/poly.h"
 
 #ifdef __cplusplus
@@ -28,13 +29,13 @@ typedef struct pvda_backend PvdaBackend;
  *
  * @return The backend, or NULL if nn is invalid or the allocation fails.
  */
-PvdaBackend* pvda_backend_new_spqlios(uint64_t nn);
+PVDA_API PvdaBackend* pvda_backend_new_spqlios(uint64_t nn);
 
 /** @brief Frees a backend. Accepts NULL. */
-void pvda_backend_free(PvdaBackend* be);
+PVDA_API void pvda_backend_free(PvdaBackend* be);
 
 /** @brief Returns the ring dimension of a backend. */
-uint64_t pvda_backend_get_nn(const PvdaBackend* be);
+PVDA_API uint64_t pvda_backend_get_nn(const PvdaBackend* be);
 
 #ifdef __cplusplus
 }

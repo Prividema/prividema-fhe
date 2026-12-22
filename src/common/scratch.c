@@ -1,5 +1,3 @@
-#include "pvda/common/scratch.h"
-
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -24,7 +22,7 @@ size_t pvdai_scratch_bytes(size_t bytes)
 	return (bytes + SCRATCH_ALIGN - 1) / SCRATCH_ALIGN * SCRATCH_ALIGN;
 }
 
-PvdaScratch* pvda_scratch_new(size_t bytes)
+PvdaScratch* pvdai_scratch_new(size_t bytes)
 {
 	size_t size = pvdai_scratch_bytes(bytes);
 	if (size == SIZE_MAX) return NULL;
@@ -42,7 +40,7 @@ PvdaScratch* pvda_scratch_new(size_t bytes)
 	return scratch;
 }
 
-void pvda_scratch_free(PvdaScratch* scratch)
+void pvdai_scratch_free(PvdaScratch* scratch)
 {
 	if (!scratch) return;
 	pvdai_mem_free_aligned(scratch->base);

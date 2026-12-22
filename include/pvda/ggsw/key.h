@@ -10,6 +10,7 @@
 
 #include "pvda/adapter/backend.h"
 #include "pvda/adapter/rng.h"
+#include "pvda/common/api.h"
 #include "pvda/ggsw/gadget.h"
 #include "pvda/ggsw/ggsw.h"
 #include "pvda/ggsw/params.h"
@@ -35,20 +36,21 @@ typedef struct pvda_ksk
  * @return NULL if params is not a valid layout, params->row.nn differs from the ring dimension of be, or the
  * allocation fails.
  */
-PvdaKsk* pvda_ksk_new(const PvdaBackend* be, const PvdaGadgetParams* params);
+PVDA_API PvdaKsk* pvda_ksk_new(const PvdaBackend* be, const PvdaGadgetParams* params);
 
 /** @brief Frees a keyswitching key, before its backend is freed. Accepts NULL. */
-void pvda_ksk_free(PvdaKsk* a);
+PVDA_API void pvda_ksk_free(PvdaKsk* a);
 
 /**
  * @brief res = keyswitching key from old_sk to new_sk.
  * @retval PVDA_STATUS_SIZE_MISMATCH unless both keys have the nn and k of res->params.row.
  */
-int pvda_ksk_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaKsk* res, const PvdaGlweSkPrep* new_sk,
-                    const PvdaGlweSkPrep* old_sk, const PvdaNoise* noise);
+PVDA_API int pvda_ksk_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaKsk* res, const PvdaGlweSkPrep* new_sk,
+                             const PvdaGlweSkPrep* old_sk, const PvdaNoise* noise);
 
 /** @brief res = a switched to the new key of ksk. res has the layout ksk->params.row and may be a. */
-int pvda_glwe_keyswitch(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, const PvdaKsk* ksk);
+PVDA_API int pvda_glwe_keyswitch(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
+                                 const PvdaKsk* ksk);
 
 /**
  * @brief An automorphism key for auto_p: X -> X^p. Gadget i of ksk encrypts -auto_p(s_i) under sk, as used by
@@ -65,25 +67,25 @@ typedef struct pvda_autokey
  * @return NULL if params is not a valid layout, params->row.nn differs from the ring dimension of be, or the
  * allocation fails.
  */
-PvdaAutokey* pvda_autokey_new(const PvdaBackend* be, const PvdaGadgetParams* params);
+PVDA_API PvdaAutokey* pvda_autokey_new(const PvdaBackend* be, const PvdaGadgetParams* params);
 
 /** @brief Frees an automorphism key, before its backend is freed. Accepts NULL. */
-void pvda_autokey_free(PvdaAutokey* a);
+PVDA_API void pvda_autokey_free(PvdaAutokey* a);
 
 /**
  * @brief res = automorphism key of X -> X^p for sk.
  * @retval PVDA_STATUS_INVALID_ARGUMENT if p is even.
  * @retval PVDA_STATUS_SIZE_MISMATCH unless sk has the nn and k of the key layout.
  */
-int pvda_autokey_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaAutokey* res, const PvdaGlweSkPrep* sk, int64_t p,
-                        const PvdaNoise* noise);
+PVDA_API int pvda_autokey_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaAutokey* res, const PvdaGlweSkPrep* sk,
+                                 int64_t p, const PvdaNoise* noise);
 
 /**
  * @brief res = auto_p(a), a GLWE of auto_p of the message of a under the same key. res has the layout of the key and
  * may be a.
  */
-int pvda_glwe_automorphism(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
-                           const PvdaAutokey* key);
+PVDA_API int pvda_glwe_automorphism(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
+                                    const PvdaAutokey* key);
 
 /** @brief Automorphism keys indexed by p, owned by the set. */
 typedef struct pvda_autokey_set
@@ -93,10 +95,10 @@ typedef struct pvda_autokey_set
 } PvdaAutokeySet;
 
 /** @brief Allocates an empty set for p < size. @return NULL on failure. */
-PvdaAutokeySet* pvda_autokey_set_new(uint64_t size);
+PVDA_API PvdaAutokeySet* pvda_autokey_set_new(uint64_t size);
 
 /** @brief Frees a set and the keys it holds, before their backend is freed. Accepts NULL. */
-void pvda_autokey_set_free(PvdaAutokeySet* a);
+PVDA_API void pvda_autokey_set_free(PvdaAutokeySet* a);
 
 /**
  * @brief Adds key to set at index key->p, freeing another key already there. The set then owns key. A key of the set
@@ -104,10 +106,10 @@ void pvda_autokey_set_free(PvdaAutokeySet* a);
  * @retval PVDA_STATUS_INVALID_ARGUMENT if key->p is not in [1, size): the set no longer holds key and the caller keeps
  * it.
  */
-int pvda_autokey_set_add(PvdaAutokeySet* set, PvdaAutokey* key);
+PVDA_API int pvda_autokey_set_add(PvdaAutokeySet* set, PvdaAutokey* key);
 
 /** @brief The key of set for p, or NULL if there is none. */
-const PvdaAutokey* pvda_autokey_set_get(const PvdaAutokeySet* set, int64_t p);
+PVDA_API const PvdaAutokey* pvda_autokey_set_get(const PvdaAutokeySet* set, int64_t p);
 
 /** @brief GGSW encryptions of -s_j for each polynomial j of a key, used by pvda_ggsw_expand. */
 typedef struct pvda_ggsw_ksk
@@ -123,17 +125,17 @@ typedef struct pvda_ggsw_ksk
  * @return NULL if params is not a valid layout, params->row.nn differs from the ring dimension of be, or the
  * allocation fails.
  */
-PvdaGgswKsk* pvda_ggsw_ksk_new(const PvdaBackend* be, const PvdaGgswParams* params);
+PVDA_API PvdaGgswKsk* pvda_ggsw_ksk_new(const PvdaBackend* be, const PvdaGgswParams* params);
 
 /** @brief Frees the ciphertexts, before their backend is freed. Accepts NULL. */
-void pvda_ggsw_ksk_free(PvdaGgswKsk* a);
+PVDA_API void pvda_ggsw_ksk_free(PvdaGgswKsk* a);
 
 /**
  * @brief res = GGSW encryptions of -s_j under sk, for j < res->k.
  * @retval PVDA_STATUS_SIZE_MISMATCH unless sk has the nn and k of res->params.row.
  */
-int pvda_ggsw_ksk_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaGgswKsk* res, const PvdaGlweSkPrep* sk,
-                         const PvdaNoise* noise);
+PVDA_API int pvda_ggsw_ksk_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaGgswKsk* res, const PvdaGlweSkPrep* sk,
+                                  const PvdaNoise* noise);
 
 #ifdef __cplusplus
 }

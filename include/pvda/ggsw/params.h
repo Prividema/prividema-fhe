@@ -8,6 +8,7 @@
 
 #include <stdint.h>
 
+#include "pvda/common/api.h"
 #include "pvda/glwe/params.h"
 
 #ifdef __cplusplus
@@ -31,10 +32,10 @@ typedef struct pvda_ggsw_params
  * @retval PVDA_STATUS_INVALID_ARGUMENT if in or row is not a layout of pvda_glwe_params_init, in and row have
  * different nn, or in.k > row.k.
  */
-int pvda_ggsw_params_init(PvdaGgswParams* res, const PvdaGlweParams* in, const PvdaGlweParams* row);
+PVDA_API int pvda_ggsw_params_init(PvdaGgswParams* res, const PvdaGlweParams* in, const PvdaGlweParams* row);
 
 /** @brief 1 if a and b describe the same layout, 0 otherwise. */
-int pvda_ggsw_params_is_equal(const PvdaGgswParams* a, const PvdaGgswParams* b);
+PVDA_API int pvda_ggsw_params_is_equal(const PvdaGgswParams* a, const PvdaGgswParams* b);
 
 /**
  * @brief Layout of a gadget ciphertext: nb_limbs GLWE rows of layout row, row i encrypting m * 2^(-log2_base * (i+1)).
@@ -53,10 +54,11 @@ typedef struct pvda_gadget_params
  * @retval PVDA_STATUS_INVALID_ARGUMENT unless row is a layout of pvda_glwe_params_init, 1 <= log2_base <= 63 and
  * nb_limbs >= 1.
  */
-int pvda_gadget_params_init(PvdaGadgetParams* res, const PvdaGlweParams* row, uint64_t log2_base, uint64_t nb_limbs);
+PVDA_API int pvda_gadget_params_init(PvdaGadgetParams* res, const PvdaGlweParams* row, uint64_t log2_base,
+                                     uint64_t nb_limbs);
 
 /** @brief 1 if a and b describe the same layout, 0 otherwise. */
-int pvda_gadget_params_is_equal(const PvdaGadgetParams* a, const PvdaGadgetParams* b);
+PVDA_API int pvda_gadget_params_is_equal(const PvdaGadgetParams* a, const PvdaGadgetParams* b);
 
 #ifdef __cplusplus
 }

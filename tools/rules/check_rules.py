@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Checks the project rules that the compiler does not: naming, portability and layering.
 
-    tools/rules/check_rules.py [--nm LIB ...] [--update-baseline]
+    tools/rules/check_rules.py [--nm OBJECT ...] [--exports SHARED_LIB] [--update-baseline]
 
 Rules (see docs/GUIDELINES.md):
   naming    every identifier declared in a public header follows the naming grammar, with words from
-            tools/rules/vocabulary.txt; with --nm, every symbol our libraries export has the pvda_/pvdai_ prefix
+            tools/rules/vocabulary.txt; with --nm, every global symbol of our objects has the pvda_/pvdai_ prefix
+  api       every public function is marked PVDA_API, and pvda/pvda.h includes every public header; with
+            --exports, the shared library exports exactly the functions of the public headers
   portable  no compiler- or OS-specific construct outside the files allowed to hold them (compat, impls)
   layers    each file includes only headers of its own layer or of the layers below it; private headers stay
             in their layer; third-party headers stay in the adapter's backend implementations
@@ -17,6 +19,7 @@ baseline, and on a baseline entry that no longer happens, so the baseline can on
 
 import argparse
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -47,9 +50,12 @@ TEST_LAYERS = [
     ("schemes", ["tests/heint/", "tests/hefp/", "tests/hebits/"]),
 ]
 
+# Includes every public header, for the users of the library: its own sources never include it
+UMBRELLA = "include/pvda/pvda.h"
+
 # Where non-portable constructs and third-party headers are allowed
-PLATFORM_FILES = {"src/common/compat_internal.h", "src/common/compat.c", "tests/harness/pvda_test.h",
-                  "tests/harness/capture.c"}
+PLATFORM_FILES = {"include/pvda/common/api.h", "src/common/compat_internal.h", "src/common/compat.c",
+                  "tests/harness/pvda_test.h", "tests/harness/capture.c"}
 BACKEND_IMPL_PREFIXES = ["src/adapter/impls/"]
 
 C17_HEADERS = {
@@ -192,6 +198,8 @@ def check_layers():
                 found.add(f"layers\t{r}\tincludes {kind}{name}{'>' if kind == '<' else kind}, not ours or standard C")
                 continue
             target_layer = layer_of(target, LAYERS)
+            if target == UMBRELLA and own_layer is not None:
+                found.add(f"layers\t{r}\tincludes {target}, which is for the users of the library")
             if target_layer is None:
                 continue  # test utilities and the harness: only tests include them
             if own_layer is not None:
@@ -204,6 +212,53 @@ def check_layers():
             elif r.startswith("examples/") and target.endswith("_internal.h"):
                 found.add(f"layers\t{r}\tincludes internal header {target}: examples use the public API only")
     return found
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------------------------------------------
+
+def check_api(shared_lib, nm_tool):
+    found, functions = set(), set()
+    listed = set(re.findall(r'^#include "([^"]+)"', (ROOT / UMBRELLA).read_text(), re.M))
+    for h in our_files((".h",)):
+        r = rel(h)
+        if not r.startswith("include/") or r == UMBRELLA:
+            continue
+        if r[len("include/"):] not in listed:
+            found.add(f"api\t{UMBRELLA}\tdoes not include {r}")
+        code = strip_comments_and_strings(h.read_text())
+        for kind, name in declared_names(code):
+            if kind != "function":
+                continue
+            functions.add(name)
+            if not re.search(rf"\bPVDA_API\b[^;{{}}]*\b{name}\s*\(", code):
+                found.add(f"api\t{r}\tfunction {name} is not marked PVDA_API")
+        if re.search(r"\bextern\b(?!\s*\")", code):
+            found.add(f"api\t{r}\tdeclares an extern variable or function: the public API has PVDA_API functions only")
+    if shared_lib:
+        exported = set(global_symbols(shared_lib, nm_tool, dynamic=True))
+        where = Path(shared_lib).name
+        found |= {f"api\t{where}\texports {s}, which no public header declares" for s in exported - functions}
+        found |= {f"api\t{where}\tdoes not export the public function {s}" for s in functions - exported}
+    return found
+
+
+def global_symbols(binary, nm_tool, dynamic=False):
+    """The global symbols a binary defines, without those reserved for the implementation (sanitizers, compiler)."""
+    args = [nm_tool, "-g", "--defined-only"] + (["-D"] if dynamic and sys.platform != "darwin" else [])
+    out = subprocess.run(args + [binary], capture_output=True, text=True)
+    if out.returncode != 0:
+        raise RuntimeError(f"cannot read the symbols of {binary}: {out.stderr.strip()}")
+    for line in out.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 3 or parts[1] not in "TDBRCS":
+            continue
+        sym = parts[2]
+        if sys.platform == "darwin" and sym.startswith("_"):
+            sym = sym[1:]
+        if not sym.startswith("__"):
+            yield sym
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -311,7 +366,7 @@ def declared_names(code):
                 yield ("function", m.group(1))
 
 
-def check_naming(nm_libs):
+def check_naming(nm_libs, nm_tool):
     vocab = load_vocabulary()
     known = set().union(*vocab.values())
     found = set()
@@ -340,19 +395,7 @@ def check_naming(nm_libs):
             if problem:
                 found.add(f"naming\t{r}\t{kind} {name}: {problem}")
     for lib in nm_libs:
-        out = subprocess.run(["nm", "-g", "--defined-only", lib], capture_output=True, text=True)
-        if out.returncode != 0:
-            print(f"warning: cannot read the symbols of {lib}: {out.stderr.strip()}", file=sys.stderr)
-            continue
-        for line in out.stdout.splitlines():
-            parts = line.split()
-            if len(parts) < 3 or parts[1] not in "TDBRCS":
-                continue
-            sym = parts[2]
-            if sys.platform == "darwin" and sym.startswith("_"):
-                sym = sym[1:]
-            if sym.startswith("__"):
-                continue  # reserved for the implementation (sanitizer and compiler runtime symbols)
+        for sym in global_symbols(lib, nm_tool):
             if not re.match(r"pvdai?_", sym):
                 found.add(f"naming\t{Path(lib).name}\texported symbol {sym} without the pvda_/pvdai_ prefix")
     return found
@@ -362,12 +405,15 @@ def check_naming(nm_libs):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--nm", nargs="*", default=[], metavar="LIB", help="libraries whose exported symbols to check")
+    ap.add_argument("--nm", nargs="*", default=[], metavar="OBJECT", help="objects whose global symbols to check")
+    ap.add_argument("--nm-tool", default="nm", metavar="PATH", help="the nm program")
+    ap.add_argument("--exports", metavar="LIB", help="shared library whose exported symbols to check")
     ap.add_argument("--update-baseline", action="store_true", help="rewrite the baseline with today's violations")
-    # CMake passes an empty argument when a generator expression expands to nothing (Release builds)
-    args = ap.parse_args([a for a in sys.argv[1:] if a])
+    args = ap.parse_args()
+    if (args.nm or args.exports) and not shutil.which(args.nm_tool):
+        ap.error(f"{args.nm_tool} not found: --nm and --exports need it")
 
-    found = check_portable() | check_layers() | check_naming(args.nm)
+    found = check_portable() | check_layers() | check_naming(args.nm, args.nm_tool) | check_api(args.exports, args.nm_tool)
     # Without --nm (the CI rules job), symbol entries of the baseline can't be checked: keep them aside
     baseline = set()
     if BASELINE.exists():

@@ -25,7 +25,7 @@ The library is organized into the following main layers:
 
 - Backend: This layer provides an abstraction over the underlying computational libraries and hardware used for performance-critical operations.
 It is responsible for heavy optimizations such as FFT/NTT computations and external products.
-At present, the library supports the spqlios-arithmetic spqlios-arithmetic backend, with future extensions planned for GPU- and FPGA-based acceleration from WP5.
+At present, the library supports the spqlios-arithmetic backend.
 The layer also provides random number generation, since generating it efficiently is a platform-dependent problem.
 - Common: This layer contains utility code and shared functions that are not specific to any particular FHE scheme or cryptographic construction,
 such as logging, error handling, and general helper functions.

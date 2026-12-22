@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.os }} ${{ matrix.cc }} ${{ matrix.build_type }}${{ matrix.openssl == 'ON' && ' OpenSSL' || '' }}
+    name: ${{ matrix.os }} ${{ matrix.cc }} ${{ matrix.build_type }}${{ matrix.openssl == 'ON' && ' OpenSSL' || '' }}${{ matrix.shared == 'ON' && ' shared' || '' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -27,10 +27,12 @@ jobs:
         cc: [gcc, clang]
         build_type: [Debug, Release]
         openssl: ['OFF']
+        shared: ['OFF']
         include:
-          - {os: macos-15, cc: clang, build_type: Debug, openssl: 'OFF'}
-          - {os: macos-15, cc: clang, build_type: Release, openssl: 'OFF'}
-          - {os: ubuntu-24.04, cc: gcc, build_type: Debug, openssl: 'ON'}
+          - {os: macos-15, cc: clang, build_type: Debug, openssl: 'OFF', shared: 'OFF'}
+          - {os: macos-15, cc: clang, build_type: Release, openssl: 'OFF', shared: 'OFF'}
+          - {os: ubuntu-24.04, cc: gcc, build_type: Debug, openssl: 'ON', shared: 'OFF'}
+          - {os: ubuntu-24.04, cc: gcc, build_type: Release, openssl: 'OFF', shared: 'ON'}
     env:
       CC: ${{ matrix.cc }}
     steps:
@@ -49,6 +51,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
           -DPVDA_WARNINGS_AS_ERRORS=ON
           -DOPENSSL_BACKEND=${{ matrix.openssl }}
+          -DBUILD_SHARED_LIBS=${{ matrix.shared }}
       - name: Build
         run: cmake --build build
       - name: Test

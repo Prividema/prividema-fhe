@@ -11,5 +11,5 @@ pvda_add_test_runner(test_ggsw
         test_glwegadget_encrypt.c
         test_glwegadget_half_product.c
         test_trace_expand.c
-    LIBRARIES PVDA_UTEST_UTILS PVDA_GGSW
+    LIBRARIES PVDA_UTEST_UTILS
 )

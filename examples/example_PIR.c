@@ -7,20 +7,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "pvda/adapter/backend.h"
-#include "pvda/common/log.h"
-#include "pvda/ggsw/expand.h"
-#include "pvda/ggsw/gadget.h"
-#include "pvda/ggsw/ggsw.h"
-#include "pvda/ggsw/key.h"
-#include "pvda/ggsw/params.h"
-#include "pvda/glwe/dft.h"
-#include "pvda/glwe/glwe.h"
-#include "pvda/glwe/params.h"
-#include "pvda/glwe/sk.h"
-#include "pvda/hebits/cmux.h"
-#include "pvda/poly/biv.h"
-#include "pvda/poly/univ.h"
+#include "pvda/pvda.h"
 
 // Error handling of this example: print a message and jump to a cleanup label
 #define CHECK_ALLOC_LABEL(ptr, m, label)         \

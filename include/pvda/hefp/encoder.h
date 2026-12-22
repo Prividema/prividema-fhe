@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "pvda/adapter/backend.h"
+#include "pvda/common/api.h"
 #include "pvda/common/complex.h"
 #include "pvda/types/poly.h"
 
@@ -26,10 +27,10 @@ typedef struct pvda_hefp_encoder PvdaHefpEncoder;
  *
  * @return NULL if nn is invalid or the allocation fails.
  */
-PvdaHefpEncoder* pvda_hefp_encoder_new(uint64_t nn);
+PVDA_API PvdaHefpEncoder* pvda_hefp_encoder_new(uint64_t nn);
 
 /** @brief Frees an encoder. Accepts NULL. */
-void pvda_hefp_encoder_free(PvdaHefpEncoder* a);
+PVDA_API void pvda_hefp_encoder_free(PvdaHefpEncoder* a);
 
 /**
  * @brief res = 2^log2_scale · p mod 1, for the real polynomial p whose slots are the given values.
@@ -41,16 +42,16 @@ void pvda_hefp_encoder_free(PvdaHefpEncoder* a);
  * @param log2_scale Negative to leave room above the message: a coefficient outside of [-1/2, 1/2) once scaled wraps
  *                   around. At most 2^30 in absolute value
  */
-int pvda_hefp_encode(const PvdaBackend* be, const PvdaBivView* res, const PvdaHefpEncoder* encoder,
-                     const PvdaComplex* slots, uint64_t nb_slots, int64_t log2_scale);
+PVDA_API int pvda_hefp_encode(const PvdaBackend* be, const PvdaBivView* res, const PvdaHefpEncoder* encoder,
+                              const PvdaComplex* slots, uint64_t nb_slots, int64_t log2_scale);
 
 /**
  * @brief Inverse of pvda_hefp_encode, for the same nb_slots and log2_scale.
  *
  * The coefficients of a that an encoding of nb_slots values leaves at zero are ignored.
  */
-int pvda_hefp_decode(const PvdaBackend* be, PvdaComplex* slots, const PvdaHefpEncoder* encoder, const PvdaBivView* a,
-                     uint64_t nb_slots, int64_t log2_scale);
+PVDA_API int pvda_hefp_decode(const PvdaBackend* be, PvdaComplex* slots, const PvdaHefpEncoder* encoder,
+                              const PvdaBivView* a, uint64_t nb_slots, int64_t log2_scale);
 
 #ifdef __cplusplus
 }

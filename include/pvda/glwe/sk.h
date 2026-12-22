@@ -10,6 +10,7 @@
 
 #include "pvda/adapter/backend.h"
 #include "pvda/adapter/rng.h"
+#include "pvda/common/api.h"
 #include "pvda/glwe/params.h"
 #include "pvda/types/poly.h"
 
@@ -36,41 +37,41 @@ typedef struct pvda_glwe_sk_prep
 } PvdaGlweSkPrep;
 
 /** @brief Allocates a zero key of params->k polynomials of params->nn coefficients. @return NULL on failure. */
-PvdaGlweSk* pvda_glwe_sk_new(const PvdaGlweParams* params);
+PVDA_API PvdaGlweSk* pvda_glwe_sk_new(const PvdaGlweParams* params);
 
 /** @brief Wipes and frees a key. Accepts NULL. */
-void pvda_glwe_sk_free(PvdaGlweSk* sk);
+PVDA_API void pvda_glwe_sk_free(PvdaGlweSk* sk);
 
 /** @brief Coefficients uniform in [-2^(nb_bits-1), 2^(nb_bits-1)). */
-int pvda_glwe_sk_sample_uniform(PvdaRng* rng, PvdaGlweSk* sk, uint64_t nb_bits);
+PVDA_API int pvda_glwe_sk_sample_uniform(PvdaRng* rng, PvdaGlweSk* sk, uint64_t nb_bits);
 
 /** @brief Coefficients uniform in {0, 1}. */
-int pvda_glwe_sk_sample_binary(PvdaRng* rng, PvdaGlweSk* sk);
+PVDA_API int pvda_glwe_sk_sample_binary(PvdaRng* rng, PvdaGlweSk* sk);
 
 /** @brief Coefficients uniform in {-1, 0, 1}. */
-int pvda_glwe_sk_sample_ternary(PvdaRng* rng, PvdaGlweSk* sk);
+PVDA_API int pvda_glwe_sk_sample_ternary(PvdaRng* rng, PvdaGlweSk* sk);
 
 /** @brief Polynomial j of sk, a view into its memory. An empty view (NULL ptr) if j >= k. */
-PvdaZnx pvda_glwe_sk_get_poly(const PvdaGlweSk* sk, uint64_t j);
+PVDA_API PvdaZnx pvda_glwe_sk_get_poly(const PvdaGlweSk* sk, uint64_t j);
 
 /**
  * @brief Allocates a prepared key for params->k polynomials of params->nn coefficients.
  * @return NULL if params->nn differs from the ring dimension of be, or the allocation fails.
  */
-PvdaGlweSkPrep* pvda_glwe_sk_prep_new(const PvdaBackend* be, const PvdaGlweParams* params);
+PVDA_API PvdaGlweSkPrep* pvda_glwe_sk_prep_new(const PvdaBackend* be, const PvdaGlweParams* params);
 
 /** @brief Wipes the host coefficients of a prepared key and frees it, before its backend is freed. Accepts NULL. */
-void pvda_glwe_sk_prep_free(PvdaGlweSkPrep* sk);
+PVDA_API void pvda_glwe_sk_prep_free(PvdaGlweSkPrep* sk);
 
 /** @brief res = sk, prepared. */
-int pvda_glwe_sk_prepare(const PvdaBackend* be, PvdaGlweSkPrep* res, const PvdaGlweSk* sk);
+PVDA_API int pvda_glwe_sk_prepare(const PvdaBackend* be, PvdaGlweSkPrep* res, const PvdaGlweSk* sk);
 
 /** @brief Polynomial j of sk, prepared. NULL if j >= k. */
-const PvdaZnxPrep* pvda_glwe_sk_prep_get_poly(const PvdaGlweSkPrep* sk, uint64_t j);
+PVDA_API const PvdaZnxPrep* pvda_glwe_sk_prep_get_poly(const PvdaGlweSkPrep* sk, uint64_t j);
 
 /** @brief Coefficients of polynomial j of sk, a view into its memory, to be read only. An empty view (NULL ptr) if
  * j >= k. */
-PvdaZnx pvda_glwe_sk_prep_get_coef(const PvdaGlweSkPrep* sk, uint64_t j);
+PVDA_API PvdaZnx pvda_glwe_sk_prep_get_coef(const PvdaGlweSkPrep* sk, uint64_t j);
 
 #ifdef __cplusplus
 }

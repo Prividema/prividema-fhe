@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pvda/common/api.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -71,17 +73,17 @@ typedef struct pvda_rng PvdaRng;
  *
  * @retval 1 if the implementation is available, 0 otherwise.
  */
-int pvda_rng_is_available(PvdaRngType type);
+PVDA_API int pvda_rng_is_available(PvdaRngType type);
 
 /** @brief The default RNG type: PVDA_RNG_OPENSSL if available, PVDA_RNG_CPU otherwise. */
-PvdaRngType pvda_rng_get_default_type(void);
+PVDA_API PvdaRngType pvda_rng_get_default_type(void);
 
 /**
  * @brief Generates a fresh seed from the randomness source of the operating system.
  *
  * Save it to reproduce the random stream later with pvda_rng_new.
  */
-int pvda_seed_sample(PvdaSeed* seed);
+PVDA_API int pvda_seed_sample(PvdaSeed* seed);
 
 // =============================================
 // |                                           |
@@ -100,16 +102,16 @@ int pvda_seed_sample(PvdaSeed* seed);
  *
  * @return The RNG, or NULL if type is not available or the initialization fails.
  */
-PvdaRng* pvda_rng_new(PvdaRngType type, const PvdaSeed* seed);
+PVDA_API PvdaRng* pvda_rng_new(PvdaRngType type, const PvdaSeed* seed);
 
 /** @brief Frees an RNG and wipes its state. Accepts NULL. */
-void pvda_rng_free(PvdaRng* rng);
+PVDA_API void pvda_rng_free(PvdaRng* rng);
 
 /** @brief Returns the implementation of an RNG. */
-PvdaRngType pvda_rng_get_type(const PvdaRng* rng);
+PVDA_API PvdaRngType pvda_rng_get_type(const PvdaRng* rng);
 
 /** @retval 1 if the RNG is seeded (deterministic), 0 if it draws from the system source. */
-int pvda_rng_is_seeded(const PvdaRng* rng);
+PVDA_API int pvda_rng_is_seeded(const PvdaRng* rng);
 
 // =============================================
 // |                                           |
@@ -118,24 +120,24 @@ int pvda_rng_is_seeded(const PvdaRng* rng);
 // =============================================
 
 /** @brief Fills buf with n uniformly random bytes. */
-int pvda_rng_sample_bytes(PvdaRng* rng, void* buf, size_t n);
+PVDA_API int pvda_rng_sample_bytes(PvdaRng* rng, void* buf, size_t n);
 
 /**
  * @brief Samples n integers uniformly in [-2^(nb_bits-1), 2^(nb_bits-1)).
  *
  * @pre 1 <= nb_bits <= 64 (returns PVDA_STATUS_INVALID_ARGUMENT otherwise). With nb_bits = 64, all int64_t values are possible.
  */
-int pvda_rng_sample_uniform_pow2(PvdaRng* rng, int64_t* res, uint64_t n, uint64_t nb_bits);
+PVDA_API int pvda_rng_sample_uniform_pow2(PvdaRng* rng, int64_t* res, uint64_t n, uint64_t nb_bits);
 
 /**
  * @brief Samples n integers uniformly in [low, high] (both included), without bias (rejection sampling).
  *
  * @pre low <= high (returns PVDA_STATUS_INVALID_ARGUMENT otherwise). The full int64_t range is allowed.
  */
-int pvda_rng_sample_uniform(PvdaRng* rng, int64_t* res, uint64_t n, int64_t low, int64_t high);
+PVDA_API int pvda_rng_sample_uniform(PvdaRng* rng, int64_t* res, uint64_t n, int64_t low, int64_t high);
 
 /** @brief Samples n integers uniformly in {0, 1}. */
-int pvda_rng_sample_binary(PvdaRng* rng, int64_t* res, uint64_t n);
+PVDA_API int pvda_rng_sample_binary(PvdaRng* rng, int64_t* res, uint64_t n);
 
 /**
  * @brief Samples n integers from the centered binomial distribution of parameter eta.
@@ -144,7 +146,7 @@ int pvda_rng_sample_binary(PvdaRng* rng, int64_t* res, uint64_t n);
  * B(2 * eta, 1/2) - eta. The samples lie in [-eta, eta], with mean 0 and variance eta / 2.
  * eta = 0 gives only zeros. The cost is O(eta) random bits per sample.
  */
-int pvda_rng_sample_binomial(PvdaRng* rng, int64_t* res, uint64_t n, uint64_t eta);
+PVDA_API int pvda_rng_sample_binomial(PvdaRng* rng, int64_t* res, uint64_t n, uint64_t eta);
 
 /**
  * @brief Samples n reals from the normal distribution of mean mu and standard deviation sigma.
@@ -153,7 +155,7 @@ int pvda_rng_sample_binomial(PvdaRng* rng, int64_t* res, uint64_t n, uint64_t et
  *
  * @pre sigma >= 0, mu and sigma finite (returns PVDA_STATUS_INVALID_ARGUMENT otherwise).
  */
-int pvda_rng_sample_normal(PvdaRng* rng, double* res, uint64_t n, double mu, double sigma);
+PVDA_API int pvda_rng_sample_normal(PvdaRng* rng, double* res, uint64_t n, double mu, double sigma);
 
 #ifdef __cplusplus
 }

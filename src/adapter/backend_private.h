@@ -5,8 +5,8 @@
 #include <stdint.h>
 
 #include "adapter/backend_internal.h"
+#include "common/scratch_internal.h"
 #include "pvda/adapter/backend.h"
-#include "pvda/common/scratch.h"
 #include "pvda/types/poly.h"
 
 /**
