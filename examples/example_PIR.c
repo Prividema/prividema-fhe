@@ -216,11 +216,7 @@ int prepare_column(const PvdaBackend* module, int64_t column, const PvdaGlwePara
 		if (columns_prep[0] == NULL)
 		{
 			columns_prep[0] = pvda_biv_prep_new(module, total_depth);
-			// We do not need to do memset to 0 at this point since new_biv_prep_custom_params already
-			// sets the data to 0
-			// Unsure if this will change in the future for performance reasons
-			// In any case, writing to a prepared polynomial directly might not be supported in platforms
-			// where prepared elements, for example, reside in a GPU, etc.
+			// pvda_biv_prep_new sets the data to 0
 			if (columns_prep[0] == 0)
 			{
 				fprintf(stderr, "error: prepare column 0-column allocation failed\n");
@@ -275,10 +271,6 @@ int onionpir_server(const PvdaBackend* module, const PvdaGgswParams* ggsw_trace_
 	// using that we can convert MATRIX_ROWS vector x matrix products plus (MATRIX_ROWS - 1) additions in the DFT domain
 	// into a single vector x matrix product, with the dimension of both the matrix and vector being MATRIX_ROWS times as large
 	// The theoretical complexity is the same, but reducing it to one operation instead of many can allow for easier optimisation.
-	//
-	// For example, due to spqlios not having (at present) implementations for addition in the DFT space, we would have had to
-	// convert the results of each half-product (vector-matrix product) into coefficient space for aggregation,
-	// requiring us to do MATRIX_ROWS DFT-to-coefficient domain conversions instead of a single one at the end
 	PvdaGadgetPrep* glwegad_trace = pvda_gadget_prep_new(module, &mega_params);
 
 	// Temporary DFT glwe for the result for each column

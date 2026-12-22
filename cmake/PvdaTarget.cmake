@@ -10,7 +10,7 @@ set(PVDA_WARNING_FLAGS -Wall -Wextra -Wpedantic -Wvla -Wformat=2 -Wshadow -Wcast
 # pvda_set_strict(<target>)
 #
 # Strict ISO C17 (no compiler extensions, no variable-length arrays), the project's warning set, and UBSan
-# when ENABLE_UBSAN is on.
+# when PVDA_ENABLE_UBSAN is on.
 function(pvda_set_strict target)
   set_target_properties(${target} PROPERTIES
       C_STANDARD 17
@@ -22,7 +22,7 @@ function(pvda_set_strict target)
     if(PVDA_WARNINGS_AS_ERRORS)
       target_compile_options(${target} PRIVATE -Werror)
     endif()
-    if(ENABLE_UBSAN)
+    if(PVDA_ENABLE_UBSAN)
       target_compile_options(${target} PRIVATE -fsanitize=undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
     endif()
   endif()

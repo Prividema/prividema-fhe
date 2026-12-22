@@ -38,14 +38,14 @@ A single header gives the whole public API, in C and in C++:
 #include <pvda/pvda.h>
 ```
 
-Each module's header can also be included on its own, for example `pvda/glwe/glwe.h`. `libpvda` contains spqlios-arithmetic. Its other dependencies (the math library, and OpenSSL with `OPENSSL_BACKEND`) are linked by the CMake target. The repository can also be added to a project with `add_subdirectory`, which gives the same `pvda::pvda` target and by default does not build the tests and examples.
+Each module's header can also be included on its own, for example `pvda/glwe/glwe.h`. `libpvda` contains spqlios-arithmetic. Its other dependencies (the math library, and OpenSSL with `PVDA_OPENSSL_BACKEND`) are linked by the CMake target. The repository can also be added to a project with `add_subdirectory`, which gives the same `pvda::pvda` target and by default does not build the tests and examples.
 
 ## To compile and run
 
 An example of how to build the library and run the tests:
 
 ```bash
-cmake -S . -B build -DBUILD_TESTS=ON;
+cmake -S . -B build -DPVDA_BUILD_TESTS=ON;
 cmake --build build;
 ctest --test-dir build --output-on-failure
 ```
@@ -58,15 +58,15 @@ ON/OFF options:
 
 - `BUILD_SHARED_LIBS`: Builds `libpvda` as a shared library, which exports only the public functions.
 - `PVDA_INSTALL`: Adds the library, its headers and its CMake package to the install target.
-- `BUILD_TESTS`: Build the test files.
-- `ENABLE_ASAN` : Builds everything with AddressSanitizer. Leak detection (`ASAN_OPTIONS=detect_leaks=1`) depends on the toolchain: Apple's clang does not support it, upstream LLVM does.
-- `ENABLE_UBSAN`: Builds the library's code with UndefinedBehaviorSanitizer.
+- `PVDA_BUILD_TESTS`: Build the test files.
+- `PVDA_ENABLE_ASAN` : Builds everything with AddressSanitizer. Leak detection (`ASAN_OPTIONS=detect_leaks=1`) depends on the toolchain: Apple's clang does not support it, upstream LLVM does.
+- `PVDA_ENABLE_UBSAN`: Builds the library's code with UndefinedBehaviorSanitizer.
 - `PVDA_WARNINGS_AS_ERRORS`: Turns warnings in the library's code into errors.
-- `BUILD_DOCS` : Build the Documentation.
-- `BUILD_EXAMPLES`: Build the example executables
-- `BUILD_BENCHMARKS`: Build the benchmarks (requires C++ compiler)
-- `BUILD_NATIVE`: Enables -march=native optimisations, makes output NON-portable
-- `PROFILING_OPTIONS`: Adds debugging options and info even in Release builds, intended for profiling traces
+- `PVDA_BUILD_DOCS` : Build the Documentation.
+- `PVDA_BUILD_EXAMPLES`: Build the example executables
+- `PVDA_BUILD_BENCHMARKS`: Build the benchmarks (requires C++ compiler)
+- `PVDA_BUILD_NATIVE`: Enables -march=native optimisations, makes output NON-portable
+- `PVDA_PROFILING_OPTIONS`: Adds debugging options and info even in Release builds, intended for profiling traces
 
 ### Running the tests
 
@@ -89,4 +89,4 @@ The suites of every module above `common` also run, as `<runner>/remote/<suite>`
 
 - `tools/format.sh --check`: formatting, with clang-format 23 (`tools/format.sh` reformats).
 - `tools/rules/check_rules.py`: naming, portability, layering, public API and test rules. Known violations are listed in `tools/rules/baseline.txt`, which may only shrink. It also runs as the `rules` CTest test.
-- Builds with `-DPVDA_WARNINGS_AS_ERRORS=ON`, and a test run with `-DENABLE_ASAN=ON -DENABLE_UBSAN=ON`.
+- Builds with `-DPVDA_WARNINGS_AS_ERRORS=ON`, and a test run with `-DPVDA_ENABLE_ASAN=ON -DPVDA_ENABLE_UBSAN=ON`.

@@ -187,17 +187,56 @@ PVDA_TEST_P(hebits_cmux, selects_and_allows_aliasing, PvdaTstParams, hebits_para
 	DELETE_PVDA_PARAMS_GGSW;
 }
 
+// With noiseless ciphertexts, the error is the rounding of b - a to the limbs of the selector: one rounding, of variance
+// 1/12 of a unit squared per digit, when b - a is normalized with all its limbs
+PVDA_TEST(hebits_cmux, normalized_difference_is_rounded_once)
+{
+	enum { NN = 256, PAIRS = 32 };
+	PvdaBackend* module = pvda_test_backend(NN);
+	PvdaSeed seed       = {{5}};
+	pvda_test_set_rng(PVDA_RNG_CPU, &seed);
+	PvdaGlweParams row = pvda_test_glwe_params(NN, 1, 7, 12), in = pvda_test_glwe_params(NN, 1, 7, 6);
+	PvdaGgswParams params;
+	PVDA_ASSERT(pvda_ggsw_params_init(&params, &in, &row) == 0);
+	Ctx c        = ctx_new(module, &params, &pvda_test_no_noise, 2 * PAIRS);
+	PvdaBiv* dec = pvda_biv_new(module, row.nb_limbs_mask, row.log2_base);
+	PvdaTnx* tnx = pvda_tnx_new(NN);
+	PVDA_ASSERT(dec && tnx);
+	double sum = 0;
+	for (int i = 0; i < PAIRS; ++i)
+	{
+		const PvdaGlweView *a = &c.views[2 * i], *b = &c.views[2 * i + 1];
+		PVDA_ASSERT(pvda_hebits_cmux(module, &c.res->v, a, b, c.bit[1], 1) == 0);
+		PVDA_ASSERT(pvda_glwe_decrypt(module, &dec->v, c.sk, &c.res->v) == 0);
+		PVDA_ASSERT(pvda_biv_to_tnx(module, tnx, &dec->v, 0) == 0);
+		for (int j = 0; j < NN; ++j)
+		{
+			double err = ldexp((double)(int64_t)(tnx->ptr[j] - c.m[2 * i + 1]->ptr[j]), -64);
+			sum += err * err;
+		}
+	}
+	double unit     = ldexp(1.0, -3 * 7);
+	double expected = unit * unit / 12 * (NN * 2.0 / 3 + 1);
+	double ratio    = sqrt(sum / (PAIRS * NN) / expected);
+	PVDA_ASSERT_MSG(ratio > 0.8 && ratio < 1.2, "standard deviation %g times the expected one", ratio);
+	pvda_tnx_free(tnx);
+	pvda_biv_free(dec);
+	ctx_free(&c);
+	pvda_backend_free(module);
+}
+
 PVDA_TEST_P(hebits_cmux, matches_its_definition_for_any_output_size, PvdaTstParams, hebits_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSW(param);
 	Ctx c            = ctx_new(module, params_ggsw, &noise, 2);
-	PvdaGlwe* diff   = pvda_glwe_new(module, &params_ggsw->in);
+	PvdaGlwe* diff   = pvda_glwe_new(module, params_glwe);
 	PvdaGlwe* wanted = pvda_glwe_new(module, params_glwe);
 	PvdaGlwe* out    = pvda_glwe_new(module, params_glwe);
 	PVDA_ASSERT(diff && wanted && out);
 	uint64_t k1 = params_glwe->k + 1;
 	for (int normalize = 0; normalize < 2; ++normalize)
 	{
+		// Without normalization, the product ignores the limbs beyond those of the selector
 		PVDA_ASSERT(pvda_glwe_sub(module, &diff->v, &c.views[1], &c.views[0]) == 0);
 		if (normalize) PVDA_ASSERT(pvda_glwe_normalize(module, &diff->v, &diff->v) == 0);
 		PVDA_ASSERT(pvda_glwe_external_product(module, &wanted->v, &diff->v, c.bit[1]) == 0);

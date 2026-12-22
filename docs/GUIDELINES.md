@@ -72,7 +72,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - Argument order: `(backend, [rng], outputs..., inputs..., options...)`, where options are flags, sizes and other non-object values.
 - Every input is `const`. `const` is never cast away.
 - **Aliasing**: an output may be exactly the same object as an input (same pointer, same layout): `pvda_glwe_add(be, x, x, y)` computes `x += y`. Partial overlap, such as two views with different strides over one buffer, is undefined. A function that cannot support aliasing documents it (`@pre res != a`).
-- No `_inplace` twin of a function that already allows aliasing. `_inplace` names a unary form with no separate output (`pvda_glwe_normalize_inplace(be, x)`). `_acc` names an accumulating form (`res += f(...)`, as in `pvda_glwe_external_product_acc`).
+- No `_inplace` twin of a function that already allows aliasing. `_inplace` names a unary form with no separate output. `_acc` names an accumulating form, `res += f(...)`.
 - One function per operation. The representation (coefficient, DFT, prepared) comes from the argument types, not from variants of the name.
 - No overloading: no `_Generic` dispatch in the public API. The type is spelled in the function name.
 - Parameter sets are immutable values, copied into the objects built from them. State that changes during use (for example the number of limbs in use) lives in the object. Large precomputed data lives in the backend or a context and is referenced, not copied.
@@ -83,16 +83,16 @@ Every public identifier follows one pattern, built from the words listed in `too
 - The caller owns every object it creates with `_new` and frees it with the matching `_free`. `_free` accepts `NULL`.
 - A view borrows memory from another object, has its own type, and is never freed. It must not outlive the object it views.
 - An object never keeps a pointer to an argument after the call returns, unless its documentation says it borrows it.
-- An object allocated by a backend keeps a pointer to it, so the backend is freed after every such object.
+- A backend is freed after every object it allocated.
 - A public function allocates its temporaries itself, through the backend for coefficient and transform-domain memory, so that reusing memory is up to the backend. Inside the library, the adapter functions that need a buffer also accept a `PvdaScratch*` (`common/scratch_internal.h`), with `NULL` meaning that they allocate it.
 - Aligned memory goes through the aligned allocation functions of `compat`.
 - Error handling in a function that allocates uses a single `cleanup:` label. Every pointer released there is initialized to `NULL` before the first jump to it.
 - Secret material (secret keys, their prepared forms, noise, temporaries derived from them) is wiped before it is freed: polynomials and backend memory with their `_free_secure` functions, other memory with the secure-zero function of `compat`.
-- No global mutable state.
+- No global mutable state, except the log callback (`pvda/common/log.h`).
 
 ## Errors
 
-- A function that can fail returns `PvdaStatus`: `PVDA_STATUS_OK` (0) or a negative code (`PVDA_STATUS_ALLOC`, `_INVALID_ARGUMENT`, `_SIZE_MISMATCH`, `_BACKEND`, `_RNG`). A caller that cannot handle a failure returns the callee's status unchanged.
+- A function that can fail returns an `int` that holds a `PvdaStatus`: `PVDA_STATUS_OK` (0) or a negative code (`PVDA_STATUS_ALLOC`, `_INVALID_ARGUMENT`, `_SIZE_MISMATCH`, `_BACKEND`, `_RNG`). A caller that cannot handle a failure returns the callee's status unchanged.
 - A constructor returns `NULL` on failure. A function that cannot fail returns `void` or a value.
 - On failure, outputs are left in an unspecified but freeable state, and nothing leaks.
 - `assert` is only for programmer errors that the public API cannot produce.
@@ -104,7 +104,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - Anything in the DFT or prepared domain, and the number theory it needs (modular arithmetic, primes, roots of unity), goes through the adapter. Arithmetic on plaintexts, such as modulo `t` in `heint`, stays in the scheme.
 - DFT and prepared objects (`PvdaZnxDft`, `PvdaBivDft`, `PvdaZnxPrep`, `PvdaBivPrep`, `PvdaMatPrep`) are opaque outside the adapter's implementations: they are never cast or indexed, and their sizes come from the backend.
 - The coefficient domain is owned by the library: a `PvdaBivView` describes `nb_limbs` limbs of `nn` int64 values, `stride` elements apart, in base `2^log2_base`. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
-- The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Univariate polynomials are host memory. Only the adapter and the polynomial layer read or write bivariate coefficient memory, through backend functions.
+- The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it, except the opaque DFT and prepared polynomials, which are used and freed with the backend that created them. Univariate polynomials are host memory. Only the adapter and the polynomial layer read or write bivariate coefficient memory, through backend functions.
 - Moving data between backends is an explicit copy, with `pvda_biv_copy` or `pvda_glwe_copy` called on the backend of the output. Any other operation whose operands belong to different backends returns `PVDA_STATUS_SIZE_MISMATCH` if their ring dimensions differ, else `PVDA_STATUS_INVALID_ARGUMENT`.
 - Mutable execution state (randomness, temporaries, ordering of asynchronous work) lives in caller-owned objects passed as arguments, such as `PvdaRng`, never in the backend or in globals. Such an object is used by one thread at a time. A backend is read-only after construction and can be shared.
 - Code under `src/adapter/impls/` may be written in another language if it exposes a C interface.

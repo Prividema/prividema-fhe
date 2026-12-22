@@ -6,7 +6,7 @@
 #include "adapter/rng_private.h"
 #include "common/compat_internal.h"
 #include "common/log_internal.h"
-#ifdef OPENSSL_BACKEND
+#ifdef PVDA_OPENSSL_BACKEND
 #include "adapter/impls/rng_openssl.h"
 #endif
 
@@ -23,7 +23,7 @@ int pvda_rng_is_available(PvdaRngType type)
 		case PVDA_RNG_CPU:
 			return 1;
 		case PVDA_RNG_OPENSSL:
-#ifdef OPENSSL_BACKEND
+#ifdef PVDA_OPENSSL_BACKEND
 			return 1;
 #else
 			return 0;
@@ -75,7 +75,7 @@ PvdaRng* pvda_rng_new(PvdaRngType type, const PvdaSeed* seed)
 			status = pvdai_rng_cpu_init(rng, seed);
 			break;
 		case PVDA_RNG_OPENSSL:
-#ifdef OPENSSL_BACKEND
+#ifdef PVDA_OPENSSL_BACKEND
 			status = pvdai_rng_openssl_init(rng, seed);
 #endif
 			break;

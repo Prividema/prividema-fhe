@@ -395,6 +395,9 @@ int pvda_tnx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaTnx
 	PVDA_TRY(pvdai_biv_load(be, res, buf));
 
 cleanup:
+	// a can hold noise or a decryption
+	if (mag_vec) pvdai_mem_zero_secure(mag_vec, sizeof(uint64_t) * a->nn);
+	if (sgn_vec) pvdai_mem_zero_secure(sgn_vec, sizeof(uint8_t) * a->nn);
 	free(mag_vec);
 	free(sgn_vec);
 	free_host_buffer(buf, res);

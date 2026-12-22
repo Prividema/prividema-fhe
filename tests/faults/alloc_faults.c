@@ -1,14 +1,10 @@
 #include "alloc_faults.h"
 
 #include <stddef.h>
-#include <stdint.h>
 #include <stdlib.h>
 #if defined(_WIN32)
 #include <malloc.h>
 #endif
-
-#include "adapter/backend_private.h"
-#include "pvda_test.h"
 
 static int fail_at;
 static int count;
@@ -77,82 +73,3 @@ void* pvda_test_aligned_alloc(size_t alignment, size_t size)
 	return next_fails() ? NULL : track(aligned_alloc(alignment, size));
 }
 #endif
-
-// =============================================
-// |                                           |
-// |            Objects of a backend           |
-// |                                           |
-// =============================================
-
-static PvdaVirtualTable real;
-
-static PvdaZnxDft* faulty_znx_dft_new(const PvdaBackend* be)
-{
-	return next_fails() ? NULL : track(real.znx_dft_new(be));
-}
-
-static PvdaZnxPrep* faulty_znx_prep_new(const PvdaBackend* be)
-{
-	return next_fails() ? NULL : track(real.znx_prep_new(be));
-}
-
-static PvdaBivDft* faulty_biv_dft_new(const PvdaBackend* be, uint64_t size)
-{
-	return next_fails() ? NULL : track(real.biv_dft_new(be, size));
-}
-
-static PvdaBivPrep* faulty_biv_prep_new(const PvdaBackend* be, uint64_t size)
-{
-	return next_fails() ? NULL : track(real.biv_prep_new(be, size));
-}
-
-static PvdaMatPrep* faulty_mat_prep_new(const PvdaBackend* be, uint64_t nrows, uint64_t ncols)
-{
-	return next_fails() ? NULL : track(real.mat_prep_new(be, nrows, ncols));
-}
-
-static void counted_znx_dft_free(const PvdaBackend* be, PvdaZnxDft* a)
-{
-	live--;
-	real.znx_dft_free(be, a);
-}
-
-static void counted_znx_prep_free(const PvdaBackend* be, PvdaZnxPrep* a)
-{
-	live--;
-	real.znx_prep_free(be, a);
-}
-
-static void counted_biv_dft_free(const PvdaBackend* be, PvdaBivDft* a)
-{
-	live--;
-	real.biv_dft_free(be, a);
-}
-
-static void counted_biv_prep_free(const PvdaBackend* be, PvdaBivPrep* a)
-{
-	live--;
-	real.biv_prep_free(be, a);
-}
-
-static void counted_mat_prep_free(const PvdaBackend* be, PvdaMatPrep* a)
-{
-	live--;
-	real.mat_prep_free(be, a);
-}
-
-void pvda_test_alloc_hook(PvdaBackend* be)
-{
-	PVDA_ASSERT(be->vt.znx_dft_new != faulty_znx_dft_new);
-	real                 = be->vt;
-	be->vt.znx_dft_new   = faulty_znx_dft_new;
-	be->vt.znx_dft_free  = counted_znx_dft_free;
-	be->vt.znx_prep_new  = faulty_znx_prep_new;
-	be->vt.znx_prep_free = counted_znx_prep_free;
-	be->vt.biv_dft_new   = faulty_biv_dft_new;
-	be->vt.biv_dft_free  = counted_biv_dft_free;
-	be->vt.biv_prep_new  = faulty_biv_prep_new;
-	be->vt.biv_prep_free = counted_biv_prep_free;
-	be->vt.mat_prep_new  = faulty_mat_prep_new;
-	be->vt.mat_prep_free = counted_mat_prep_free;
-}

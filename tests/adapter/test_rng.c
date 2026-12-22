@@ -64,9 +64,11 @@ static PvdaRng* new_config_rng(RngConfig c)
 	return new_rng(c.type, c.seeded ? &seed : NULL);
 }
 
-#define FOR_EACH_RNG(rng)                               \
-	for (size_t cfg_i = 0; cfg_i < NB_CONFIGS; ++cfg_i) \
-		for (PvdaRng* rng = new_config_rng(all_configs[cfg_i]); rng; pvda_rng_free(rng), rng = NULL)
+// Seeded generators only, so that the statistical tests cannot fail by chance
+#define FOR_EACH_SEEDED_RNG(rng)                                                                        \
+	for (size_t cfg_i = 0; cfg_i < NB_CONFIGS; ++cfg_i)                                                 \
+		for (PvdaRng* rng = all_configs[cfg_i].seeded ? new_config_rng(all_configs[cfg_i]) : NULL; rng; \
+		     pvda_rng_free(rng), rng = NULL)
 
 static void mean_var_i64(const int64_t* x, uint64_t n, double* mean, double* var)
 {
@@ -119,6 +121,23 @@ PVDA_TEST(rng_backend, seed_generate_gives_distinct_seeds)
 	PVDA_ASSERT(pvda_seed_sample(&a) == 0);
 	PVDA_ASSERT(pvda_seed_sample(&b) == 0);
 	PVDA_ASSERT(memcmp(a.bytes, b.bytes, PVDA_SEED_BYTES) != 0);
+}
+
+PVDA_TEST(rng_backend, unseeded_streams_differ)
+{
+	for (size_t i = 0; i < NB_CONFIGS; ++i)
+	{
+		if (all_configs[i].seeded || !pvda_rng_is_available(all_configs[i].type)) continue;
+		uint8_t x[2][64] = {{0}}, zero[64] = {0};
+		for (int j = 0; j < 2; ++j)
+		{
+			PvdaRng* rng = new_config_rng(all_configs[i]);
+			PVDA_ASSERT(pvda_rng_sample_bytes(rng, x[j], sizeof(x[j])) == 0);
+			pvda_rng_free(rng);
+			PVDA_ASSERT(memcmp(x[j], zero, sizeof(zero)) != 0);
+		}
+		PVDA_ASSERT(memcmp(x[0], x[1], sizeof(x[0])) != 0);
+	}
 }
 
 PVDA_TEST(rng_backend, same_seed_same_stream)
@@ -296,7 +315,7 @@ PVDA_TEST(rng_seeded, different_seeds_and_backends_differ)
 
 PVDA_TEST(rng_distributions, bytes_cover_all_values)
 {
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		uint8_t buf[8192];
 		int seen[256] = {0};
@@ -311,7 +330,7 @@ PVDA_TEST(rng_distributions, uniform_pow2_range_and_coverage)
 {
 	int64_t* x                = malloc(NB_SAMPLES * sizeof(int64_t));
 	static const uint64_t b[] = {1, 3, 17, 63};
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		for (size_t k = 0; k < sizeof(b) / sizeof(b[0]); ++k)
 		{
@@ -348,7 +367,7 @@ PVDA_TEST(rng_distributions, uniform_pow2_range_and_coverage)
 PVDA_TEST(rng_distributions, uniform_pow2_rejects_invalid_bits)
 {
 	int64_t x[4];
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		PVDA_ASSERT(pvda_rng_sample_uniform_pow2(rng, x, 4, 0) == PVDA_STATUS_INVALID_ARGUMENT);
 		PVDA_ASSERT(pvda_rng_sample_uniform_pow2(rng, x, 4, 65) == PVDA_STATUS_INVALID_ARGUMENT);
@@ -358,7 +377,7 @@ PVDA_TEST(rng_distributions, uniform_pow2_rejects_invalid_bits)
 PVDA_TEST(rng_distributions, binomial_rejects_huge_parameter)
 {
 	int64_t x[4];
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		PVDA_ASSERT(pvda_rng_sample_binomial(rng, x, 4, UINT64_C(1) << 63) == PVDA_STATUS_INVALID_ARGUMENT);
 	}
@@ -367,7 +386,7 @@ PVDA_TEST(rng_distributions, binomial_rejects_huge_parameter)
 PVDA_TEST(rng_distributions, uniform_range)
 {
 	int64_t* x = malloc(NB_SAMPLES * sizeof(int64_t));
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		// Small range: every value is drawn, frequencies are balanced (chi-squared, 7 degrees of freedom)
 		uint64_t counts[8] = {0};
@@ -399,7 +418,7 @@ PVDA_TEST(rng_distributions, uniform_range)
 PVDA_TEST(rng_distributions, binary)
 {
 	int64_t* x = malloc(NB_SAMPLES * sizeof(int64_t));
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		// Odd size to exercise the last partial word
 		uint64_t n = NB_SAMPLES - 3;
@@ -416,7 +435,7 @@ PVDA_TEST(rng_distributions, centered_binomial)
 {
 	int64_t* x                   = malloc(NB_SAMPLES * sizeof(int64_t));
 	static const uint64_t etas[] = {1, 2, 5, 64, 70};  // 70: more than one word per half-sample
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		for (size_t k = 0; k < sizeof(etas) / sizeof(etas[0]); ++k)
 		{
@@ -440,7 +459,7 @@ PVDA_TEST(rng_distributions, centered_binomial)
 PVDA_TEST(rng_distributions, normal)
 {
 	double* x = malloc(NB_SAMPLES * sizeof(double));
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		const double mu = 3.0, sigma = 0.25;
 		// Odd size: the last Box-Muller pair is only half used
@@ -468,7 +487,7 @@ PVDA_TEST(rng_distributions, normal)
 PVDA_TEST(rng_distributions, normal_rejects_invalid_parameters)
 {
 	double x[4];
-	FOR_EACH_RNG(rng)
+	FOR_EACH_SEEDED_RNG(rng)
 	{
 		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, 0.0, -1.0) == PVDA_STATUS_INVALID_ARGUMENT);
 		PVDA_ASSERT(pvda_rng_sample_normal(rng, x, 4, 0.0, NAN) == PVDA_STATUS_INVALID_ARGUMENT);

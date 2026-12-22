@@ -87,7 +87,7 @@ PvdaTestParamTable default_params_fn(void)
 	    {.nn = 64, .k = 1, .kappa = 19, .nb_limbs = 30, .ciphertext_nb_limbs_tilde = 30},
 	    // k > 1
 	    {.nn = 64, .k = 4, .kappa = 8, .nb_limbs = 45, .ciphertext_nb_limbs_tilde = 45},
-	    // The body has one limb more than the mask
+	    // The mask has one limb more than the body
 	    {.nn = 64, .k = 4, .kappa = 8, .nb_limbs = 44, .ciphertext_nb_limbs_tilde = 44},
 	    // The input of the products has another number of limbs than the rows
 	    {.nn = 64, .k = 4, .kappa = 8, .nb_limbs = 44, .ciphertext_nb_limbs_tilde = 45},

@@ -16,7 +16,11 @@ int pvda_hebits_cmux(const PvdaBackend* be, const PvdaGlweView* res, const PvdaG
 		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux: sel and backend ring dimensions differ");
 	if (res->params.nn != pvda_backend_get_nn(be))
 		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux: res and backend ring dimensions differ");
-	diff = pvda_glwe_new(be, &sel->params.in);
+	if (a->params.nn != pvda_backend_get_nn(be) || b->params.nn != pvda_backend_get_nn(be))
+		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux: input and backend ring dimensions differ");
+	// Normalized with all its limbs, for the carries of the limbs that the product drops
+	const PvdaGlweParams* longest = a->params.nb_limbs > b->params.nb_limbs ? &a->params : &b->params;
+	diff                          = pvda_glwe_new(be, normalize ? longest : &sel->params.in);
 	PVDA_TRY_ALLOC(diff);
 	PVDA_TRY(pvda_glwe_sub(be, &diff->v, b, a));
 	if (normalize) PVDA_TRY(pvda_glwe_normalize(be, &diff->v, &diff->v));

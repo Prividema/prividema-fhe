@@ -206,6 +206,8 @@ static int noise_parameter(const PvdaNoise* noise, uint64_t precision_bits, doub
 			return 0;
 		case PVDA_NOISE_UNIFORM:
 			// Uniform on [-B, B] has variance B(B+1)/3 ~ B^2/3
+			if (sqrt(3.0) * *rescaled >= 0x1p63)
+				return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "noise too big for its limb");
 			*param = (uint64_t)llround(sqrt(3.0) * *rescaled);
 			return 0;
 		case PVDA_NOISE_BINOMIAL: {
@@ -227,8 +229,8 @@ int pvda_biv_sample_noise(const PvdaBackend* be, PvdaRng* rng, const PvdaBivView
 {
 	PvdaStatus status = PVDA_STATUS_OK;
 	int64_t* buf      = NULL;
-	double rescaled;
-	uint64_t param;
+	double rescaled   = 0;
+	uint64_t param    = 0;
 	PVDA_TRY(check_biv(res));
 	PVDA_TRY(noise_parameter(noise, res->log2_base * res->nb_limbs, &rescaled, &param));
 	buf = calloc(res->nb_limbs * res->nn, sizeof(int64_t));
@@ -256,8 +258,8 @@ cleanup:
 
 double pvda_noise_get_stdev(const PvdaNoise* noise, uint64_t precision_bits)
 {
-	double rescaled;
-	uint64_t param;
+	double rescaled = 0;
+	uint64_t param  = 0;
 	if (noise_parameter(noise, precision_bits, &rescaled, &param) < 0) return NAN;
 	if (noise->sigma == 0) return 0;
 	switch (noise->type)

@@ -25,7 +25,7 @@ extern "C" {
  * | PVDA_RNG_CPU      | OS source (getrandom, arc4random, BCryptGenRandom)   | ChaCha20      |
  * | PVDA_RNG_OPENSSL  | OpenSSL RAND_bytes                                   | AES-256-CTR   |
  *
- * PVDA_RNG_OPENSSL is only available when the project is configured with -DOPENSSL_BACKEND=ON.
+ * PVDA_RNG_OPENSSL is only available when the project is configured with -DPVDA_OPENSSL_BACKEND=ON.
  *
  * An implementation only has to provide random bytes: the distributions are derived from them, unless the
  * implementation has its own version.

@@ -13,12 +13,26 @@
  *
  * spqlios reads a vector of polynomials in the coefficient domain as (pointer, size, stride), with the stride in
  * elements: a PvdaBivView is passed as is. In FFT64, a DFT polynomial is nn contiguous doubles, and a DFT vector has no
- * stride.
+ * stride. Prepared polynomials take nn doubles each, in a layout private to spqlios.
  */
 
 static inline const MODULE* spq(const PvdaBackend* module) { return (const MODULE*)module->impl; }
 
 static void spqlios_impl_free(void* impl) { delete_module_info((MODULE*)impl); }
+
+/**
+ * @brief Allocates count DFT or prepared polynomials of nn doubles, or returns NULL. The allocator of spqlios aborts the
+ * program when it fails.
+ */
+static void* new_polys(const PvdaBackend* module, uint64_t count)
+{
+	if (count > SIZE_MAX / sizeof(double) / module->nn)
+	{
+		pvdai_log_print_error(PVDA_STATUS_ALLOC, "spqlios adapter: size out of range");
+		return NULL;
+	}
+	return pvdai_mem_new_aligned(64, count * module->nn * sizeof(double));
+}
 
 // Takes the temporary buffer of a spqlios call from the scratch, or allocates it.
 #define TAKE_TMP(tmp, bytes, scratch, mark)                                                                       \
@@ -31,19 +45,16 @@ static void spqlios_impl_free(void* impl) { delete_module_info((MODULE*)impl); }
 
 // =============================================
 // |                                           |
-// |              PvdaZnxDft            |
+// |                PvdaZnxDft                 |
 // |                                           |
 // =============================================
 
-static PvdaZnxDft* spqlios_znx_dft_new(const PvdaBackend* module)
-{
-	return (PvdaZnxDft*)new_vec_znx_dft(spq(module), 1);
-}
+static PvdaZnxDft* spqlios_znx_dft_new(const PvdaBackend* module) { return new_polys(module, 1); }
 
 static void spqlios_znx_dft_free(const PvdaBackend* module, PvdaZnxDft* a)
 {
 	(void)module;
-	delete_vec_znx_dft((VEC_ZNX_DFT*)a);
+	pvdai_mem_free_aligned(a);
 }
 
 static int spqlios_znx_coef_to_dft(const PvdaBackend* module, PvdaZnxDft* res, const PvdaZnx* a)
@@ -84,16 +95,16 @@ static const PvdaBivDft* spqlios_znx_dft_view_const(const PvdaBackend* module, c
 
 // =============================================
 // |                                           |
-// |             PvdaZnxPrep            |
+// |                PvdaZnxPrep                |
 // |                                           |
 // =============================================
 
-static PvdaZnxPrep* spqlios_znx_prep_new(const PvdaBackend* module) { return (PvdaZnxPrep*)new_svp_ppol(spq(module)); }
+static PvdaZnxPrep* spqlios_znx_prep_new(const PvdaBackend* module) { return new_polys(module, 1); }
 
 static void spqlios_znx_prep_free(const PvdaBackend* module, PvdaZnxPrep* a)
 {
 	(void)module;
-	delete_svp_ppol((SVP_PPOL*)a);
+	pvdai_mem_free_aligned(a);
 }
 
 // FFT64: a prepared polynomial is nn doubles
@@ -117,19 +128,16 @@ static int spqlios_znx_coef_to_prep(const PvdaBackend* module, PvdaZnxPrep* res,
 
 // =============================================
 // |                                           |
-// |                PvdaBivDft              |
+// |                PvdaBivDft                 |
 // |                                           |
 // =============================================
 
-static PvdaBivDft* spqlios_biv_dft_new(const PvdaBackend* module, uint64_t size)
-{
-	return (PvdaBivDft*)new_vec_znx_dft(spq(module), size);
-}
+static PvdaBivDft* spqlios_biv_dft_new(const PvdaBackend* module, uint64_t size) { return new_polys(module, size); }
 
 static void spqlios_biv_dft_free(const PvdaBackend* module, PvdaBivDft* a)
 {
 	(void)module;
-	delete_vec_znx_dft((VEC_ZNX_DFT*)a);
+	pvdai_mem_free_aligned(a);
 }
 
 static void spqlios_biv_dft_zero_secure(const PvdaBackend* module, PvdaBivDft* a, uint64_t size)
@@ -231,22 +239,21 @@ static int spqlios_biv_dft_svp(const PvdaBackend* module, PvdaBivDft* res, uint6
 
 // =============================================
 // |                                           |
-// |             PvdaBivPrep             |
+// |                PvdaBivPrep                |
 // |                                           |
 // =============================================
 
 static PvdaBivPrep* spqlios_biv_prep_new(const PvdaBackend* module, uint64_t size)
 {
-	uint64_t bytes = module->nn * size * sizeof(double);
-	void* res      = spqlios_alloc(bytes);
-	if (res) memset(res, 0, bytes);
-	return (PvdaBivPrep*)res;
+	void* res = new_polys(module, size);
+	if (res) memset(res, 0, size * module->nn * sizeof(double));
+	return res;
 }
 
 static void spqlios_biv_prep_free(const PvdaBackend* module, PvdaBivPrep* a)
 {
 	(void)module;
-	spqlios_free(a);
+	pvdai_mem_free_aligned(a);
 }
 
 static size_t spqlios_biv_coef_to_prep_scratch_bytes(const PvdaBackend* module, uint64_t res_size, uint64_t a_size)
@@ -268,19 +275,20 @@ static int spqlios_biv_coef_to_prep(const PvdaBackend* module, PvdaBivPrep* res,
 
 // =============================================
 // |                                           |
-// |              PvdaMatPrep            |
+// |                PvdaMatPrep                |
 // |                                           |
 // =============================================
 
 static PvdaMatPrep* spqlios_mat_prep_new(const PvdaBackend* module, uint64_t nrows, uint64_t ncols)
 {
-	return (PvdaMatPrep*)new_vmp_pmat(spq(module), nrows, ncols);
+	// A product out of range is reported by new_polys
+	return new_polys(module, ncols > 0 && nrows > UINT64_MAX / ncols ? UINT64_MAX : nrows * ncols);
 }
 
 static void spqlios_mat_prep_free(const PvdaBackend* module, PvdaMatPrep* a)
 {
 	(void)module;
-	delete_vmp_pmat((VMP_PMAT*)a);
+	pvdai_mem_free_aligned(a);
 }
 
 static size_t spqlios_mat_coef_to_prep_scratch_bytes(const PvdaBackend* module, uint64_t nrows, uint64_t ncols)
@@ -453,7 +461,7 @@ static int spqlios_biv_rotate(const PvdaBackend* module, int64_t p, const PvdaBi
 
 // =============================================
 // |                                           |
-// |              Constructor                  |
+// |                Constructor                |
 // |                                           |
 // =============================================
 

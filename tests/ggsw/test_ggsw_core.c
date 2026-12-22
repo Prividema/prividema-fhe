@@ -776,6 +776,61 @@ PVDA_TEST(ggsw_errors, operands_of_another_ring)
 	ctx_delete(&c);
 }
 
+PVDA_TEST(ggsw_errors, key_operations_between_bases)
+{
+	Ctx c;
+	ctx_init(&c);
+	PvdaGlweParams p = pvda_test_glwe_params(CN, CK, 8, C_LIMBS);
+	PvdaGadgetParams g;
+	PVDA_ASSERT(pvda_gadget_params_init(&g, &c.params_glwe, p.log2_base, 3) == 0);
+	PvdaKsk* ksk     = pvda_ksk_new(c.module, &g);
+	PvdaAutokey* key = pvda_autokey_new(c.module, &g);
+	PvdaGlwe* a      = pvda_glwe_new(c.module, &p);
+	PvdaGlwe* res    = pvda_glwe_new(c.module, &c.params_glwe);
+	PVDA_ASSERT(ksk && key && a && res);
+	PVDA_ASSERT(pvda_ksk_keygen(c.module, pvda_test_rng(), ksk, c.sk_prep, c.sk_prep, &c.noise) == 0);
+	PVDA_ASSERT(pvda_autokey_keygen(c.module, pvda_test_rng(), key, c.sk_prep, 5, &c.noise) == 0);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_keyswitch(c.module, &res->v, &a->v, ksk), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_automorphism(c.module, &res->v, &a->v, key), PVDA_STATUS_INVALID_ARGUMENT));
+	pvda_glwe_free(res);
+	pvda_glwe_free(a);
+	pvda_autokey_free(key);
+	pvda_ksk_free(ksk);
+	ctx_delete(&c);
+}
+
+PVDA_TEST(expand, ggsw_rows_are_normalized)
+{
+	Ctx c;
+	ctx_init(&c);
+	const uint64_t l     = c.params_ggsw.in.nb_limbs_body;
+	PvdaGadgetParams g   = gadget_params(&c, l);
+	PvdaAutokeySet* keys = all_autokeys(&c, &g);
+	PvdaGgswKsk* ksk     = pvda_ggsw_ksk_new(c.module, &c.params_ggsw);
+	PvdaGlwe* packed     = pvda_glwe_new(c.module, &c.params_glwe);
+	PvdaZnx* m           = pvda_znx_new(CN);
+	PvdaGgsw* res[2]     = {pvda_ggsw_new(c.module, &c.params_ggsw), pvda_ggsw_new(c.module, &c.params_ggsw)};
+	PVDA_ASSERT(ksk && packed && m && res[0] && res[1]);
+	memset(m->ptr, 0, CN * sizeof(*m->ptr));
+	m->ptr[1] = 1;
+	PVDA_ASSERT(pvda_ggsw_ksk_keygen(c.module, pvda_test_rng(), ksk, c.sk_prep, &c.noise) == 0);
+	PVDA_ASSERT(pvda_gadget_encrypt_packed(c.module, pvda_test_rng(), &packed->v, &g, c.sk_prep, m, 2, &c.noise) == 0);
+	PVDA_ASSERT(pvda_ggsw_expand(c.module, res, 2, &packed->v, keys, ksk) == 0);
+	const int64_t half = INT64_C(1) << (CKAPPA - 1);
+	for (int r = 0; r < 2; ++r)
+	{
+		const int64_t* coefs = pvda_test_ggsw_coefs(res[r]);
+		uint64_t n           = c.params_ggsw.in.nb_limbs * c.params_ggsw.row.nb_limbs * CN;
+		for (uint64_t i = 0; i < n; ++i) PVDA_ASSERT(coefs[i] >= -half && coefs[i] < half);
+		pvda_ggsw_free(res[r]);
+	}
+	pvda_znx_free(m);
+	pvda_glwe_free(packed);
+	pvda_ggsw_ksk_free(ksk);
+	pvda_autokey_set_free(keys);
+	ctx_delete(&c);
+}
+
 PVDA_TEST(expand, rejects_invalid_arguments)
 {
 	Ctx c;

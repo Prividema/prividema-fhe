@@ -28,7 +28,8 @@ typedef struct pvda_backend PvdaBackend;
  *
  * @param nn The ring dimension, a power of two, at least 2
  *
- * @return The backend, or NULL if nn is invalid or the allocation fails.
+ * @return The backend, or NULL if nn is invalid or the allocation fails. spqlios does not check the allocation of its
+ * own tables, so the program can crash if there is no memory for them.
  */
 PVDA_API PvdaBackend* pvda_backend_new_spqlios(uint64_t nn);
 

@@ -2,7 +2,7 @@
 
 include(CMakeFindDependencyMacro)
 # A static library passes its dependencies on to the projects that link it
-if(NOT "@BUILD_SHARED_LIBS@" AND "@OPENSSL_BACKEND@")
+if(NOT "@BUILD_SHARED_LIBS@" AND "@PVDA_OPENSSL_BACKEND@")
   find_dependency(OpenSSL)
 endif()
 

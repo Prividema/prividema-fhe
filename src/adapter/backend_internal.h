@@ -148,7 +148,7 @@ size_t pvdai_biv_dft_to_coef_scratch_bytes(const PvdaBackend* module);
 /**
  * @brief Inverse DFT of the a_size DFT polynomials of a into the res->nb_limbs limbs of res, not normalized.
  *
- * @pre res->stride == res->nn (returns -1 otherwise)
+ * @pre res->stride == res->nn (PVDA_STATUS_INVALID_ARGUMENT otherwise)
  */
 int pvdai_biv_dft_to_coef(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivDft* a, uint64_t a_size,
                           PvdaScratch* scratch);
@@ -221,7 +221,8 @@ size_t pvdai_mat_coef_to_prep_scratch_bytes(const PvdaBackend* module, uint64_t 
  *
  * The matrix is given row-major as the polynomials of a: polynomial (i, j) is limb i * ncols + j of a.
  *
- * @pre a->nb_limbs == nrows * ncols and a->stride == a->nn (returns -1 otherwise)
+ * @pre a->nb_limbs == nrows * ncols (PVDA_STATUS_SIZE_MISMATCH otherwise)
+ * @pre a->stride == a->nn (PVDA_STATUS_INVALID_ARGUMENT otherwise)
  */
 int pvdai_mat_coef_to_prep(const PvdaBackend* module, PvdaMatPrep* res, const PvdaBivView* a, uint64_t nrows,
                            uint64_t ncols, PvdaScratch* scratch);

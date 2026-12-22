@@ -23,8 +23,12 @@ extern "C" {
  * a, b, res and both layouts of sel have the same ring dimension, number of mask polynomials and base. res can be a or
  * b. The result is not normalized.
  *
- * @param normalize Non-zero to normalize b - a before the product, which lowers the noise when the limbs of a and b
- *                  are normalized
+ * res should have at least the limbs of the rows of sel (sel->params.row): with fewer, the last ones of the product are
+ * dropped before normalization, with their carries, and most of the precision can be lost.
+ *
+ * @param normalize Non-zero to normalize b - a, with all its limbs, before the product. It lowers the noise of the
+ *                  digits, and when sel drops limbs, b - a is rounded once (see pvda_biv_normalize) instead of
+ *                  a and b separately
  */
 PVDA_API int pvda_hebits_cmux(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
                               const PvdaGlweView* b, const PvdaGgswPrep* sel, int normalize);
@@ -41,7 +45,7 @@ PVDA_API int pvda_hebits_cmux(const PvdaBackend* be, const PvdaGlweView* res, co
  * @param nb_sel At least ceil(log2(n))
  *
  * Allocates at most ceil(log2(n)) temporary ciphertexts of the layout of res, besides those of one CMux at a time.
- * res can be one of the inputs.
+ * res can be one of the inputs, and should have at least the limbs of the rows of sel (see pvda_hebits_cmux).
  */
 PVDA_API int pvda_hebits_cmux_tree(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, uint64_t n,
                                    const PvdaGgswPrep* const* sel, uint64_t nb_sel);

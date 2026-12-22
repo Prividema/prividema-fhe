@@ -17,58 +17,58 @@ endif()
 # Build Options
 # ----------------------------------------
 # Note on CMake cache:
-# When you first configure the project with specific options (e.g., -DBUILD_TESTS=ON),
+# When you first configure the project with specific options (e.g., -DPVDA_BUILD_TESTS=ON),
 # the values are stored in CMake's cache at build/CMakeCache.txt.
 # If you later re-run CMake without specifying the option, it will reuse the cached value,
 # which may not be what you expect.
 #
 # Example:
-#   cmake .. -DBUILD_TESTS=ON   # BUILD_TESTS is set to ON
-#   cmake ..                    # BUILD_TESTS will still be ON due to cache
+#   cmake .. -DPVDA_BUILD_TESTS=ON   # PVDA_BUILD_TESTS is set to ON
+#   cmake ..                         # PVDA_BUILD_TESTS will still be ON due to cache
 #
 # To reset, either:
 #   - Use -U option to remove cached variables
 #   - Delete the CMakeCache.txt file manually
 
-option(BUILD_TESTS "Build the Tests" ${PROJECT_IS_TOP_LEVEL})
-option(BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
+option(PVDA_BUILD_TESTS "Build the Tests" ${PROJECT_IS_TOP_LEVEL})
+option(PVDA_BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
 option(BUILD_SHARED_LIBS "Build pvda as a shared library" OFF)
 option(PVDA_INSTALL "Add pvda to the install target" ${PROJECT_IS_TOP_LEVEL})
-option(BUILD_BENCHMARKS "Build the benchmarks" OFF)
-option(PROFILING_OPTIONS "Add options to allow for proper profiling even in release-like builds" OFF)
-option(BUILD_NATIVE "Enable march=native optimisations" OFF)
-option(ENABLE_ASAN "Build with AddressSanitizer" OFF)
-option(ENABLE_UBSAN "Build our code with UndefinedBehaviorSanitizer (stops at the first error)" OFF)
-option(BUILD_DOCS "Build the documentation using Doxygen" OFF)
-option(OPENSSL_BACKEND "Allow using OpenSSL for some backend mathematics (for now RNG)" OFF)
+option(PVDA_BUILD_BENCHMARKS "Build the benchmarks" OFF)
+option(PVDA_PROFILING_OPTIONS "Add options to allow for proper profiling even in release-like builds" OFF)
+option(PVDA_BUILD_NATIVE "Enable march=native optimisations" OFF)
+option(PVDA_ENABLE_ASAN "Build with AddressSanitizer" OFF)
+option(PVDA_ENABLE_UBSAN "Build our code with UndefinedBehaviorSanitizer (stops at the first error)" OFF)
+option(PVDA_BUILD_DOCS "Build the documentation using Doxygen" OFF)
+option(PVDA_OPENSSL_BACKEND "Allow using OpenSSL for some backend mathematics (for now RNG)" OFF)
 
 # ----------------------------------------
 # Options that apply to every target, spqlios included
 # ----------------------------------------
-if(ENABLE_ASAN)
+if(PVDA_ENABLE_ASAN)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address)
     message(STATUS "AddressSanitizer enabled")
   else()
-    message(WARNING "ENABLE_ASAN is only supported with GCC and Clang")
+    message(WARNING "PVDA_ENABLE_ASAN is only supported with GCC and Clang")
   endif()
 endif()
 # UBSan instruments only our targets (see pvda_set_strict): spqlios relies on signed shifts that UBSan reports
-if(ENABLE_UBSAN)
+if(PVDA_ENABLE_UBSAN)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_link_options(-fsanitize=undefined)
     message(STATUS "UndefinedBehaviorSanitizer enabled on our targets")
   else()
-    message(WARNING "ENABLE_UBSAN is only supported with GCC and Clang")
+    message(WARNING "PVDA_ENABLE_UBSAN is only supported with GCC and Clang")
   endif()
 endif()
 
-if(PROFILING_OPTIONS)
+if(PVDA_PROFILING_OPTIONS)
   add_compile_options(-fno-omit-frame-pointer -g)
 endif()
 
-if(BUILD_NATIVE)
+if(PVDA_BUILD_NATIVE)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|IntelLLVM")
     include(CheckCCompilerFlag)
     check_c_compiler_flag("-march=native" COMPILER_SUPPORTS_MARCH_NATIVE)
@@ -104,7 +104,7 @@ include(GNUInstallDirs)
 # ----------------------------------------
 # Unit tests setup
 # ----------------------------------------
-if(BUILD_TESTS)
+if(PVDA_BUILD_TESTS)
   message(STATUS "Building Test Files")
   enable_testing()
   include(${PROJECT_SOURCE_DIR}/cmake/PvdaTests.cmake)
@@ -115,19 +115,19 @@ endif()
 # ----------------------------------------
 add_subdirectory(backends)
 add_subdirectory(src)
-if(BUILD_TESTS)
+if(PVDA_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
 
 # ----------------------------------------
 # Build examples if enabled
 # ----------------------------------------
-if(BUILD_EXAMPLES)
+if(PVDA_BUILD_EXAMPLES)
   message(STATUS "Building Example Files")
   add_subdirectory(examples)
 endif()
 
-if(BUILD_BENCHMARKS)
+if(PVDA_BUILD_BENCHMARKS)
   message(STATUS "Building Benchmark Files")
   add_subdirectory(benchmarks)
 endif()
@@ -135,7 +135,7 @@ endif()
 # ----------------------------------------
 # Doxygen documentation
 # ----------------------------------------
-if(BUILD_DOCS)
+if(PVDA_BUILD_DOCS)
   find_package(Doxygen REQUIRED)
   if(DOXYGEN_FOUND)
     set(DOXYGEN_IN ${CMAKE_CURRENT_SOURCE_DIR}/docs/Doxyfile.in)

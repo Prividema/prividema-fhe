@@ -44,6 +44,8 @@ PVDA_API int pvda_biv_load(const PvdaBackend* be, const PvdaBivView* res, const 
 /** @brief Reads a into the host buffer dst of a->nb_limbs limbs of a->nn coefficients, limb by limb. */
 PVDA_API int pvda_biv_store(const PvdaBackend* be, int64_t* dst, const PvdaBivView* a);
 
+// The limb by limb operations assume that their operands have the same base, and do not check it.
+
 /** @brief res = a + b, limb by limb. */
 PVDA_API int pvda_biv_add(const PvdaBackend* be, const PvdaBivView* res, const PvdaBivView* a, const PvdaBivView* b);
 
@@ -62,6 +64,10 @@ PVDA_API int pvda_biv_rotate(const PvdaBackend* be, const PvdaBivView* res, cons
 /**
  * @brief res = a with carries propagated across limbs, so that every limb lies in [-2^(log2_base-1),
  * 2^(log2_base-1)).
+ *
+ * When res has fewer limbs than a, the dropped limbs are rounded into the last limb of res. One dropped limb is rounded
+ * to nearest, ties up. With more, the error can exceed half a unit of the last limb by up to 1 / (2 (2^log2_base - 1)).
+ * For uniform limbs, the mean error is positive, about 1 / (2 (2^log2_base - 1)) units.
  * @retval PVDA_STATUS_INVALID_ARGUMENT if res and a have different bases.
  */
 PVDA_API int pvda_biv_normalize(const PvdaBackend* be, const PvdaBivView* res, const PvdaBivView* a);

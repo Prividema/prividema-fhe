@@ -90,6 +90,9 @@ PVDA_TEST(noise, sigma_must_fit_on_the_last_limb)
 	PVDA_ASSERT(isnan(pvda_noise_get_stdev(&e, NOISE_PRECISION)));
 	e.sigma = ldexp(1.0, 24);  // > 2^63 on the last limb
 	PVDA_ASSERT(isnan(pvda_noise_get_stdev(&e, NOISE_PRECISION)));
+	// sqrt(3) * sigma, the bound of the uniform noise, exceeds 2^63 on the last limb before sigma does
+	const PvdaNoise wide = {PVDA_NOISE_UNIFORM, ldexp(1.0, 23)};
+	PVDA_ASSERT(isnan(pvda_noise_get_stdev(&wide, NOISE_PRECISION)));
 	e.sigma = ldexp(1.0, -40);  // exactly 1
 	PVDA_ASSERT(PVDA_EQ(dbl, pvda_noise_get_stdev(&e, NOISE_PRECISION), ldexp(1.0, -40)));
 	e.sigma = -1.0;

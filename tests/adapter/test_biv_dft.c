@@ -54,6 +54,21 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 	DELETE_PVDA_PARAMS_GLWE;
 }
 
+PVDA_TEST(biv_dft, sizes_out_of_range_return_null)
+{
+	PvdaBackend* module    = pvda_test_backend_new_host(64);
+	const uint64_t sizes[] = {UINT64_MAX, UINT64_MAX / 64, UINT64_C(1) << 55};
+	for (int i = 0; i < 3; ++i)
+	{
+		PVDA_ASSERT(pvdai_biv_dft_new(module, sizes[i]) == NULL);
+		PVDA_ASSERT(pvdai_biv_prep_new(module, sizes[i]) == NULL);
+		PVDA_ASSERT(pvdai_mat_prep_new(module, sizes[i], 1) == NULL);
+		PVDA_ASSERT(pvdai_mat_prep_new(module, 2, sizes[i]) == NULL);
+	}
+	PVDA_ASSERT(pvdai_mat_prep_new(module, UINT64_C(1) << 32, UINT64_C(1) << 32) == NULL);
+	pvda_backend_free(module);
+}
+
 PVDA_TEST(biv_dft, prepared_vector_rejects_small_ring)
 {
 	PvdaBackend* module = pvda_test_backend(4);

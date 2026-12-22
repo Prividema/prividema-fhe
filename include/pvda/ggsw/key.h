@@ -54,6 +54,7 @@ PVDA_API int pvda_ksk_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaKsk* res, 
  * @brief res = a switched to the new key of ksk. res has the layout ksk->params.row and may be a.
  *
  * The noise of the result grows with the limbs of a, which should be normalized. The result is not normalized.
+ * @retval PVDA_STATUS_INVALID_ARGUMENT if a and res have different bases.
  */
 PVDA_API int pvda_glwe_keyswitch(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
                                  const PvdaKsk* ksk);
@@ -91,6 +92,7 @@ PVDA_API int pvda_autokey_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaAutoke
  * may be a.
  *
  * The noise of the result grows with the limbs of a, which should be normalized. The result is not normalized.
+ * @retval PVDA_STATUS_INVALID_ARGUMENT if a and res have different bases.
  */
 PVDA_API int pvda_glwe_automorphism(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a,
                                     const PvdaAutokey* key);

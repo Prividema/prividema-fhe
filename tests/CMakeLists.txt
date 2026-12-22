@@ -29,7 +29,7 @@ endif()
 
 # Installs the library, then builds and runs an external C and C++ project with it. A static library built with a
 # sanitizer only links in projects that use the same sanitizer. An absolute library directory ignores --prefix.
-if(PVDA_INSTALL AND NOT ENABLE_ASAN AND NOT ENABLE_UBSAN AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+if(PVDA_INSTALL AND NOT PVDA_ENABLE_ASAN AND NOT PVDA_ENABLE_UBSAN AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
   set(package_dir ${CMAKE_CURRENT_BINARY_DIR}/package)
 
   # The external project uses the same toolchain

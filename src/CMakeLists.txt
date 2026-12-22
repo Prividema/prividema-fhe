@@ -37,7 +37,7 @@ set(PVDA_SOURCES
 
     hebits/cmux.c
 )
-if(OPENSSL_BACKEND)
+if(PVDA_OPENSSL_BACKEND)
   find_package(OpenSSL REQUIRED)
   list(APPEND PVDA_SOURCES adapter/impls/rng_openssl.c)
 endif()
@@ -55,8 +55,8 @@ target_include_directories(pvda_objects PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/backends/spqlios-arithmetic/spqlios/arithmetic
 )
-if(OPENSSL_BACKEND)
-  target_compile_definitions(pvda_objects PRIVATE OPENSSL_BACKEND)
+if(PVDA_OPENSSL_BACKEND)
+  target_compile_definitions(pvda_objects PRIVATE PVDA_OPENSSL_BACKEND)
   target_link_libraries(pvda_objects PRIVATE OpenSSL::Crypto)
 endif()
 
@@ -70,7 +70,7 @@ function(pvda_link_dependencies target)
   if(WIN32)
     target_link_libraries(${target} PRIVATE bcrypt)
   endif()
-  if(OPENSSL_BACKEND)
+  if(PVDA_OPENSSL_BACKEND)
     target_link_libraries(${target} PRIVATE OpenSSL::Crypto)
   endif()
 endfunction()

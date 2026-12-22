@@ -50,7 +50,7 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
           -DPVDA_WARNINGS_AS_ERRORS=ON
-          -DOPENSSL_BACKEND=${{ matrix.openssl }}
+          -DPVDA_OPENSSL_BACKEND=${{ matrix.openssl }}
           -DBUILD_SHARED_LIBS=${{ matrix.shared }}
       - name: Build
         run: cmake --build build
@@ -75,7 +75,7 @@ jobs:
         run: >
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DENABLE_ASAN=ON -DENABLE_UBSAN=ON
+          -DPVDA_ENABLE_ASAN=ON -DPVDA_ENABLE_UBSAN=ON
           -DPVDA_WARNINGS_AS_ERRORS=ON
       - name: Build
         run: cmake --build build
@@ -94,6 +94,6 @@ jobs:
         run: >
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
-          -DBUILD_BENCHMARKS=ON -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF
+          -DPVDA_BUILD_BENCHMARKS=ON -DPVDA_BUILD_TESTS=OFF -DPVDA_BUILD_EXAMPLES=OFF
       - name: Build
         run: cmake --build build

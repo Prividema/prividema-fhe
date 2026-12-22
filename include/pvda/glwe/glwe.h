@@ -83,8 +83,8 @@ PVDA_API int pvda_glwe_mul_poly(const PvdaBackend* be, const PvdaGlweView* res, 
 /**
  * @brief res = (a, sum_j a_j · s_j + m + e), with a uniform mask a, the key s and e drawn from noise.
  *
- * m has nb_limbs_mask limbs in base 2^log2_base, and the noise is scaled to that precision. m can be the
- * body of res, and must not overlap its mask.
+ * m is in base 2^log2_base. Its limbs beyond nb_limbs_mask are ignored, and the noise is scaled to the precision of
+ * nb_limbs_mask limbs. m can be the body of res, and must not overlap its mask.
  */
 PVDA_API int pvda_glwe_encrypt(const PvdaBackend* be, PvdaRng* rng, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
                                const PvdaBivView* m, const PvdaNoise* noise);

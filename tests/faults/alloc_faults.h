@@ -6,13 +6,9 @@
  *
  * @brief Makes a chosen allocation of the library fail, and counts its live allocations.
  *
- * Covers the host memory the library allocates, and the objects its backends allocate once the backend is hooked.
+ * Covers the memory that the library allocates, objects of the backend included. The tables that spqlios allocates for a
+ * backend are not covered.
  */
-
-#include "pvda/adapter/backend.h"
-
-/** @brief Makes the constructors of the objects of be fail like the other allocations, and counts these objects. */
-void pvda_test_alloc_hook(PvdaBackend* be);
 
 /** @brief Makes the n-th allocation from now fail, or none if n is 0. */
 void pvda_test_alloc_fail_at(int n);

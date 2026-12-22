@@ -86,7 +86,8 @@ typedef struct pvda_noise
  * @brief Noise in the last limb of res, other limbs zero.
  *
  * The distribution is scaled to the precision of res, 2^-(log2_base * nb_limbs).
- * @retval PVDA_STATUS_INVALID_ARGUMENT if sigma is negative or not finite, or does not fit in the last limb.
+ * @retval PVDA_STATUS_INVALID_ARGUMENT if sigma is negative or not finite, below that precision, or too large for the
+ * 64-bit coefficients of the last limb. PVDA_NOISE_BINOMIAL is limited to 2^14 units of the last limb.
  */
 PVDA_API int pvda_biv_sample_noise(const PvdaBackend* be, PvdaRng* rng, const PvdaBivView* res, const PvdaNoise* noise);
 

@@ -82,8 +82,8 @@ cleanup:
 }
 
 /**
- * @brief res = sum_i a_i ⊡ ksk_i over the mask of a, the polynomial i being transformed by f first when f is set
- * (into tmp, of nb_limbs limbs).
+ * @brief res = sum_i a_i ⊡ ksk_i over the mask of a, polynomial i of a being replaced by a_i(X^auto_p) first
+ * when auto_p is not 0.
  */
 static int mask_products(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a, const PvdaKsk* ksk,
                          int64_t auto_p)
@@ -126,6 +126,7 @@ int pvda_glwe_keyswitch(const PvdaBackend* be, const PvdaGlweView* res, const Pv
 	PVDA_TRY(pvdai_glwe_check_backend(be, ksk->backend));
 	PVDA_TRY(pvdai_glwe_check_backend(be, res->backend));
 	PVDA_TRY(pvdai_glwe_check_backend(be, a->backend));
+	PVDA_TRY(pvdai_glwe_params_check_shape(&res->params, &a->params));
 	if (res->ptr == a->ptr)
 	{
 		// res is written before a is fully read
@@ -212,6 +213,7 @@ int pvda_glwe_automorphism(const PvdaBackend* be, const PvdaGlweView* res, const
 	PVDA_TRY(pvdai_glwe_check_backend(be, key->ksk->backend));
 	PVDA_TRY(pvdai_glwe_check_backend(be, res->backend));
 	PVDA_TRY(pvdai_glwe_check_backend(be, a->backend));
+	PVDA_TRY(pvdai_glwe_params_check_shape(&res->params, &a->params));
 	if (res->ptr == a->ptr)
 	{
 		// res is written before a is fully read

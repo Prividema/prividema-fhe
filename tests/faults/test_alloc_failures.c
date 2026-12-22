@@ -76,7 +76,6 @@ static void ctx_init(Ctx* c)
 	c->rng   = pvda_rng_new(PVDA_RNG_CPU, NULL);
 	c->noise = (PvdaNoise){PVDA_NOISE_NORMAL, ldexp(1.0, -30)};
 	PVDA_ASSERT(c->be && c->other && c->rng);
-	pvda_test_alloc_hook(c->be);
 	c->glwe = pvda_test_glwe_params(N, K, BASE, L * (K + 1));
 	ASSERT_OK(pvda_ggsw_params_init(&c->ggsw, &c->glwe, &c->glwe));
 	ASSERT_OK(pvda_gadget_params_init(&c->gadget, &c->glwe, BASE, L));
