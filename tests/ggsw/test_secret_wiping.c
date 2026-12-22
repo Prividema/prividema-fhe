@@ -14,7 +14,8 @@
 #include "pvda_test.h"
 #include "test_utils.h"
 
-// Backend memory derived from a secret key contains only zeros when it is freed. Host buffers are not checked.
+// Backend memory derived from a secret key contains only zeros when it is freed. Host buffers are not checked. The spy
+// reads the memory of the backend, which must be accessible to the host.
 
 #define WN      64
 #define WK      2
@@ -34,7 +35,7 @@ typedef struct
 
 static void ctx_init(Ctx* c)
 {
-	c->be = pvda_test_backend(WN);
+	c->be = pvda_test_backend_new_host(WN);
 	pvda_test_spy_watch(c->be);
 	c->glwe  = pvda_test_glwe_params(WN, WK, WKAPPA, W_LIMBS);
 	c->noise = (PvdaNoise){PVDA_NOISE_NORMAL, ldexp(1.0, -40)};

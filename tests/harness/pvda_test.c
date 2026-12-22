@@ -4,6 +4,7 @@
 #include <inttypes.h>
 #include <setjmp.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +27,15 @@ static char pvdat_detail[512];       // values recorded by the last failed compa
 static const char* pvdat_suite;      // current test
 static const char* pvdat_name;       //
 static long pvdat_param_index = -1;  // current parameter set, -1 for a plain test
+
+typedef union pvdat_block {
+	union pvdat_block* next;
+	long long align_int;
+	long double align_float;
+	void* align_ptr;
+} PvdatBlock;
+
+static PvdatBlock* pvdat_blocks;  // memory of the current test, see pvda_test_alloc
 
 // =============================================
 // |              Randomness                   |
@@ -197,6 +207,29 @@ int pvdat_near(double a, double b, double eps, const char* ea, const char* eb)
 }
 
 // =============================================
+// |              Memory                       |
+// =============================================
+
+void* pvda_test_alloc(size_t n)
+{
+	PvdatBlock* block = n <= SIZE_MAX - sizeof(PvdatBlock) ? calloc(1, sizeof(PvdatBlock) + n) : NULL;
+	PVDA_ASSERT_MSG(block != NULL, "cannot allocate %zu bytes", n);
+	block->next  = pvdat_blocks;
+	pvdat_blocks = block;
+	return block + 1;
+}
+
+static void free_blocks(void)
+{
+	while (pvdat_blocks)
+	{
+		PvdatBlock* next = pvdat_blocks->next;
+		free(pvdat_blocks);
+		pvdat_blocks = next;
+	}
+}
+
+// =============================================
 // |              Runner                       |
 // =============================================
 
@@ -216,7 +249,6 @@ static int matches(const PvdaTestEntry* t, const char* filter)
 	return glob_match(filter, id);
 }
 
-/** @brief Runs one test (one parameter set) and returns its status. */
 /**
  * @brief Runs one test body; a failed assertion or a skip longjmps back here. No local variable lives across
  * setjmp, so none can be clobbered by the longjmp.
@@ -226,6 +258,7 @@ static void run_guarded(void (*run)(void*), void* param)
 	if (setjmp(pvdat_jump) == 0) run(param);
 }
 
+/** @brief Runs one test (one parameter set) and returns its status. */
 static int run_one(const PvdaTestEntry* t, void* param, long param_index)
 {
 	pvdat_suite       = t->suite;
@@ -234,10 +267,17 @@ static int run_one(const PvdaTestEntry* t, void* param, long param_index)
 	pvdat_status      = PVDAT_PASS;
 	pvdat_stream_reset();
 
+	// Written before the test runs, to name the test that crashes
+	printf("[ RUN  ] ");
+	print_test_id(stdout);
+	printf("\n");
+	fflush(stdout);
+
 	clock_t start = clock();
 	run_guarded(t->run, param);
 	// A test that captured a stream and never read it back must not swallow the rest of the output
 	pvdat_capture_abort();
+	free_blocks();
 	double ms = 1000.0 * (double)(clock() - start) / CLOCKS_PER_SEC;
 
 	fflush(stdout);
@@ -247,7 +287,10 @@ static int run_one(const PvdaTestEntry* t, void* param, long param_index)
 	fprintf(out, " (%.0f ms)\n", ms);
 	if (pvdat_status == PVDAT_FAIL)
 	{
-		fprintf(stderr, "    replay: --seed 0x%016" PRIx64 " --filter '%s/%s'\n", pvdat_run_seed, t->suite, t->name);
+		const char* backend = getenv("PVDA_TEST_BACKEND");
+		fprintf(stderr, "    replay: %s%s%s--seed 0x%016" PRIx64 " --filter '%s/%s'\n",
+		        backend ? "PVDA_TEST_BACKEND=" : "", backend ? backend : "", backend ? " " : "", pvdat_run_seed,
+		        t->suite, t->name);
 	}
 	fflush(out);
 	return pvdat_status;
@@ -318,6 +361,13 @@ int pvdat_main(int argc, char** argv, const PvdaTestEntry* tests, size_t n_tests
 			continue;
 		}
 		PvdaTestParamTable table = t->params();
+		if (table.count == 0)
+		{
+			printf("[ SKIP ] %s/%s: no parameter set\n", t->suite, t->name);
+			++run;
+			++skipped;
+			continue;
+		}
 		for (size_t p = 0; p < table.count; ++p)
 		{
 			int st = run_one(t, (char*)table.items + p * table.item_size, (long)p);

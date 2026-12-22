@@ -1,4 +1,4 @@
-pvda_add_test_runner(test_heint
+pvda_add_test_runner(test_heint REMOTE
     SOURCES
         test_encoder.c
         test_montgomery.c

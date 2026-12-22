@@ -16,7 +16,7 @@ target_compile_definitions(pvda_fault_objects PRIVATE
     _aligned_free=pvda_test_aligned_free
 )
 
-pvda_add_test_runner(test_faults
+pvda_add_test_runner(test_faults REMOTE
     SOURCES
         test_alloc_failures.c
     LIBRARIES PVDA_UTEST_UTILS

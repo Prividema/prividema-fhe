@@ -1,5 +1,6 @@
 #include <inttypes.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "adapter/backend_internal.h"
 #include "pvda/common/status.h"
@@ -35,6 +36,8 @@ PVDA_TEST_P(ggsw_ciphertext, new_is_zero_and_rows_tile_memory, PvdaTstParams, de
 
 	const PvdaGlweParams* in = &params_ggsw->in;
 	uint64_t row_coefs       = params_glwe->nb_limbs * params_glwe->nn;
+	const int64_t* coefs     = pvda_test_ggsw_coefs(ggsw);
+	for (uint64_t c = 0; c < in->nb_limbs * row_coefs; ++c) PVDA_ASSERT(PVDA_EQ(i64, coefs[c], 0));
 	for (uint64_t r = 0; r < in->nb_limbs; ++r)
 	{
 		uint64_t j       = r % (in->k + 1);
@@ -43,7 +46,6 @@ PVDA_TEST_P(ggsw_ciphertext, new_is_zero_and_rows_tile_memory, PvdaTstParams, de
 		PVDA_ASSERT_MSG(row.ptr == ggsw->ptr + r * row_coefs, "row (%" PRIu64 ", %" PRIu64 ")", j, i);
 		PVDA_ASSERT(row.backend == module);
 		PVDA_ASSERT(pvda_glwe_params_is_equal(&row.params, params_glwe));
-		for (uint64_t c = 0; c < row_coefs; ++c) PVDA_ASSERT(PVDA_EQ(i64, row.ptr[c], 0));
 	}
 	PVDA_ASSERT(pvda_ggsw_get_row(ggsw, in->k + 1, 0).ptr == NULL);
 	PVDA_ASSERT(pvda_ggsw_get_row(ggsw, 0, in->nb_limbs).ptr == NULL);
@@ -69,13 +71,14 @@ PVDA_TEST_P(ggsw_ciphertext, normalize_matches_rows, PvdaTstParams, default_para
 		PvdaGlweView src = pvda_ggsw_get_row(ggsw, r % (in->k + 1), r / (in->k + 1));
 		PvdaGlweView got = pvda_ggsw_get_row(res, r % (in->k + 1), r / (in->k + 1));
 		PVDA_ASSERT(pvda_glwe_normalize(module, &glwe->v, &src) == 0);
-		for (uint64_t c = 0; c < params_glwe->nb_limbs * params_glwe->nn; ++c)
-			PVDA_ASSERT_MSG(PVDA_EQ(i64, got.ptr[c], glwe->v.ptr[c]), "row %" PRIu64 " coef %" PRIu64, r, c);
+		PVDA_ASSERT_MSG(pvda_test_glwe_is_equal(&got, &glwe->v), "row %" PRIu64, r);
 	}
 	// In place
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_normalize(module, ggsw, ggsw), 0));
+	const int64_t* ggsw_coefs = pvda_test_ggsw_coefs(ggsw);
+	const int64_t* res_coefs  = pvda_test_ggsw_coefs(res);
 	for (uint64_t c = 0; c < in->nb_limbs * params_glwe->nb_limbs * params_glwe->nn; ++c)
-		PVDA_ASSERT(PVDA_EQ(i64, ggsw->ptr[c], res->ptr[c]));
+		PVDA_ASSERT(PVDA_EQ(i64, ggsw_coefs[c], res_coefs[c]));
 
 	pvda_glwe_free(glwe);
 	pvda_ggsw_free(ggsw);
@@ -93,12 +96,16 @@ PVDA_TEST_P(ggsw_ciphertext, add, PvdaTstParams, default_params_fn)
 	sample_rows(module, rhs, params_glwe->log2_base - 1);
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_add(module, sum, lhs, rhs), 0));
-	uint64_t total = params_ggsw->in.nb_limbs * params_glwe->nb_limbs * params_glwe->nn;
+	uint64_t total           = params_ggsw->in.nb_limbs * params_glwe->nb_limbs * params_glwe->nn;
+	const int64_t* sum_coefs = pvda_test_ggsw_coefs(sum);
+	const int64_t* lhs_coefs = pvda_test_ggsw_coefs(lhs);
+	const int64_t* rhs_coefs = pvda_test_ggsw_coefs(rhs);
 	for (uint64_t idx = 0; idx < total; ++idx)
-		PVDA_ASSERT_MSG(PVDA_EQ(i64, sum->ptr[idx], lhs->ptr[idx] + rhs->ptr[idx]), "index %" PRIu64, idx);
+		PVDA_ASSERT_MSG(PVDA_EQ(i64, sum_coefs[idx], lhs_coefs[idx] + rhs_coefs[idx]), "index %" PRIu64, idx);
 	// Output aliased to an input
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_add(module, lhs, lhs, rhs), 0));
-	for (uint64_t idx = 0; idx < total; ++idx) PVDA_ASSERT(PVDA_EQ(i64, lhs->ptr[idx], sum->ptr[idx]));
+	lhs_coefs = pvda_test_ggsw_coefs(lhs);
+	for (uint64_t idx = 0; idx < total; ++idx) PVDA_ASSERT(PVDA_EQ(i64, lhs_coefs[idx], sum_coefs[idx]));
 
 	pvda_ggsw_free(lhs);
 	pvda_ggsw_free(rhs);
@@ -120,17 +127,21 @@ PVDA_TEST_P(ggsw_ciphertext, mul_poly, PvdaTstParams, default_params_fn)
 	PVDA_ASSERT(pvda_znx_coef_to_prep(module, u_prep, u) == 0);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_mul_poly(module, product, ggsw, u_prep), 0));
 
-	uint64_t nn    = params_glwe->nn;
-	uint64_t total = params_ggsw->in.nb_limbs * params_glwe->nb_limbs;
+	uint64_t nn                  = params_glwe->nn;
+	uint64_t total               = params_ggsw->in.nb_limbs * params_glwe->nb_limbs;
+	const int64_t* in_coefs      = pvda_test_ggsw_coefs(ggsw);
+	const int64_t* product_coefs = pvda_test_ggsw_coefs(product);
+	PvdaZnx* in_poly             = pvda_znx_new(nn);
 	for (uint64_t limb = 0; limb < total; ++limb)
 	{
-		PvdaZnx* in_poly = &(PvdaZnx){.nn = nn, .ptr = ggsw->ptr + limb * nn};
+		memcpy(in_poly->ptr, in_coefs + limb * nn, nn * sizeof(int64_t));
 		PVDA_ASSERT(pvdai_znx_mul(module, expected, u, in_poly, NULL) == 0);
 		for (uint64_t p = 0; p < nn; p++)
-			PVDA_ASSERT_MSG(PVDA_EQ(i64, product->ptr[limb * nn + p], expected->ptr[p]), "limb %" PRIu64, limb);
+			PVDA_ASSERT_MSG(PVDA_EQ(i64, product_coefs[limb * nn + p], expected->ptr[p]), "limb %" PRIu64, limb);
 	}
 
 	pvda_znx_free(u);
+	pvda_znx_free(in_poly);
 	pvda_znx_free(expected);
 	pvda_znx_prep_free(module, u_prep);
 	pvda_ggsw_free(ggsw);

@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "common/error_internal.h"
 #include "common/math_internal.h"
@@ -15,6 +16,17 @@
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
+#include "remote_backend.h"
+
+/** @brief 1 if the environment variable PVDA_TEST_BACKEND is remote, 0 if it is spqlios or not set. */
+static int is_backend_remote(void)
+{
+	const char* name = getenv("PVDA_TEST_BACKEND");
+	if (!name || strcmp(name, "spqlios") == 0) return 0;
+	if (strcmp(name, "remote") == 0) return 1;
+	fprintf(stderr, "PVDA_TEST_BACKEND must be spqlios or remote, not %s\n", name);
+	exit(2);
+}
 
 double generate_sigma(PvdaTstParams* p)
 {
@@ -88,7 +100,10 @@ PvdaTestParamTable full_scale_params_fn(void)
 	static PvdaTstParams params[] = {
 	    {.nn = 16384, .k = 1, .kappa = 19, .nb_limbs = 30, .ciphertext_nb_limbs_tilde = 30},
 	};
-	return PVDA_TEST_PARAMS(params);
+	PvdaTestParamTable table = PVDA_TEST_PARAMS(params);
+	// The precision does not depend on where the memory is
+	if (is_backend_remote()) table.count = 0;
+	return table;
 }
 
 int rnx_random_vec(PvdaRnx* res, const PvdaGlweParams* params_glwe)
@@ -105,27 +120,6 @@ int rnx_random_vec(PvdaRnx* res, const PvdaGlweParams* params_glwe)
 	pvda_tnx_free(tmp_tnx);
 	return status;
 }
-/*
-
-OLD CODE that might be useful later on
-
-void printf_glwe(const PvdaGlweView* glwe)
-{
-    for (int64_t j = 0; j < KBASE + 1; j++) printf_poly_biv(glwe->vec + j * NBASE, (KBASE + 1) * NBASE, NBASE, LBASE);
-}
-
-void printf_glwe_dft(MODULE* module, PvdaGlweDft* glwe_dft)
-{
-    int64_t* glwe_vec = malloc((glwe_dft->params->nb_limbs * glwe_dft->params->nn * sizeof(int64_t)));
-    pvda_vec_znx_idft(module, glwe_vec, glwe_dft->params->nb_limbs, glwe_dft->vec,
-                      glwe_dft->params->nb_limbs);
-
-    for (int64_t j = 0; j < KBASE + 1; j++) printf_poly_biv(glwe_vec + j * NBASE, (KBASE + 1) * NBASE, NBASE, LBASE);
-
-    free(glwe_vec);
-}
-
-*/
 
 /** @brief (a + b) mod m for a, b < m, without overflow. */
 static uint64_t test_addmod(uint64_t a, uint64_t b, uint64_t m) { return a >= m - b ? a - (m - b) : a + b; }
@@ -143,14 +137,96 @@ uint64_t pvda_test_mulmod(uint64_t a, uint64_t b, uint64_t m)
 	return r;
 }
 
-PvdaBackend* pvda_test_backend(uint64_t nn)
+/** @brief Reseeds pvda_test_rng from the random stream of the test. */
+static void reseed_rng(void)
 {
-	PvdaBackend* module = pvda_backend_new_spqlios(nn);
-	if (!module) return NULL;
 	PvdaSeed seed;
 	pvda_test_rand_bytes(seed.bytes, PVDA_SEED_BYTES);
 	pvda_test_set_rng(pvda_rng_get_default_type(), &seed);
+}
+
+PvdaBackend* pvda_test_backend(uint64_t nn)
+{
+	PvdaBackend* module = is_backend_remote() ? pvda_test_backend_new_remote(nn) : pvda_backend_new_spqlios(nn);
+	if (module) reseed_rng();
 	return module;
+}
+
+PvdaBackend* pvda_test_backend_new_host(uint64_t nn)
+{
+	PvdaBackend* module = pvda_backend_new_spqlios(nn);
+	if (module) reseed_rng();
+	return module;
+}
+
+const int64_t* pvda_test_biv_coefs(const PvdaBivView* a)
+{
+	int64_t* res = pvda_test_alloc(a->nb_limbs * a->nn * sizeof(int64_t));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_store(a->backend, res, a), 0));
+	return res;
+}
+
+const int64_t* pvda_test_glwe_coefs(const PvdaGlweView* a)
+{
+	const PvdaBivView limbs = pvda_glwe_get_biv(a);
+	return pvda_test_biv_coefs(&limbs);
+}
+
+/** @brief The coefficients of nb_rows contiguous GLWE, from the first one. */
+static const int64_t* rows_coefs(const PvdaGlweView* first, uint64_t nb_rows)
+{
+	PvdaBivView limbs = pvda_glwe_get_biv(first);
+	limbs.nb_limbs *= nb_rows;
+	return pvda_test_biv_coefs(&limbs);
+}
+
+const int64_t* pvda_test_gadget_coefs(const PvdaGadget* a)
+{
+	const PvdaGlweView first = pvda_gadget_get_row(a, 0);
+	return rows_coefs(&first, a->params.nb_limbs);
+}
+
+const int64_t* pvda_test_ggsw_coefs(const PvdaGgsw* a)
+{
+	const PvdaGlweView first = pvda_ggsw_get_row(a, 0, 0);
+	return rows_coefs(&first, a->params.in.nb_limbs);
+}
+
+int pvda_test_biv_is_equal(const PvdaBivView* a, const PvdaBivView* b)
+{
+	PVDA_ASSERT(a->nn == b->nn && a->nb_limbs == b->nb_limbs);
+	return memcmp(pvda_test_biv_coefs(a), pvda_test_biv_coefs(b), a->nb_limbs * a->nn * sizeof(int64_t)) == 0;
+}
+
+int pvda_test_glwe_is_equal(const PvdaGlweView* a, const PvdaGlweView* b)
+{
+	const PvdaBivView a_limbs = pvda_glwe_get_biv(a);
+	const PvdaBivView b_limbs = pvda_glwe_get_biv(b);
+	return pvda_test_biv_is_equal(&a_limbs, &b_limbs);
+}
+
+void pvda_test_biv_fill(const PvdaBivView* res, int64_t value)
+{
+	int64_t* coefs = pvda_test_alloc(res->nb_limbs * res->nn * sizeof(int64_t));
+	for (uint64_t i = 0; i < res->nb_limbs * res->nn; ++i) coefs[i] = value;
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_load(res->backend, res, coefs), 0));
+}
+
+PvdaBivView pvda_test_biv_get_even_limbs(const PvdaBiv* a)
+{
+	PvdaBivView res = a->v;
+	res.nb_limbs /= 2;
+	res.stride *= 2;
+	return res;
+}
+
+void pvda_test_biv_set(const PvdaBivView* res, uint64_t limb, uint64_t coef, int64_t value)
+{
+	int64_t* coefs = pvda_test_alloc(res->nb_limbs * res->nn * sizeof(int64_t));
+	PVDA_ASSERT(limb < res->nb_limbs && coef < res->nn);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_store(res->backend, coefs, res), 0));
+	coefs[limb * res->nn + coef] = value;
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_load(res->backend, res, coefs), 0));
 }
 
 static PvdaRng* test_rng;

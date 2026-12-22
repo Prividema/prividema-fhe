@@ -1,12 +1,13 @@
 #include <inttypes.h>
 #include <math.h>
 #include <stdint.h>
-#include <stdlib.h>
 
 #include "adapter/backend_internal.h"
 #include "pvda/adapter/backend.h"
 #include "pvda/common/status.h"
 #include "pvda/glwe/params.h"
+#include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
 #include "pvda_test.h"
 #include "test_utils.h"
 
@@ -18,17 +19,15 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 	const uint64_t nn   = params_glwe->nn;
 	const uint64_t size = 3;
 
-	int64_t* in         = malloc(size * nn * sizeof(int64_t));
-	int64_t* out        = malloc(size * nn * sizeof(int64_t));
+	PvdaBiv* vec        = pvda_biv_new(module, size, 1);
+	PvdaBiv* res        = pvda_biv_new(module, size, 1);
 	PvdaBivDft* vec_dft = pvdai_biv_dft_new(module, size);
-	PVDA_ASSERT(in != NULL && out != NULL && vec_dft != NULL);
+	PVDA_ASSERT(vec != NULL && res != NULL && vec_dft != NULL);
 
 	// Small values so the FFT64 round trip is exact
-	for (uint64_t i = 0; i < size * nn; ++i) in[i] = (int64_t)(pvda_test_rand64() % 2001) - 1000;
-
-	PvdaBivView in_vec = {
-	    .backend = module, .nn = nn, .nb_limbs = size, .log2_base = 1, .stride = (int64_t)nn, .ptr = in};
-	PVDA_ASSERT(pvdai_biv_coef_to_dft(module, vec_dft, &in_vec, size) == 0);
+	PVDA_ASSERT(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &vec->v, 11) == 0);
+	const int64_t* in = pvda_test_biv_coefs(&vec->v);
+	PVDA_ASSERT(pvdai_biv_coef_to_dft(module, vec_dft, &vec->v, size) == 0);
 
 	for (uint64_t offset = 0; offset < size; ++offset)
 	{
@@ -38,9 +37,10 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 		const PvdaBivDft* view_const = pvdai_biv_dft_view_const(module, vec_dft, offset);
 		PVDA_ASSERT_MSG(view == view_const, "const and non-const views differ at offset %" PRIu64, offset);
 
-		PvdaBivView out_vec = {
-		    .backend = module, .nn = nn, .nb_limbs = view_size, .log2_base = 1, .stride = (int64_t)nn, .ptr = out};
+		PvdaBivView out_vec = res->v;
+		out_vec.nb_limbs    = view_size;
 		PVDA_ASSERT(pvdai_biv_dft_to_coef(module, &out_vec, view_const, view_size, NULL) == 0);
+		const int64_t* out = pvda_test_biv_coefs(&out_vec);
 
 		for (uint64_t i = 0; i < view_size * nn; ++i)
 			PVDA_ASSERT_MSG(PVDA_EQ(i64, out[i], in[offset * nn + i]), "offset %" PRIu64 ", coefficient %" PRIu64,
@@ -48,8 +48,8 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 	}
 
 	pvdai_biv_dft_free(module, vec_dft);
-	free(in);
-	free(out);
+	pvda_biv_free(res);
+	pvda_biv_free(vec);
 
 	DELETE_PVDA_PARAMS_GLWE;
 }
@@ -57,12 +57,12 @@ PVDA_TEST_P(biv_dft_at, view_matches_input_limbs, PvdaTstParams, default_params_
 PVDA_TEST(biv_dft, prepared_vector_rejects_small_ring)
 {
 	PvdaBackend* module = pvda_test_backend(4);
-	int64_t in[4]       = {1, 2, 3, 4};
-	PvdaBivView a       = {.backend = module, .nn = 4, .nb_limbs = 1, .log2_base = 1, .stride = 4, .ptr = in};
+	PvdaBiv* a          = pvda_biv_new(module, 1, 1);
 	PvdaBivPrep* pvec   = pvdai_biv_prep_new(module, 1);
-	PVDA_ASSERT(pvec != NULL);
-	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_coef_to_prep(module, pvec, &a, 1, NULL), PVDA_STATUS_BACKEND));
+	PVDA_ASSERT(a != NULL && pvec != NULL);
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_coef_to_prep(module, pvec, &a->v, 1, NULL), PVDA_STATUS_BACKEND));
 	pvdai_biv_prep_free(module, pvec);
+	pvda_biv_free(a);
 	pvda_backend_free(module);
 }
 
@@ -83,11 +83,12 @@ PVDA_TEST(backend, ring_dimensions)
 PVDA_TEST(backend, layouts_of_the_transforms)
 {
 	PvdaBackend* module = pvda_test_backend(16);
-	int64_t* mem        = calloc(8 * 16, sizeof(int64_t));
+	PvdaBiv* owner      = pvda_biv_new(module, 8, 1);
 	PvdaMatPrep* mat    = pvdai_mat_prep_new(module, 2, 2);
 	PvdaBivDft* dft     = pvdai_biv_dft_new(module, 2);
-	PVDA_ASSERT(mem && mat && dft);
-	PvdaBivView a = {.backend = module, .nn = 16, .nb_limbs = 4, .log2_base = 1, .stride = 16, .ptr = mem};
+	PVDA_ASSERT(owner && mat && dft);
+	PvdaBivView a = owner->v;
+	a.nb_limbs    = 4;
 	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_coef_to_dft(module, dft, &a, 2), PVDA_STATUS_OK));
 	PVDA_ASSERT(PVDA_EQ(int, pvdai_mat_coef_to_prep(module, mat, &a, 2, 2, NULL), PVDA_STATUS_OK));
 	PVDA_ASSERT(PVDA_EQ(int, pvdai_mat_coef_to_prep(module, mat, &a, 2, 1, NULL), PVDA_STATUS_SIZE_MISMATCH));
@@ -107,6 +108,6 @@ PVDA_TEST(backend, layouts_of_the_transforms)
 
 	pvdai_biv_dft_free(module, dft);
 	pvdai_mat_prep_free(module, mat);
-	free(mem);
+	pvda_biv_free(owner);
 	pvda_backend_free(module);
 }

@@ -1,4 +1,4 @@
-pvda_add_test_runner(test_glwe
+pvda_add_test_runner(test_glwe REMOTE
     SOURCES
         test_glwe.c
         test_glwe_arithmetic.c

@@ -83,6 +83,14 @@ static PvdaGadgetParams gadget_params(const Ctx* c, uint64_t nb_limbs)
 	return g;
 }
 
+/** @brief 1 if the n values of p are 0. */
+static int all_zero(const int64_t* p, uint64_t n)
+{
+	for (uint64_t i = 0; i < n; ++i)
+		if (p[i]) return 0;
+	return 1;
+}
+
 // =============================================
 // |                                           |
 // |                Gadget rows                |
@@ -98,7 +106,7 @@ PVDA_TEST(gadget, new_is_zero_and_rows_tile_memory)
 	PVDA_ASSERT(gad != NULL);
 	PVDA_ASSERT(gad->backend == c.module);
 	uint64_t row_coefs = c.params_glwe.nb_limbs * c.params_glwe.nn;
-	for (uint64_t i = 0; i < 3 * row_coefs; ++i) PVDA_ASSERT(PVDA_EQ(i64, gad->ptr[i], 0));
+	PVDA_ASSERT(all_zero(pvda_test_gadget_coefs(gad), 3 * row_coefs));
 	for (uint64_t i = 0; i < 3; ++i)
 	{
 		PvdaGlweView v = pvda_gadget_get_row(gad, i);
@@ -189,8 +197,7 @@ PVDA_TEST(ggsw_external_product, coef_and_dft_outputs_match)
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_external_product(c.module, &r_prep->v, &ct->v, prep), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_external_product_to_dft(c.module, r_dft, &ct->v, prep), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_dft_to_coef(c.module, &r_from_dft->v, r_dft), 0));
-	PVDA_ASSERT(
-	    memcmp(r_prep->v.ptr, r_from_dft->v.ptr, (c.params_glwe.nb_limbs * c.params_glwe.nn * sizeof(int64_t))) == 0);
+	PVDA_ASSERT(pvda_test_glwe_is_equal(&r_prep->v, &r_from_dft->v));
 
 	// It decrypts to u * m (noise: 12 rows * N coefficients * 2^11 digits * 2^-40 ~ 2^-23)
 	PVDA_ASSERT(pvda_glwe_normalize(c.module, &r_prep->v, &r_prep->v) == 0);
@@ -337,12 +344,12 @@ PVDA_TEST(gadget_expand, prepared_single_matches_separate_gadgets)
 	PVDA_ASSERT(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &a_small->v, 19) == 0);
 	for (int r = 0; r < BUND; ++r)
 	{
-		memset(a_big->v.ptr, 0, BUND * 2 * 256 * sizeof(int64_t));
-		memcpy(a_big->v.ptr + r * 2 * 256, a_small->v.ptr, 2 * 256 * sizeof(int64_t));
+		int64_t* block = pvda_test_alloc(BUND * 2 * 256 * sizeof(int64_t));
+		memcpy(block + r * 2 * 256, pvda_test_biv_coefs(&a_small->v), 2 * 256 * sizeof(int64_t));
+		PVDA_ASSERT(pvda_biv_load(module, &a_big->v, block) == 0);
 		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_gadget_product(module, &r1->v, &a_small->v, sep_prep[r]), 0));
 		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_gadget_product(module, &r2->v, &a_big->v, single), 0));
-		PVDA_ASSERT_MSG(memcmp(r1->v.ptr, r2->v.ptr, (params_glwe->nb_limbs * params_glwe->nn * sizeof(int64_t))) == 0,
-		                "gadget %d", r);
+		PVDA_ASSERT_MSG(pvda_test_glwe_is_equal(&r1->v, &r2->v), "gadget %d", r);
 	}
 
 	pvda_glwe_free(r2);
@@ -431,26 +438,26 @@ PVDA_TEST(ggsw_encrypt, rejects_a_key_of_another_ring)
 	PvdaZnx* m         = pvda_znx_new(CN);
 	memset(m->ptr, 0, m->nn * sizeof(*m->ptr));
 
-	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_encrypt(c.module, pvda_test_rng(), ggsw, sk_p, m, &c.noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(
+	    PVDA_EQ(int, pvda_ggsw_encrypt(c.module, pvda_test_rng(), ggsw, sk_p, m, &c.noise), PVDA_STATUS_SIZE_MISMATCH));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_gadget_encrypt(c.module, pvda_test_rng(), gad, sk_p, m, &c.noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	                    PVDA_STATUS_SIZE_MISMATCH));
 
 	PvdaKsk* ksk = pvda_ksk_new(c.module, &g);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ksk_keygen(c.module, pvda_test_rng(), ksk, c.sk_prep, sk_p, &c.noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	                    PVDA_STATUS_SIZE_MISMATCH));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ksk_keygen(c.module, pvda_test_rng(), ksk, sk_p, c.sk_prep, &c.noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	                    PVDA_STATUS_SIZE_MISMATCH));
 	PvdaAutokey* key = pvda_autokey_new(c.module, &g);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_keygen(c.module, pvda_test_rng(), key, sk_p, 5, &c.noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	                    PVDA_STATUS_SIZE_MISMATCH));
 	PVDA_ASSERT(PVDA_EQ(i64, key->p, 0));
 	PvdaGgswKsk* gk = pvda_ggsw_ksk_new(c.module, &c.params_ggsw);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_ksk_keygen(c.module, pvda_test_rng(), gk, sk_p, &c.noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(
+	    PVDA_EQ(int, pvda_ggsw_ksk_keygen(c.module, pvda_test_rng(), gk, sk_p, &c.noise), PVDA_STATUS_SIZE_MISMATCH));
 	PvdaGlwe* ct = pvda_glwe_new(c.module, &c.params_glwe);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_gadget_encrypt_packed(c.module, pvda_test_rng(), &ct->v, &g, sk_p, m, 1, &c.noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	                    PVDA_STATUS_SIZE_MISMATCH));
 	PvdaGlweParams k1   = pvda_test_glwe_params(CN, 1, CKAPPA, 8);
 	PvdaGlweSk* sk1     = pvda_glwe_sk_new(&k1);
 	PvdaGlweSkPrep* s1p = pvda_glwe_sk_prep_new(c.module, &k1);
@@ -488,7 +495,6 @@ PVDA_TEST(glwe_key_operations, aliased_output_matches)
 	PvdaGlwe* ref      = pvda_glwe_new(c.module, &c.params_glwe);
 	PvdaGlwe* alias    = pvda_glwe_new(c.module, &c.params_glwe);
 	PvdaTnx* m         = &(PvdaTnx){.nn = CN, .ptr = (uint64_t[CN]){0}};
-	size_t bytes       = c.params_glwe.nb_limbs * CN * sizeof(int64_t);
 	PVDA_ASSERT(pvda_tnx_sample_uniform(pvda_test_rng(), m) == 0);
 	PVDA_ASSERT(pvda_test_glwe_encrypt_tnx(c.module, &ct->v, c.sk_prep, m, &c.noise) == 0);
 
@@ -498,7 +504,7 @@ PVDA_TEST(glwe_key_operations, aliased_output_matches)
 	PVDA_ASSERT(pvda_glwe_automorphism(c.module, &ref->v, &ct->v, key) == 0);
 	PVDA_ASSERT(pvda_glwe_copy(c.module, &alias->v, &ct->v) == 0);
 	PVDA_ASSERT(pvda_glwe_automorphism(c.module, &alias->v, &alias->v, key) == 0);
-	PVDA_ASSERT(memcmp(ref->v.ptr, alias->v.ptr, bytes) == 0);
+	PVDA_ASSERT(pvda_test_glwe_is_equal(&ref->v, &alias->v));
 
 	// Keyswitch to a second key
 	PvdaGlweSk* sk2      = pvda_glwe_sk_new(&c.params_glwe);
@@ -510,7 +516,7 @@ PVDA_TEST(glwe_key_operations, aliased_output_matches)
 	PVDA_ASSERT(pvda_glwe_keyswitch(c.module, &ref->v, &ct->v, ksk) == 0);
 	PVDA_ASSERT(pvda_glwe_copy(c.module, &alias->v, &ct->v) == 0);
 	PVDA_ASSERT(pvda_glwe_keyswitch(c.module, &alias->v, &alias->v, ksk) == 0);
-	PVDA_ASSERT(memcmp(ref->v.ptr, alias->v.ptr, bytes) == 0);
+	PVDA_ASSERT(pvda_test_glwe_is_equal(&ref->v, &alias->v));
 
 	// External product
 	PvdaGgsw* ggsw     = pvda_ggsw_new(c.module, &c.params_ggsw);
@@ -523,7 +529,7 @@ PVDA_TEST(glwe_key_operations, aliased_output_matches)
 	PVDA_ASSERT(pvda_glwe_external_product(c.module, &ref->v, &ct->v, prep) == 0);
 	PVDA_ASSERT(pvda_glwe_copy(c.module, &alias->v, &ct->v) == 0);
 	PVDA_ASSERT(pvda_glwe_external_product(c.module, &alias->v, &alias->v, prep) == 0);
-	PVDA_ASSERT(memcmp(ref->v.ptr, alias->v.ptr, bytes) == 0);
+	PVDA_ASSERT(pvda_test_glwe_is_equal(&ref->v, &alias->v));
 
 	// A gadget product needs the base of the gadget
 	PvdaGadgetPrep* gp = pvda_gadget_prep_new(c.module, &g);
@@ -559,13 +565,13 @@ PVDA_TEST(ggsw_arith, aliased_outputs)
 
 	PVDA_ASSERT(pvda_ggsw_add(c.module, ref, a, a) == 0);
 	PVDA_ASSERT(pvda_ggsw_add(c.module, a, a, a) == 0);
-	PVDA_ASSERT(memcmp(ref->ptr, a->ptr, bytes) == 0);
+	PVDA_ASSERT(memcmp(pvda_test_ggsw_coefs(ref), pvda_test_ggsw_coefs(a), bytes) == 0);
 	PVDA_ASSERT(pvda_ggsw_mul_poly(c.module, ref, a, u) == 0);
 	PVDA_ASSERT(pvda_ggsw_mul_poly(c.module, a, a, u) == 0);
-	PVDA_ASSERT(memcmp(ref->ptr, a->ptr, bytes) == 0);
+	PVDA_ASSERT(memcmp(pvda_test_ggsw_coefs(ref), pvda_test_ggsw_coefs(a), bytes) == 0);
 	PVDA_ASSERT(pvda_ggsw_normalize(c.module, ref, a) == 0);
 	PVDA_ASSERT(pvda_ggsw_normalize(c.module, a, a) == 0);
-	PVDA_ASSERT(memcmp(ref->ptr, a->ptr, bytes) == 0);
+	PVDA_ASSERT(memcmp(pvda_test_ggsw_coefs(ref), pvda_test_ggsw_coefs(a), bytes) == 0);
 
 	pvda_znx_free(m);
 	pvda_ggsw_free(ref);
@@ -577,7 +583,6 @@ PVDA_TEST(glwe_expand, input_is_an_output)
 {
 	Ctx c;
 	ctx_init(&c);
-	const size_t bytes   = C_LIMBS * CN * sizeof(int64_t);
 	PvdaGadgetParams g   = gadget_params(&c, 3);
 	PvdaAutokeySet* keys = pvda_autokey_set_new(2 * CN);
 	for (int64_t p = CN + 1; p > CN / 2; p = (p - 1) / 2 + 1)
@@ -606,12 +611,12 @@ PVDA_TEST(glwe_expand, input_is_an_output)
 		PVDA_ASSERT(pvda_glwe_copy(c.module, &out_v[i], &a->v) == 0);
 		PVDA_ASSERT(pvda_glwe_expand(c.module, out_v, 3, &out_v[i], keys) == 0);
 		for (int j = 0; j < 3; ++j)
-			PVDA_ASSERT_MSG(memcmp(ref_v[j].ptr, out_v[j].ptr, bytes) == 0, "input %d, output %d", i, j);
+			PVDA_ASSERT_MSG(pvda_test_glwe_is_equal(&ref_v[j], &out_v[j]), "input %d, output %d", i, j);
 	}
 
 	PVDA_ASSERT(pvda_glwe_trace(c.module, &ref_v[0], &a->v, 4, 1, keys) == 0);
 	PVDA_ASSERT(pvda_glwe_trace(c.module, &a->v, &a->v, 4, 1, keys) == 0);
-	PVDA_ASSERT(memcmp(ref_v[0].ptr, a->v.ptr, bytes) == 0);
+	PVDA_ASSERT(pvda_test_glwe_is_equal(&ref_v[0], &a->v));
 
 	for (int i = 0; i < 3; ++i)
 	{
@@ -685,12 +690,90 @@ static PvdaAutokeySet* all_autokeys(Ctx* c, const PvdaGadgetParams* g)
 	return set;
 }
 
-/** @brief 1 if the n int64_t at p are all zero. */
-static int all_zero(const int64_t* p, uint64_t n)
+PVDA_TEST(ggsw_errors, operands_of_another_ring)
 {
-	for (uint64_t i = 0; i < n; ++i)
-		if (p[i]) return 0;
-	return 1;
+	Ctx c;
+	ctx_init(&c);
+	const PvdaBackend* be    = c.module;
+	const PvdaGadgetParams g = gadget_params(&c, 3);
+	PvdaAutokeySet* keys     = all_autokeys(&c, &g);
+	PvdaKsk* ksk             = pvda_ksk_new(be, &g);
+	PvdaGgswPrep* prep       = pvda_ggsw_prep_new(be, &c.params_ggsw);
+	PvdaGgswKsk* gk          = pvda_ggsw_ksk_new(be, &c.params_ggsw);
+	PvdaGadgetPrep* gp       = pvda_gadget_prep_new(be, &g);
+	PvdaGadget* gad          = pvda_gadget_new(be, &g);
+	PvdaGlweDft* dft         = pvda_glwe_dft_new(be, &c.params_glwe);
+	PvdaGlwe* x              = pvda_glwe_new(be, &c.params_glwe);
+	PvdaGlwe* y              = pvda_glwe_new(be, &c.params_glwe);
+	const PvdaAutokey* key   = pvda_autokey_set_get(keys, CN + 1);
+	PVDA_ASSERT(ksk && prep && gk && gp && gad && dft && x && y && key);
+
+	// The same objects in a smaller ring
+	enum { SMALL = 32 };
+	PvdaBackend* other  = pvda_test_backend(SMALL);
+	PvdaGlweParams p    = pvda_test_glwe_params(SMALL, CK, CKAPPA, C_LIMBS);
+	PvdaGgswParams pg   = {0};
+	PvdaGadgetParams pd = {0};
+	PVDA_ASSERT(pvda_ggsw_params_init(&pg, &p, &p) == 0);
+	PVDA_ASSERT(pvda_gadget_params_init(&pd, &p, CKAPPA, 3) == 0);
+	PvdaGlwe* s          = pvda_glwe_new(other, &p);
+	PvdaGlweDft* s_dft   = pvda_glwe_dft_new(other, &p);
+	PvdaGgsw* s_ggsw     = pvda_ggsw_new(other, &pg);
+	PvdaGgswPrep* s_prep = pvda_ggsw_prep_new(other, &pg);
+	PvdaGadget* s_gad    = pvda_gadget_new(other, &pd);
+	PvdaGadgetPrep* s_gp = pvda_gadget_prep_new(other, &pd);
+	PVDA_ASSERT(s && s_dft && s_ggsw && s_prep && s_gad && s_gp);
+
+#define ASSERT_MISMATCH(call) PVDA_ASSERT(PVDA_EQ(int, call, PVDA_STATUS_SIZE_MISMATCH))
+	ASSERT_MISMATCH(pvda_glwe_coef_to_dft(be, s_dft, &x->v));
+	ASSERT_MISMATCH(pvda_glwe_dft_to_coef(be, &x->v, s_dft));
+	ASSERT_MISMATCH(pvda_glwe_external_product(be, &s->v, &x->v, prep));
+	ASSERT_MISMATCH(pvda_glwe_external_product(be, &y->v, &s->v, prep));
+	ASSERT_MISMATCH(pvda_glwe_external_product(be, &y->v, &x->v, s_prep));
+	ASSERT_MISMATCH(pvda_glwe_external_product_to_dft(be, s_dft, &x->v, prep));
+	ASSERT_MISMATCH(pvda_ggsw_prepare(be, prep, s_ggsw));
+	ASSERT_MISMATCH(pvda_gadget_prepare(be, gp, s_gad));
+	const PvdaBivView body = pvda_glwe_get_poly(&x->v, CK);
+	ASSERT_MISMATCH(pvda_biv_gadget_product(be, &s->v, &body, gp));
+	ASSERT_MISMATCH(pvda_biv_gadget_product(be, &y->v, &body, s_gp));
+	ASSERT_MISMATCH(pvda_glwe_keyswitch(be, &s->v, &x->v, ksk));
+	ASSERT_MISMATCH(pvda_glwe_keyswitch(be, &y->v, &s->v, ksk));
+	ASSERT_MISMATCH(pvda_glwe_keyswitch(be, &s->v, &s->v, ksk));
+	ASSERT_MISMATCH(pvda_glwe_automorphism(be, &s->v, &x->v, key));
+	ASSERT_MISMATCH(pvda_glwe_automorphism(be, &y->v, &s->v, key));
+	ASSERT_MISMATCH(pvda_glwe_automorphism(be, &s->v, &s->v, key));
+	// More outputs than coefficients in the smaller ring
+	PvdaGlweView outs[SMALL + 1];
+	for (int i = 0; i <= SMALL; ++i) outs[i] = y->v;
+	ASSERT_MISMATCH(pvda_glwe_expand(be, outs, SMALL + 1, &s->v, keys));
+	ASSERT_MISMATCH(pvda_glwe_expand(be, &s->v, 1, &x->v, keys));
+	ASSERT_MISMATCH(pvda_glwe_trace(be, &y->v, &s->v, SMALL + 1, 0, keys));
+	ASSERT_MISMATCH(pvda_glwe_trace(be, &s->v, &x->v, 2, 0, keys));
+	ASSERT_MISMATCH(pvda_gadget_expand(be, &s_gad, 1, &x->v, keys));
+	ASSERT_MISMATCH(pvda_gadget_expand(be, &gad, 1, &s->v, keys));
+	ASSERT_MISMATCH(pvda_gadget_prep_expand(be, s_gp, 1, &x->v, keys));
+	ASSERT_MISMATCH(pvda_ggsw_expand(be, &s_ggsw, 1, &x->v, keys, gk));
+	ASSERT_MISMATCH(pvda_ggsw_prep_expand(be, &s_prep, 1, &x->v, keys, gk));
+	ASSERT_MISMATCH(pvda_ggsw_prep_expand(be, &prep, 1, &s->v, keys, gk));
+#undef ASSERT_MISMATCH
+
+	pvda_gadget_prep_free(s_gp);
+	pvda_gadget_free(s_gad);
+	pvda_ggsw_prep_free(s_prep);
+	pvda_ggsw_free(s_ggsw);
+	pvda_glwe_dft_free(s_dft);
+	pvda_glwe_free(s);
+	pvda_backend_free(other);
+	pvda_glwe_free(y);
+	pvda_glwe_free(x);
+	pvda_glwe_dft_free(dft);
+	pvda_gadget_free(gad);
+	pvda_gadget_prep_free(gp);
+	pvda_ggsw_ksk_free(gk);
+	pvda_ggsw_prep_free(prep);
+	pvda_ksk_free(ksk);
+	pvda_autokey_set_free(keys);
+	ctx_delete(&c);
 }
 
 PVDA_TEST(expand, rejects_invalid_arguments)
@@ -708,7 +791,7 @@ PVDA_TEST(expand, rejects_invalid_arguments)
 
 	// n = 1 needs no key and returns a copy
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_trace(c.module, &res->v, &ct->v, 1, 0, empty), 0));
-	PVDA_ASSERT(memcmp(res->v.ptr, ct->v.ptr, c.params_glwe.nb_limbs * CN * sizeof(int64_t)) == 0);
+	PVDA_ASSERT(pvda_test_glwe_is_equal(&res->v, &ct->v));
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_trace(c.module, &res->v, &ct->v, 0, 0, keys), PVDA_STATUS_INVALID_ARGUMENT));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_trace(c.module, &res->v, &ct->v, 4, 4, keys), PVDA_STATUS_INVALID_ARGUMENT));
@@ -748,9 +831,9 @@ PVDA_TEST(expand, rejects_invalid_arguments)
 	PvdaGgsw* out        = pvda_ggsw_new(c.module, &c.params_ggsw);
 	uint64_t out_coefs   = c.params_ggsw.in.nb_limbs * c.params_ggsw.row.nb_limbs * CN;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_expand(c.module, &out, 1, &ct->v, keys, ksk_row), PVDA_STATUS_INVALID_ARGUMENT));
-	PVDA_ASSERT(all_zero(out->ptr, out_coefs));
+	PVDA_ASSERT(all_zero(pvda_test_ggsw_coefs(out), out_coefs));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_expand(c.module, &out, 1, &ct->v, keys, ksk_in), PVDA_STATUS_INVALID_ARGUMENT));
-	PVDA_ASSERT(all_zero(out->ptr, out_coefs));
+	PVDA_ASSERT(all_zero(pvda_test_ggsw_coefs(out), out_coefs));
 
 	pvda_ggsw_free(out);
 	pvda_ggsw_ksk_free(ksk_in);

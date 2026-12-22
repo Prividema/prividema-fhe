@@ -158,6 +158,8 @@ cleanup:
 
 int pvdai_glwe_check_backend(const PvdaBackend* be, const PvdaBackend* other)
 {
+	if (other && pvda_backend_get_nn(other) != pvda_backend_get_nn(be))
+		return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH, "GLWE: the operand has another ring dimension");
 	if (other != be)
 		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT, "GLWE: the operand belongs to another backend");
 	return PVDA_STATUS_OK;

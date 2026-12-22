@@ -14,7 +14,10 @@ extern "C" {
  */
 int pvdai_glwe_params_check_shape(const PvdaGlweParams* a, const PvdaGlweParams* b);
 
-/** @brief 0 if an object of backend other may be used with be, else PVDA_STATUS_INVALID_ARGUMENT. */
+/**
+ * @brief 0 if an object of backend other may be used with be, else PVDA_STATUS_SIZE_MISMATCH if their ring dimensions
+ * differ, and PVDA_STATUS_INVALID_ARGUMENT otherwise.
+ */
 int pvdai_glwe_check_backend(const PvdaBackend* be, const PvdaBackend* other);
 
 /** @brief 0 if params is a layout pvda_glwe_params_init can produce, else PVDA_STATUS_INVALID_ARGUMENT. */

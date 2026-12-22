@@ -5,10 +5,13 @@
 
 #include "pvda/adapter/backend.h"
 #include "pvda/adapter/rng.h"
+#include "pvda/ggsw/gadget.h"
+#include "pvda/ggsw/ggsw.h"
 #include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
+#include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
@@ -121,13 +124,46 @@ double generate_sigma(PvdaTstParams* p);
 /**
  * @brief A new backend for ring dimension nn. Also reseeds pvda_test_rng from the test's random stream, so that a run
  * is replayed with the same --seed. NULL on failure.
+ *
+ * The environment variable PVDA_TEST_BACKEND selects the backend: spqlios (default), or remote, whose memory the host
+ * cannot access (see remote_backend.h). Tests read and write coefficients through the functions below.
  */
 PvdaBackend* pvda_test_backend(uint64_t nn);
+
+/** @brief Same as pvda_test_backend, always with memory that the host can access. */
+PvdaBackend* pvda_test_backend_new_host(uint64_t nn);
+
+/** @brief A copy of the coefficients of a, limb after limb, valid until the end of the test. */
+const int64_t* pvda_test_biv_coefs(const PvdaBivView* a);
+
+/** @brief A copy of the limbs of a in memory order, valid until the end of the test. */
+const int64_t* pvda_test_glwe_coefs(const PvdaGlweView* a);
+
+/** @brief A copy of the rows of a in memory order, valid until the end of the test. */
+const int64_t* pvda_test_gadget_coefs(const PvdaGadget* a);
+
+/** @brief A copy of the rows of a in memory order, valid until the end of the test. */
+const int64_t* pvda_test_ggsw_coefs(const PvdaGgsw* a);
+
+/** @brief 1 if a and b have the same coefficients, for a and b of the same size. */
+int pvda_test_biv_is_equal(const PvdaBivView* a, const PvdaBivView* b);
+
+/** @brief 1 if a and b have the same coefficients, for a and b of the same layout. */
+int pvda_test_glwe_is_equal(const PvdaGlweView* a, const PvdaGlweView* b);
+
+/** @brief Sets every coefficient of res to value. */
+void pvda_test_biv_fill(const PvdaBivView* res, int64_t value);
+
+/** @brief Limbs 0, 2, 4... of a, as a view with a stride. */
+PvdaBivView pvda_test_biv_get_even_limbs(const PvdaBiv* a);
+
+/** @brief Sets one coefficient of res to value. */
+void pvda_test_biv_set(const PvdaBivView* res, uint64_t limb, uint64_t coef, int64_t value);
 
 /** @brief Shapes of GLWE, GGSW and gadgets, at a small ring dimension. */
 PvdaTestParamTable default_params_fn(void);
 
-/** @brief One set at a large ring dimension, for the operations whose precision depends on it. */
+/** @brief One set at a large ring dimension, for the operations whose precision depends on it. None on the remote backend. */
 PvdaTestParamTable full_scale_params_fn(void);
 
 /**

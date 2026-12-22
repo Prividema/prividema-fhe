@@ -1,4 +1,4 @@
-pvda_add_test_runner(test_poly
+pvda_add_test_runner(test_poly REMOTE
     SOURCES
         test_biv.c
         test_poly_properties.c

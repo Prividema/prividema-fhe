@@ -219,7 +219,9 @@ int pvda_glwe_external_product(const PvdaBackend* be, const PvdaGlweView* res, c
                                const PvdaGgswPrep* b)
 {
 	PvdaStatus status = PVDA_STATUS_OK;
-	PvdaGlweDft* tmp  = pvda_glwe_dft_new(be, &res->params);
+	PvdaGlweDft* tmp  = NULL;
+	PVDA_TRY(pvdai_glwe_check_backend(be, res->backend));
+	tmp = pvda_glwe_dft_new(be, &res->params);
 	PVDA_TRY_ALLOC(tmp);
 	PVDA_TRY(pvda_glwe_external_product_to_dft(be, tmp, a, b));
 	PVDA_TRY(pvda_glwe_dft_to_coef(be, res, tmp));

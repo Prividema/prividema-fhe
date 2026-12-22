@@ -120,6 +120,13 @@ uint64_t pvda_test_rand64(void);
 void pvda_test_rand_bytes(void* buf, size_t n);
 
 // =============================================
+// |              Memory                       |
+// =============================================
+
+/** @brief n bytes set to 0, freed when the current test ends. The test fails if the allocation does. */
+void* pvda_test_alloc(size_t n);
+
+// =============================================
 // |              Captured output              |
 // =============================================
 

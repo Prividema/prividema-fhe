@@ -104,8 +104,8 @@ PVDA_TEST_P(znx_mp, single_limb_value, PvdaTstParams, default_params_fn)
 	const uint64_t nw    = words_for_bits(kappa * l);
 
 	// P(X, Y) = Y, i.e. 2^-K as a torus element
-	PvdaBiv* pol  = pvda_biv_new(module, l, kappa);
-	pol->v.ptr[0] = 1;
+	PvdaBiv* pol = pvda_biv_new(module, l, kappa);
+	pvda_test_biv_set(&pol->v, 0, 0, 1);
 
 	PvdaZnxMp* mp = pvda_znx_mp_new(nn, nw);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_znx_mp(module, mp, &pol->v, (int64_t)(64 * nw)), 0));
@@ -119,8 +119,7 @@ PVDA_TEST_P(znx_mp, single_limb_value, PvdaTstParams, default_params_fn)
 	// And back
 	PvdaBiv* back = pvda_biv_new(module, l, kappa);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_to_biv(module, &back->v, mp, (int64_t)(64 * nw)), 0));
-	PVDA_ASSERT(PVDA_EQ(i64, back->v.ptr[0], 1));
-	for (uint64_t i = 1; i < l * nn; ++i) PVDA_ASSERT(PVDA_EQ(i64, back->v.ptr[i], 0));
+	PVDA_ASSERT(pvda_test_biv_is_equal(&back->v, &pol->v));
 
 	pvda_biv_free(pol);
 	pvda_biv_free(back);
@@ -144,8 +143,10 @@ PVDA_TEST_P(znx_mp, biv_round_trip_exact, PvdaTstParams, default_params_fn)
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_znx_mp(module, mp, &pol->v, (int64_t)(64 * nw)), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_to_biv(module, &back->v, mp, (int64_t)(64 * nw)), 0));
 
+	const int64_t* got      = pvda_test_biv_coefs(&back->v);
+	const int64_t* expected = pvda_test_biv_coefs(&pol->v);
 	for (uint64_t i = 0; i < l * nn; ++i)
-		PVDA_ASSERT_MSG(PVDA_EQ(i64, back->v.ptr[i], pol->v.ptr[i]), "limb %" PRIu64 " coef %" PRIu64, i / nn, i % nn);
+		PVDA_ASSERT_MSG(PVDA_EQ(i64, got[i], expected[i]), "limb %" PRIu64 " coef %" PRIu64, i / nn, i % nn);
 
 	pvda_biv_free(pol);
 	pvda_biv_free(back);
@@ -235,14 +236,15 @@ PVDA_TEST(znx_mp, to_biv_rounds_to_nearest)
 	mp->ptr[3 * 3 + 2] = (1ULL << 63) - (1ULL << 47);
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_to_biv(module, &pol->v, mp, 192), 0));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[0], 0));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[nn + 0], 2));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[1], 0));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[nn + 1], 1));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[2], 0));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[nn + 2], -1));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[3], -128));
-	PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[nn + 3], 0));
+	const int64_t* coefs = pvda_test_biv_coefs(&pol->v);
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[0], 0));
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[nn + 0], 2));
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[1], 0));
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[nn + 1], 1));
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[2], 0));
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[nn + 2], -1));
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[3], -128));
+	PVDA_ASSERT(PVDA_EQ(i64, coefs[nn + 3], 0));
 
 	pvda_znx_mp_free(mp);
 	pvda_biv_free(pol);

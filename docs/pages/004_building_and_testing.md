@@ -81,7 +81,9 @@ build/tests/glwe/test_glwe --list
 build/tests/glwe/test_glwe --filter 'glwe_arith/*'
 ```
 
-Tests that draw random inputs print the seed of the run, and a failure prints the exact command that replays it (`--seed 0x... --filter suite/test`). `PVDA_TEST_SEED` sets the seed through the environment.
+Tests that draw random inputs print the seed of the run, and a failure prints the options that replay it (`--seed 0x... --filter suite/test`), after `PVDA_TEST_BACKEND` if it is set. `PVDA_TEST_SEED` sets the seed through the environment.
+
+The suites of every module above `common` also run, as `<runner>/remote/<suite>`, on a backend whose memory the host cannot access. `PVDA_TEST_BACKEND=remote` selects this backend for a runner called directly, and `ctest -LE remote` leaves these runs out.
 
 ### Checks run by CI
 

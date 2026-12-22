@@ -13,7 +13,7 @@ pvda_set_strict(PVDA_TEST_HARNESS)
 set(PVDA_TEST_TIMEOUT 900 CACHE STRING "Time limit of one unit test, in seconds")
 
 # ------------------------------------------------------------
-# pvda_add_test_runner(<runner> SOURCES <file>... LIBRARIES <target>...)
+# pvda_add_test_runner(<runner> [REMOTE] SOURCES <file>... LIBRARIES <target>...)
 #
 # Builds one executable from the test sources and registers each of its tests with CTest as
 # <runner>/<suite>/<name>, run as `<runner> --filter <suite>/<name>` so that a crash only affects one test.
@@ -21,6 +21,9 @@ set(PVDA_TEST_TIMEOUT 900 CACHE STRING "Time limit of one unit test, in seconds"
 # Tests are found by scanning the sources for lines starting with PVDA_TEST( or PVDA_TEST_P( (see
 # tests/harness/pvda_test.h); the registration table and main() are generated from them. Editing a test source
 # re-runs this scan. Tests in a suite whose name starts with `xfail_` are expected to fail (harness self-tests).
+#
+# With REMOTE, each suite is also registered as <runner>/remote/<suite>, run on the backend whose memory the host cannot
+# access (PVDA_TEST_BACKEND=remote), with the label `remote`.
 # ------------------------------------------------------------
 # Records the test sources of every runner, for pvda_check_test_sources.
 function(pvda_register_test_source src)
@@ -43,11 +46,12 @@ function(pvda_check_test_sources)
 endfunction()
 
 function(pvda_add_test_runner runner)
-  cmake_parse_arguments(ARG "" "" "SOURCES;LIBRARIES" ${ARGN})
+  cmake_parse_arguments(ARG "REMOTE" "" "SOURCES;LIBRARIES" ${ARGN})
 
   set(decls "")
   set(entries "")
   set(ids "")
+  set(suites "")
   set(registered "")
   foreach(src IN LISTS ARG_SOURCES)
     get_filename_component(src_abs ${src} ABSOLUTE)
@@ -72,6 +76,7 @@ function(pvda_add_test_runner runner)
         message(FATAL_ERROR "${src_abs}: test ${id} is defined twice in runner ${runner}")
       endif()
       list(APPEND ids ${id})
+      list(APPEND suites ${suite})
 
       string(APPEND decls "void pvdat_run__${suite}__${name}(void* param);\n")
       if(kind STREQUAL "PVDA_TEST_P")
@@ -111,4 +116,14 @@ function(pvda_add_test_runner runner)
       set_tests_properties(${runner}/${id} PROPERTIES WILL_FAIL TRUE)
     endif()
   endforeach()
+
+  if(ARG_REMOTE)
+    list(REMOVE_DUPLICATES suites)
+    foreach(suite IN LISTS suites)
+      set(test ${runner}/remote/${suite})
+      add_test(NAME ${test} COMMAND ${runner} --filter ${suite}/*)
+      set_tests_properties(${test} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT ${PVDA_TEST_TIMEOUT}
+                           LABELS "${runner};remote" ENVIRONMENT PVDA_TEST_BACKEND=remote)
+    endforeach()
+  endif()
 endfunction()

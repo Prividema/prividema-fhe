@@ -215,21 +215,25 @@ PVDA_TEST(sample, biv_uniform_and_binomial)
 	PvdaBiv* pol                      = pvda_biv_new(module, l_a, params_glwe->log2_base);
 
 	// Limbs outside the view are left untouched
-	for (uint64_t i = 0; i < l_a * 64; ++i) pol->v.ptr[i] = 1000;
+	pvda_test_biv_fill(&pol->v, 1000);
 	PvdaBivView head = first_limbs(&pol->v, 2);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform(module, rng, &head), 0));
-	for (uint64_t i = 0; i < 2 * 64; ++i) PVDA_ASSERT(pol->v.ptr[i] >= -128 && pol->v.ptr[i] < 128);
-	for (uint64_t i = 2 * 64; i < l_a * 64; ++i) PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[i], 1000));
+	const int64_t* coefs = pvda_test_biv_coefs(&pol->v);
+	for (uint64_t i = 0; i < 2 * 64; ++i) PVDA_ASSERT(coefs[i] >= -128 && coefs[i] < 128);
+	for (uint64_t i = 2 * 64; i < l_a * 64; ++i) PVDA_ASSERT(PVDA_EQ(i64, coefs[i], 1000));
 
 	// Strided: only the nn coefficients of each limb are written
-	int64_t buf[3 * 100];
-	for (int i = 0; i < 300; ++i) buf[i] = 1000;
-	PvdaBivView strided = {.backend = module, .nn = 64, .nb_limbs = 3, .log2_base = 8, .stride = 100, .ptr = buf};
+	PvdaBiv* owner = pvda_biv_new(module, 5, 8);
+	PVDA_ASSERT(owner != NULL);
+	pvda_test_biv_fill(&owner->v, 1000);
+	PvdaBivView strided = first_limbs(&owner->v, 3);
+	strided.stride      = 100;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform_pow2(module, rng, &strided, 2), 0));
+	coefs = pvda_test_biv_coefs(&owner->v);
 	for (int l = 0; l < 3; ++l)
-		for (int p = 0; p < 100; ++p)
+		for (int p = 0; p < (l < 2 ? 100 : 120); ++p)
 		{
-			int64_t v = buf[l * 100 + p];
+			int64_t v = coefs[l * 100 + p];
 			if (p < 64)
 				PVDA_ASSERT(v >= -2 && v < 2);
 			else
@@ -238,9 +242,11 @@ PVDA_TEST(sample, biv_uniform_and_binomial)
 
 	// Binomial: last limb only
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_binomial(module, rng, &pol->v, 4), 0));
-	for (uint64_t i = 0; i < (l_a - 1) * 64; ++i) PVDA_ASSERT(PVDA_EQ(i64, pol->v.ptr[i], 0));
-	for (uint64_t i = (l_a - 1) * 64; i < l_a * 64; ++i) PVDA_ASSERT(pol->v.ptr[i] >= -4 && pol->v.ptr[i] <= 4);
+	coefs = pvda_test_biv_coefs(&pol->v);
+	for (uint64_t i = 0; i < (l_a - 1) * 64; ++i) PVDA_ASSERT(PVDA_EQ(i64, coefs[i], 0));
+	for (uint64_t i = (l_a - 1) * 64; i < l_a * 64; ++i) PVDA_ASSERT(coefs[i] >= -4 && coefs[i] <= 4);
 
+	pvda_biv_free(owner);
 	pvda_biv_free(pol);
 	pvda_backend_free(module);
 }
@@ -277,11 +283,11 @@ PVDA_TEST(sample, biv_dft_uniform)
 	PvdaBackend* module = new_test_module(64);
 	PvdaRng* rng        = pvda_test_rng();
 	PvdaBivDft* dft     = pvdai_biv_dft_new(module, 3);
-	int64_t back[3 * 64];
-	PvdaBivView back_biv = {.backend = module, .nn = 64, .nb_limbs = 3, .log2_base = 5, .stride = 64, .ptr = back};
+	PvdaBiv* res        = pvda_biv_new(module, 3, 5);
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_dft_sample_uniform_pow2(module, rng, dft, 3, 5), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &back_biv, dft, 3, NULL), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &res->v, dft, 3, NULL), 0));
+	const int64_t* back = pvda_test_biv_coefs(&res->v);
 	// The inverse DFT is unnormalized: coefficients are those of the sampled polynomials scaled by the backend.
 	// Here we only check that something non-trivial was transformed.
 	int nonzero = 0;
@@ -289,6 +295,7 @@ PVDA_TEST(sample, biv_dft_uniform)
 	PVDA_ASSERT(nonzero > 0);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_dft_sample_uniform_pow2(module, rng, dft, 3, 0), PVDA_STATUS_INVALID_ARGUMENT));
 
+	pvda_biv_free(res);
 	pvdai_biv_dft_free(module, dft);
 	pvda_backend_free(module);
 }
@@ -323,16 +330,15 @@ PVDA_TEST(noise, every_noise_type_on_last_limb)
 		uint64_t l_a          = 3;
 
 		PvdaBiv* noisy = pvda_biv_new(module, l_a, 19);
-		uint64_t l     = noisy->v.nb_limbs;
 		int64_t* last  = malloc(16 * 1024 * sizeof(int64_t));
 		for (int r = 0; r < 16; ++r)
 		{
-			for (uint64_t i = 0; i < l * 1024; ++i) noisy->v.ptr[i] = 77;  // overwritten everywhere
+			pvda_test_biv_fill(&noisy->v, 77);  // overwritten everywhere
 			PVDA_ASSERT_MSG(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &noisy->v, &noise), 0),
 			                "noise type %d", noise_cases[c].type);
-			for (uint64_t i = 0; i < (l_a - 1) * 1024; ++i) PVDA_ASSERT(PVDA_EQ(i64, noisy->v.ptr[i], 0));
-			for (uint64_t i = l_a * 1024; i < l * 1024; ++i) PVDA_ASSERT(PVDA_EQ(i64, noisy->v.ptr[i], 0));
-			memcpy(last + r * 1024, noisy->v.ptr + (l_a - 1) * 1024, 1024 * sizeof(int64_t));
+			const int64_t* coefs = pvda_test_biv_coefs(&noisy->v);
+			for (uint64_t i = 0; i < (l_a - 1) * 1024; ++i) PVDA_ASSERT(PVDA_EQ(i64, coefs[i], 0));
+			memcpy(last + r * 1024, coefs + (l_a - 1) * 1024, 1024 * sizeof(int64_t));
 		}
 
 		double mean, var;
@@ -361,15 +367,18 @@ PVDA_TEST(noise, strided_and_invalid_outputs)
 	uint64_t kappa        = 19;
 
 	// Strided output: only the nn coefficients of each limb are written
-	int64_t buf[3 * 100];
-	for (int i = 0; i < 300; ++i) buf[i] = 1000;
-	PvdaBivView strided = {.backend = module, .nn = 64, .nb_limbs = l_a, .log2_base = kappa, .stride = 100, .ptr = buf};
+	PvdaBiv* owner = pvda_biv_new(module, 5, kappa);
+	PVDA_ASSERT(owner != NULL);
+	pvda_test_biv_fill(&owner->v, 1000);
+	PvdaBivView strided = first_limbs(&owner->v, 3);
+	strided.stride      = 100;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &strided, &noise), 0));
-	int nonzero = 0;
+	const int64_t* coefs = pvda_test_biv_coefs(&owner->v);
+	int nonzero          = 0;
 	for (uint64_t l = 0; l < l_a; ++l)
-		for (int p = 0; p < 100; ++p)
+		for (int p = 0; p < (l < 2 ? 100 : 120); ++p)
 		{
-			int64_t v = buf[l * 100 + p];
+			int64_t v = coefs[l * 100 + p];
 			if (p >= 64)
 				PVDA_ASSERT(PVDA_EQ(i64, v, 1000));
 			else if (l + 1 < l_a)
@@ -380,14 +389,16 @@ PVDA_TEST(noise, strided_and_invalid_outputs)
 	PVDA_ASSERT(nonzero > 0);
 
 	// Too few limbs for the noise (38 bits for a stdev of 2^-50), wrong ring dimension
-	PvdaBivView short_biv = {
-	    .backend = module, .nn = 64, .nb_limbs = l_a - 1, .log2_base = kappa, .stride = 64, .ptr = buf};
+	PvdaBivView short_biv = first_limbs(&owner->v, l_a - 1);
 	PVDA_ASSERT(
 	    PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &short_biv, &noise), PVDA_STATUS_INVALID_ARGUMENT));
-	PvdaBivView wrong_nn = {.backend = module, .nn = 32, .nb_limbs = l_a, .log2_base = kappa, .stride = 32, .ptr = buf};
+	PvdaBivView wrong_nn = first_limbs(&owner->v, l_a);
+	wrong_nn.nn          = 32;
+	wrong_nn.stride      = 32;
 	PVDA_ASSERT(
 	    PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &wrong_nn, &noise), PVDA_STATUS_SIZE_MISMATCH));
 
+	pvda_biv_free(owner);
 	pvda_backend_free(module);
 }
 
@@ -471,7 +482,7 @@ static void seeded_encryption(PvdaRngType type, const PvdaSeed* seed, int64_t* s
 	PVDA_ASSERT(pvda_glwe_sk_prepare(module, sk_prep, sk) == 0);
 	PVDA_ASSERT(pvda_glwe_encrypt(module, pvda_test_rng(), &ct->v, sk_prep, &zero->v, noise) == 0);
 	memcpy(sk_out, sk->coefs, params_glwe->nn * params_glwe->k * sizeof(int64_t));
-	memcpy(ct_out, ct->v.ptr, params_glwe->nb_limbs * params_glwe->nn * sizeof(int64_t));
+	memcpy(ct_out, pvda_test_glwe_coefs(&ct->v), params_glwe->nb_limbs * params_glwe->nn * sizeof(int64_t));
 
 	pvda_glwe_free(ct);
 	pvda_biv_free(zero);

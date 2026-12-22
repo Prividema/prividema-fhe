@@ -259,12 +259,11 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_ternary(pvda_test_rng(), sk), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_prepare(module, sk_prep, sk), 0));
 
-	int64_t one[KN]     = {1}, got[KN];  // the constant polynomial 1
-	PvdaBivView one_biv = {
-	    .backend = module, .nn = KN, .nb_limbs = 1, .log2_base = params_glwe->log2_base, .stride = KN, .ptr = one};
-	PvdaBivView got_biv = {
-	    .backend = module, .nn = KN, .nb_limbs = 1, .log2_base = params_glwe->log2_base, .stride = KN, .ptr = got};
+	PvdaBiv* one    = pvda_biv_new(module, 1, params_glwe->log2_base);  // the constant polynomial 1
+	PvdaBiv* res    = pvda_biv_new(module, 1, params_glwe->log2_base);
 	PvdaBivDft* dft = pvdai_biv_dft_new(module, 1);
+	PVDA_ASSERT(one && res && dft);
+	pvda_test_biv_set(&one->v, 0, 0, 1);
 	for (uint64_t j = 0; j < KK; ++j)
 	{
 		// Coefficient copy, as a view into the prepared key
@@ -275,13 +274,16 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 		// Prepared component j: s_j * 1 = s_j
 		const PvdaZnxPrep* s_j = pvda_glwe_sk_prep_get_poly(sk_prep, j);
 		PVDA_ASSERT((s_j) != NULL);
-		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, dft, 1, s_j, &one_biv), 0));
-		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &got_biv, dft, 1, NULL), 0));
+		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, dft, 1, s_j, &one->v), 0));
+		PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &res->v, dft, 1, NULL), 0));
+		const int64_t* got = pvda_test_biv_coefs(&res->v);
 		for (int p = 0; p < KN; ++p)
 			PVDA_ASSERT_MSG(PVDA_EQ(i64, got[p], sk->coefs[j * KN + p]), "component %" PRIu64 " coef %d", j, p);
 	}
 
 	pvdai_biv_dft_free(module, dft);
+	pvda_biv_free(res);
+	pvda_biv_free(one);
 	pvda_glwe_sk_prep_free(sk_prep);
 	pvda_glwe_sk_prep_free(NULL);
 	pvda_glwe_sk_free(sk);

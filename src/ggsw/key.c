@@ -124,6 +124,8 @@ int pvda_glwe_keyswitch(const PvdaBackend* be, const PvdaGlweView* res, const Pv
 	PvdaStatus status = PVDA_STATUS_OK;
 	PvdaGlwe* tmp     = NULL;
 	PVDA_TRY(pvdai_glwe_check_backend(be, ksk->backend));
+	PVDA_TRY(pvdai_glwe_check_backend(be, res->backend));
+	PVDA_TRY(pvdai_glwe_check_backend(be, a->backend));
 	if (res->ptr == a->ptr)
 	{
 		// res is written before a is fully read
@@ -208,6 +210,8 @@ int pvda_glwe_automorphism(const PvdaBackend* be, const PvdaGlweView* res, const
 	PvdaGlwe* tmp     = NULL;
 	if (key->p == 0) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_glwe_automorphism: the key is not generated");
 	PVDA_TRY(pvdai_glwe_check_backend(be, key->ksk->backend));
+	PVDA_TRY(pvdai_glwe_check_backend(be, res->backend));
+	PVDA_TRY(pvdai_glwe_check_backend(be, a->backend));
 	if (res->ptr == a->ptr)
 	{
 		// res is written before a is fully read

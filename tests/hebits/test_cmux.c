@@ -151,11 +151,6 @@ static void set_selection(const Ctx* c, const PvdaGgswPrep** sel, uint64_t nb_se
 	for (uint64_t j = 0; j < nb_sel; ++j) sel[j] = c->bit[(s >> j) & 1];
 }
 
-static int same_glwe(const PvdaGlweView* a, const PvdaGlweView* b)
-{
-	return memcmp(a->ptr, b->ptr, a->params.nb_limbs * a->params.nn * sizeof(int64_t)) == 0;
-}
-
 // =============================================
 // |                                           |
 // |              CMux                         |
@@ -178,10 +173,10 @@ PVDA_TEST_P(hebits_cmux, selects_and_allows_aliasing, PvdaTstParams, hebits_para
 
 			PVDA_ASSERT(pvda_glwe_copy(module, &aliased->v, &c.views[0]) == 0);
 			PVDA_ASSERT(pvda_hebits_cmux(module, &aliased->v, &aliased->v, &c.views[1], c.bit[b], 1) == 0);
-			PVDA_ASSERT(same_glwe(&aliased->v, &c.res->v));
+			PVDA_ASSERT(pvda_test_glwe_is_equal(&aliased->v, &c.res->v));
 			PVDA_ASSERT(pvda_glwe_copy(module, &aliased->v, &c.views[1]) == 0);
 			PVDA_ASSERT(pvda_hebits_cmux(module, &aliased->v, &c.views[0], &aliased->v, c.bit[b], 1) == 0);
-			PVDA_ASSERT(same_glwe(&aliased->v, &c.res->v));
+			PVDA_ASSERT(pvda_test_glwe_is_equal(&aliased->v, &c.res->v));
 
 			PVDA_ASSERT(pvda_hebits_cmux(module, &c.res->v, &c.views[0], &c.views[1], c.bit[b], 0) == 0);
 			assert_decrypts_to(&c, params_ggsw, &c.res->v, c.m[b], e->sigma, 1);
@@ -217,10 +212,10 @@ PVDA_TEST_P(hebits_cmux, matches_its_definition_for_any_output_size, PvdaTstPara
 			PvdaGlweView first = wanted->v;
 			first.params       = res.params;
 			PVDA_ASSERT(pvda_hebits_cmux(module, &res, &c.views[0], &c.views[1], c.bit[1], normalize) == 0);
-			PVDA_ASSERT(same_glwe(&res, &first));
+			PVDA_ASSERT(pvda_test_glwe_is_equal(&res, &first));
 			PVDA_ASSERT(pvda_glwe_copy(module, &out->v, &c.views[0]) == 0);
 			PVDA_ASSERT(pvda_hebits_cmux(module, &res, &out->v, &c.views[1], c.bit[1], normalize) == 0);
-			PVDA_ASSERT(same_glwe(&res, &first));
+			PVDA_ASSERT(pvda_test_glwe_is_equal(&res, &first));
 		}
 	}
 	pvda_glwe_free(out);
@@ -314,7 +309,7 @@ PVDA_TEST(hebits_cmux_tree, output_is_an_input)
 			PVDA_ASSERT(pvda_hebits_cmux_tree(module, &c.res->v, c.views, n, sel, nb_sel) == 0);
 			PVDA_ASSERT(pvda_glwe_copy(module, &saved->v, &c.views[i]) == 0);
 			PVDA_ASSERT(pvda_hebits_cmux_tree(module, &c.views[i], c.views, n, sel, nb_sel) == 0);
-			PVDA_ASSERT_MSG(same_glwe(&c.views[i], &c.res->v), "n %" PRIu64 ", output %" PRIu64, n, i);
+			PVDA_ASSERT_MSG(pvda_test_glwe_is_equal(&c.views[i], &c.res->v), "n %" PRIu64 ", output %" PRIu64, n, i);
 			PVDA_ASSERT(pvda_glwe_copy(module, &c.views[i], &saved->v) == 0);
 		}
 	}
@@ -360,6 +355,14 @@ PVDA_TEST(hebits_cmux_tree, rejects_invalid_arguments)
 	PVDA_ASSERT(PVDA_EQ(int, pvda_hebits_cmux(larger, &c.res->v, &c.views[0], &c.views[1], c.bit[0], 0),
 	                    PVDA_STATUS_SIZE_MISMATCH));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_hebits_cmux_tree(larger, &c.res->v, c.views, 3, sel, 2), PVDA_STATUS_SIZE_MISMATCH));
+	PvdaGlweParams r = pvda_test_glwe_params(32, 1, 12, 8);
+	PvdaGlwe* wide   = pvda_glwe_new(larger, &r);
+	PVDA_ASSERT(wide != NULL);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_hebits_cmux(module, &wide->v, &c.views[0], &c.views[1], c.bit[0], 0),
+	                    PVDA_STATUS_SIZE_MISMATCH));
+	const PvdaGlweView mixed[2] = {c.views[0], wide->v};
+	PVDA_ASSERT(PVDA_EQ(int, pvda_hebits_cmux_tree(module, &c.res->v, mixed, 2, sel, 1), PVDA_STATUS_SIZE_MISMATCH));
+	pvda_glwe_free(wide);
 	pvda_backend_free(larger);
 
 	// Another base

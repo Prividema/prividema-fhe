@@ -140,12 +140,13 @@ PVDA_TEST(noise, sample_fills_the_last_limb_only)
 	// sigma = 2^-30 is 2^10 on the last limb, so ceil(log2(sqrt(3) * 2^10)) = 11 bits
 	const PvdaNoise e = {PVDA_NOISE_UNIFORM_POW2, ldexp(1.0, -30)};
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &x->v, &e), PVDA_STATUS_OK));
-	int nonzero = 0;
-	for (uint64_t i = 0; i < 3 * 64; ++i) PVDA_ASSERT(PVDA_EQ(i64, x->v.ptr[i], 0));
+	int nonzero          = 0;
+	const int64_t* coefs = pvda_test_biv_coefs(&x->v);
+	for (uint64_t i = 0; i < 3 * 64; ++i) PVDA_ASSERT(PVDA_EQ(i64, coefs[i], 0));
 	for (uint64_t i = 3 * 64; i < 4 * 64; ++i)
 	{
-		PVDA_ASSERT(x->v.ptr[i] >= -1024 && x->v.ptr[i] < 1024);
-		nonzero += x->v.ptr[i] != 0;
+		PVDA_ASSERT(coefs[i] >= -1024 && coefs[i] < 1024);
+		nonzero += coefs[i] != 0;
 	}
 	PVDA_ASSERT(nonzero > 0);
 

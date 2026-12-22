@@ -14,6 +14,8 @@ int pvda_hebits_cmux(const PvdaBackend* be, const PvdaGlweView* res, const PvdaG
 	PvdaGlwe* prod    = NULL;
 	if (sel->params.in.nn != pvda_backend_get_nn(be))
 		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux: sel and backend ring dimensions differ");
+	if (res->params.nn != pvda_backend_get_nn(be))
+		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux: res and backend ring dimensions differ");
 	diff = pvda_glwe_new(be, &sel->params.in);
 	PVDA_TRY_ALLOC(diff);
 	PVDA_TRY(pvda_glwe_sub(be, &diff->v, b, a));
@@ -90,8 +92,12 @@ int pvda_hebits_cmux_tree(const PvdaBackend* be, const PvdaGlweView* res, const 
 	if (res->params.nn != pvda_backend_get_nn(be))
 		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux_tree: res and backend ring dimensions differ");
 	for (uint64_t i = 0; i < n; ++i)
+	{
+		if (a[i].params.nn != pvda_backend_get_nn(be))
+			PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux_tree: input and backend ring dimensions differ");
 		if (a[i].backend != be)
 			PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_hebits_cmux_tree: an input belongs to another backend");
+	}
 	depth = pvdai_u64_get_log2_ceil(n);
 	if (nb_sel < depth)
 		PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_hebits_cmux_tree: fewer than ceil(log2(n)) selection bits");

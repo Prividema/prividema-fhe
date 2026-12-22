@@ -1,4 +1,4 @@
-pvda_add_test_runner(test_ggsw
+pvda_add_test_runner(test_ggsw REMOTE
     SOURCES
         test_automorphisms.c
         test_ggsw_ciphertext.c

@@ -31,7 +31,8 @@ backends/  spqlios-arithmetic                third-party, used only by src/adapt
 - A private header (`*_private.h`, or anything under `src/adapter/impls/`) is used only within its layer and by that layer's tests.
 - An internal header (`*_internal.h`) declares the `pvdai_` functions that a layer provides to the layers above it. It is not part of the public API.
 - Third-party headers are included only in `src/adapter/impls/`, OS headers only in `compat` (see [Portability](#portability)).
-- A new module is a new folder at the lowest layer it fits, depending only on layers below.
+- Schemes include only the public headers of the layers below, and the internal headers of `common`.
+- A new module is a new folder at the lowest layer it fits, depending only on layers below, and listed with its layer in `tools/rules/check_rules.py`.
 
 ## Organization
 
@@ -104,10 +105,10 @@ Every public identifier follows one pattern, built from the words listed in `too
 - DFT and prepared objects (`PvdaZnxDft`, `PvdaBivDft`, `PvdaZnxPrep`, `PvdaBivPrep`, `PvdaMatPrep`) are opaque outside the adapter's implementations: they are never cast or indexed, and their sizes come from the backend.
 - The coefficient domain is owned by the library: a `PvdaBivView` describes `nb_limbs` limbs of `nn` int64 values, `stride` elements apart, in base `2^log2_base`. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
 - The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Univariate polynomials are host memory. Only the adapter and the polynomial layer read or write bivariate coefficient memory, through backend functions.
-- Moving data between backends is an explicit copy, with `pvda_biv_copy` or `pvda_glwe_copy` called on the backend of the output. Any other operation whose operands belong to different backends returns an error.
+- Moving data between backends is an explicit copy, with `pvda_biv_copy` or `pvda_glwe_copy` called on the backend of the output. Any other operation whose operands belong to different backends returns `PVDA_STATUS_SIZE_MISMATCH` if their ring dimensions differ, else `PVDA_STATUS_INVALID_ARGUMENT`.
 - Mutable execution state (randomness, temporaries, ordering of asynchronous work) lives in caller-owned objects passed as arguments, such as `PvdaRng`, never in the backend or in globals. Such an object is used by one thread at a time. A backend is read-only after construction and can be shared.
 - Code under `src/adapter/impls/` may be written in another language if it exposes a C interface.
-- No `#ifdef` on the backend, and no mention of a specific backend, outside `src/adapter/impls/`.
+- No `#ifdef` on the backend, and no mention of a specific backend, outside `src/adapter/impls/`, except the declaration of its constructor in `pvda/adapter/backend.h`.
 
 ## Portability
 
@@ -121,6 +122,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - Tests use the harness in `tests/harness/` (`pvda_test.h`). A test is declared at the start of a line with `PVDA_TEST(suite, name)` or `PVDA_TEST_P(suite, name, type, table)`, and each test file is listed in its module's `CMakeLists.txt`.
 - Every public function has at least one test, including its error paths.
 - Randomized tests draw from the run's seed (`pvda_test_rand64`, and backends from `pvda_test_backend` in `tests/utils/`), so a failure is replayed with the printed `--seed` and `--filter`. Statistical tests use a fixed seed, so they cannot fail by chance.
+- Tests read and write backend memory only through the library or the helpers of `tests/utils/` (`pvda_test_biv_coefs`, `pvda_test_biv_set`). The suites of every module above `common` also run on a backend whose memory the host cannot access (`PVDA_TEST_BACKEND=remote`), where a direct access crashes.
 - Tests target edge cases: limb boundaries, `k > 1`, `l_a != l_b`, extreme coefficients, aliasing.
 - Every function that allows aliasing is tested with its output aliased to each input, against the non-aliased result.
 - Every public function is used by a unit test, and every allocation the library makes in an operation is made to fail in turn (`tests/faults/`).

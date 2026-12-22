@@ -123,7 +123,8 @@ PVDA_TEST(heint_encoder, round_trip)
 		// All zeros encode to the zero polynomial
 		memset(in, 0, nn * sizeof(uint64_t));
 		PVDA_ASSERT(pvda_heint_encode(module, &biv->v, encoder, in) == 0);
-		for (uint64_t i = 0; i < biv->v.nb_limbs * nn; ++i) PVDA_ASSERT(PVDA_EQ(i64, biv->v.ptr[i], 0));
+		const int64_t* coefs = pvda_test_biv_coefs(&biv->v);
+		for (uint64_t i = 0; i < biv->v.nb_limbs * nn; ++i) PVDA_ASSERT(PVDA_EQ(i64, coefs[i], 0));
 
 		free(out);
 		free(in);

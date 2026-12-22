@@ -231,23 +231,26 @@ PVDA_TEST(univ_svp_prep, prepared_product_is_negacyclic_product)
 	const uint64_t nn   = 64;
 	PvdaBackend* module = pvda_test_backend(nn);
 	PvdaZnx* s          = pvda_znx_new(nn);
-	int64_t a[64], got[64], expected[64];
-	PvdaBivView a_biv   = {.backend = module, .nn = nn, .nb_limbs = 1, .log2_base = 4, .stride = nn, .ptr = a};
-	PvdaBivView got_biv = {.backend = module, .nn = nn, .nb_limbs = 1, .log2_base = 4, .stride = nn, .ptr = got};
+	PvdaBiv* a          = pvda_biv_new(module, 1, 4);
+	PvdaBiv* res        = pvda_biv_new(module, 1, 4);
+	int64_t expected[64];
 	PvdaZnxPrep* s_p    = pvda_znx_prep_new(module);
 	PvdaBivDft* res_dft = pvdai_biv_dft_new(module, 1);
 	PVDA_ASSERT((s_p) != NULL);
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_sample_ternary(pvda_test_rng(), s), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = nn, .ptr = a}, 12), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &a->v, 12), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_coef_to_prep(module, s_p, s), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, res_dft, 1, s_p, &a_biv), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &got_biv, res_dft, 1, NULL), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_svp(module, res_dft, 1, s_p, &a->v), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvdai_biv_dft_to_coef(module, &res->v, res_dft, 1, NULL), 0));
 
-	naive_negacyclic(expected, s->ptr, a, nn);
+	naive_negacyclic(expected, s->ptr, pvda_test_biv_coefs(&a->v), nn);
+	const int64_t* got = pvda_test_biv_coefs(&res->v);
 	for (uint64_t i = 0; i < nn; ++i) PVDA_ASSERT_MSG(PVDA_EQ(i64, got[i], expected[i]), "coef %" PRIu64, i);
 
 	pvdai_biv_dft_free(module, res_dft);
+	pvda_biv_free(res);
+	pvda_biv_free(a);
 	pvda_znx_prep_free(module, s_p);
 	pvda_znx_free(s);
 	pvda_backend_free(module);

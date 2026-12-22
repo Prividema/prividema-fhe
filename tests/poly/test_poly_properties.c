@@ -122,12 +122,15 @@ static void run_op_naive(Op op, uint64_t nn, int64_t* res, const int64_t* a, con
 static PvdaBivView rand_view(const PvdaBiv* mem)
 {
 	PvdaBivView v   = mem->v;
-	uint64_t step   = pvda_test_rand_range(1, 3);
-	uint64_t offset = pvda_test_rand_range(0, step - 1);
-	uint64_t max    = (mem->v.nb_limbs - offset + step - 1) / step;
-	v.nb_limbs      = pvda_test_rand_range(1, max);
-	v.stride        = (int64_t)(step * v.nn);
-	v.ptr += offset * v.nn;
+	uint64_t total  = mem->v.nb_limbs * v.nn;
+	uint64_t stride = pvda_test_rand_range(1, 3) * v.nn;
+	// Half of the strides are not a multiple of the ring dimension
+	if (pvda_test_rand_range(0, 1)) stride = pvda_test_rand_range(v.nn, 3 * v.nn);
+	uint64_t gap    = stride - v.nn;
+	uint64_t offset = pvda_test_rand_range(0, gap < total - v.nn ? gap : total - v.nn);
+	v.nb_limbs      = pvda_test_rand_range(1, (total - v.nn - offset) / stride + 1);
+	v.stride        = (int64_t)stride;
+	v.ptr += offset;
 	return v;
 }
 

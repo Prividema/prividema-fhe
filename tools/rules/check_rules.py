@@ -10,8 +10,9 @@ Rules (see docs/GUIDELINES.md):
             --exports, the shared library exports exactly the functions of the public headers
   tests     every public function is used by a unit test
   portable  no compiler- or OS-specific construct outside the files allowed to hold them (compat, impls)
-  layers    each file includes only headers of its own layer or of the layers below it; private headers stay
-            in their layer; third-party headers stay in the adapter's backend implementations
+  layers    each file includes only headers of its own layer or of the layers below it, and schemes only the public
+            ones, plus the internal headers of common; private headers stay in their layer; third-party headers and
+            the names of the backends stay in the adapter's backend implementations; every module is in a layer
 
 Known violations are listed in tools/rules/baseline.txt. The check fails on a violation that is not in the
 baseline, and on a baseline entry that no longer happens, so the baseline can only shrink:
@@ -46,18 +47,24 @@ LAYERS = [
 # Tests and examples sit above every layer. Tests may also use the private headers of the layer they test.
 TEST_LAYERS = [
     ("common", ["tests/common/"]),
-    ("adapter", ["tests/adapter/", "tests/faults/"]),
+    ("adapter", ["tests/adapter/", "tests/faults/", "tests/utils/src/remote_backend.c"]),
     ("core", ["tests/glwe/", "tests/ggsw/"]),
     ("schemes", ["tests/heint/", "tests/hefp/", "tests/hebits/"]),
 ]
 
 # Includes every public header, for the users of the library: its own sources never include it
 UMBRELLA = "include/pvda/pvda.h"
+# In no layer: no declaration, only for the build
+BUILD_ONLY = "src/objects.c"
 
 # Where non-portable constructs and third-party headers are allowed
 PLATFORM_FILES = {"include/pvda/common/api.h", "src/common/compat_internal.h", "src/common/compat.c",
                   "tests/harness/pvda_test.h", "tests/harness/capture.c", "tests/faults/alloc_faults.c"}
 BACKEND_IMPL_PREFIXES = ["src/adapter/impls/"]
+
+# The names of the backends, used only by their implementations and by the header that declares their constructors
+BACKEND_NAME_RE = re.compile(r"spqlios|fft64", re.I)
+BACKEND_CONSTRUCTORS = "include/pvda/adapter/backend.h"
 
 C17_HEADERS = {
     "assert.h", "ctype.h", "errno.h", "fenv.h", "float.h", "inttypes.h", "iso646.h", "limits.h", "locale.h",
@@ -172,6 +179,15 @@ def check_layers():
             if r.startswith(root):
                 headers.setdefault(r[len(root):], r)
 
+    # The internal functions of the layers between common and the schemes, even declared by hand
+    internal = {"common": set(), "schemes": set()}
+    for h in our_files((".h",)):
+        layer = layer_of(rel(h), LAYERS)
+        if layer:
+            names = re.findall(r"\bpvdai_\w+", strip_comments_and_strings(h.read_text()))
+            internal.setdefault(layer, set()).update(names)
+    hidden = set().union(*internal.values()) - internal["common"] - internal["schemes"]
+
     found = set()
     for path in our_files():
         r = rel(path)
@@ -180,6 +196,15 @@ def check_layers():
         raw = path.read_text().splitlines()
         own_layer = layer_of(r, LAYERS)
         test_layer = layer_of(r, TEST_LAYERS)
+        if r.startswith(("include/", "src/")) and r not in (UMBRELLA, BUILD_ONLY):
+            if own_layer is None:
+                found.add(f"layers\t{r}\tis in no layer: add its module to LAYERS")
+            if own_layer == "schemes":
+                for name in sorted(set(re.findall(r"\bpvdai_\w+", code)) & hidden):
+                    found.add(f"layers\t{r}\tuses internal function {name}: schemes use the public API only")
+            if (r != BACKEND_CONSTRUCTORS and not any(r.startswith(p) for p in BACKEND_IMPL_PREFIXES)
+                    and BACKEND_NAME_RE.search("\n".join(raw))):
+                found.add(f"layers\t{r}\tnames a backend")
         for m in INCLUDE_RE.finditer(code):
             line_no = code.count("\n", 0, m.start())
             mm = INCLUDE_RE.search(raw[line_no])
@@ -208,6 +233,9 @@ def check_layers():
                     found.add(f"layers\t{r}\t{own_layer} includes {target_layer} header {target}")
                 elif is_private_header(target) and target_layer != own_layer:
                     found.add(f"layers\t{r}\tincludes private header {target} of {target_layer}")
+                elif (own_layer == "schemes" and target_layer not in ("schemes", "common")
+                      and not target.startswith("include/")):
+                    found.add(f"layers\t{r}\tincludes internal header {target}: schemes use the public API only")
             elif is_private_header(target) and test_layer != target_layer:
                 found.add(f"layers\t{r}\tincludes private header {target} of {target_layer}")
             elif r.startswith("examples/") and target.endswith("_internal.h"):

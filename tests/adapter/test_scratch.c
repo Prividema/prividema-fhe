@@ -4,6 +4,7 @@
 #include "adapter/backend_internal.h"
 #include "common/scratch_internal.h"
 #include "pvda/poly/biv.h"
+#include "pvda/poly/sample.h"
 #include "pvda/poly/univ.h"
 #include "pvda_test.h"
 #include "test_utils.h"
@@ -42,8 +43,8 @@ static Ctx ctx_new(void)
 		x.a->ptr[i] = (int64_t)(pvda_test_rand64() % 2001) - 1000;
 		x.b->ptr[i] = (int64_t)(pvda_test_rand64() % 2001) - 1000;
 	}
-	for (int i = 0; i < nrows * nn; ++i) x.vec->v.ptr[i] = (int64_t)(pvda_test_rand64() % 4096) - 2048;
-	for (int i = 0; i < nrows * ncols * nn; ++i) x.mat->v.ptr[i] = (int64_t)(pvda_test_rand64() % 4096) - 2048;
+	PVDA_ASSERT(pvda_biv_sample_uniform_pow2(x.be, pvda_test_rng(), &x.vec->v, 12) == 0);
+	PVDA_ASSERT(pvda_biv_sample_uniform_pow2(x.be, pvda_test_rng(), &x.mat->v, 12) == 0);
 	PVDA_ASSERT(pvdai_znx_coef_to_dft(x.be, x.a_dft, x.a) == 0);
 	PVDA_ASSERT(pvdai_biv_coef_to_dft(x.be, x.vec_dft, &x.vec->v, nrows) == 0);
 	PVDA_ASSERT(pvdai_biv_coef_to_prep(x.be, x.vec_prep, &x.vec->v, nrows, NULL) == 0);
@@ -134,21 +135,22 @@ PVDA_TEST(adapter_scratch, queries_give_the_exact_size)
 	};
 	for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
 	{
-		int64_t c[nn], res[ncols * nn];
+		int64_t c[nn];
 		memset(x.c->ptr, 0, sizeof(c));
-		memset(x.res->v.ptr, 0, sizeof(res));
+		PVDA_ASSERT(pvda_biv_zero(b, &x.res->v) == 0);
 		PVDA_ASSERT_MSG(cases[i].run(&x, NULL) == 0, "%s", cases[i].name);
 		memcpy(c, x.c->ptr, sizeof(c));
-		memcpy(res, x.res->v.ptr, sizeof(res));
+		const int64_t* res = pvda_test_biv_coefs(&x.res->v);
 
 		memset(x.c->ptr, 0, sizeof(c));
-		memset(x.res->v.ptr, 0, sizeof(res));
+		PVDA_ASSERT(pvda_biv_zero(b, &x.res->v) == 0);
 		PvdaScratch* exact = pvdai_scratch_new(cases[i].bytes);
 		PVDA_ASSERT(exact != NULL);
 		// Twice: the scratch is given back in full
 		for (int r = 0; r < 2; ++r) PVDA_ASSERT_MSG(cases[i].run(&x, exact) == 0, "%s", cases[i].name);
 		PVDA_ASSERT_MSG(memcmp(c, x.c->ptr, sizeof(c)) == 0, "%s", cases[i].name);
-		PVDA_ASSERT_MSG(memcmp(res, x.res->v.ptr, sizeof(res)) == 0, "%s", cases[i].name);
+		PVDA_ASSERT_MSG(memcmp(res, pvda_test_biv_coefs(&x.res->v), ncols * nn * sizeof(int64_t)) == 0, "%s",
+		                cases[i].name);
 		pvdai_scratch_free(exact);
 
 		if (cases[i].bytes == 0) continue;
