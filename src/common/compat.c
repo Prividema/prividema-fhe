@@ -9,6 +9,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "common/compat_internal.h"
 
@@ -47,10 +48,12 @@ void pvdai_mem_free_aligned(void* ptr)
 #endif
 }
 
+// Read at each call: the compiler cannot assume that the call is a memset it may remove
+static void* (*const volatile memset_ptr)(void*, int, size_t) = memset;
+
 void pvdai_mem_zero_secure(void* ptr, size_t n)
 {
-	volatile unsigned char* p = ptr;
-	while (n--) *p++ = 0;
+	if (n) memset_ptr(ptr, 0, n);
 }
 
 int pvdai_os_sample_bytes(void* buf, size_t n)

@@ -3,11 +3,11 @@
 #include <stdlib.h>
 
 #include "adapter/backend_internal.h"
-#include "common/compat_internal.h"
 #include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "ggsw/ggsw_internal.h"
 #include "glwe/glwe_internal.h"
+#include "poly/poly_internal.h"
 #include "pvda/common/status.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
@@ -111,11 +111,10 @@ int pvda_ggsw_encrypt(const PvdaBackend* be, PvdaRng* rng, PvdaGgsw* res, const 
 		PVDA_TRY(pvda_glwe_encrypt(be, rng, &ct, sk, &phase->v, noise));
 	}
 cleanup:
-	if (m_s) pvdai_mem_zero_secure(m_s->ptr, m_s->nn * sizeof(int64_t));
-	pvda_biv_free(phase);
-	pvda_znx_free(m_s);
-	pvda_znx_dft_free(be, m_s_dft);
-	pvda_znx_dft_free(be, m_dft);
+	pvdai_biv_free_secure(phase);
+	pvdai_znx_free_secure(m_s);
+	pvdai_znx_dft_free_secure(be, m_s_dft);
+	pvdai_znx_dft_free_secure(be, m_dft);
 	return status;
 }
 

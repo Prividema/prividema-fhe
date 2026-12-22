@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "common/compat_internal.h"
 #include "common/complex_internal.h"
 #include "common/error_internal.h"
 #include "common/log_internal.h"
@@ -217,6 +218,8 @@ int pvda_hefp_decode(const PvdaBackend* be, PvdaComplex* slots, const PvdaHefpEn
 	PVDA_TRY(pvda_biv_to_rnx(be, tmp, a, bit_offset(log2_scale)));
 	PVDA_TRY(pvdai_hefp_rnx_to_slots(encoder, slots, tmp, nb_slots));
 cleanup:
+	// a can be a decryption, whose noise depends on the secret key
+	if (tmp) pvdai_mem_zero_secure(tmp->ptr, tmp->nn * sizeof(double));
 	pvda_rnx_free(tmp);
 	return status;
 }

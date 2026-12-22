@@ -16,8 +16,9 @@
  * backend_internal.h to the implementation of the backend.
  *
  * An implementation provides a constructor that calls pvdai_backend_new, sets impl and fills every entry of vt.
- * The entries follow the contract of backend_internal.h. The dispatch functions check the ring dimension and the backend of
- * the arguments before calling them.
+ * The entries follow the contract of backend_internal.h. The dispatch functions check the ring dimension and the
+ * backend of the arguments before calling them. The `_zero_secure` entries overwrite memory with zeros before it is
+ * freed, in a way that is not optimized away.
  */
 
 typedef struct pvda_virtual_table
@@ -27,6 +28,7 @@ typedef struct pvda_virtual_table
 
 	int64_t* (*biv_mem_new)(const PvdaBackend* module, uint64_t nb_limbs);
 	void (*biv_mem_free)(const PvdaBackend* module, int64_t* ptr);
+	void (*biv_mem_zero_secure)(const PvdaBackend* module, int64_t* ptr, uint64_t nb_limbs);
 	int (*biv_copy)(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivView* a);
 	int (*biv_zero)(const PvdaBackend* module, const PvdaBivView* res);
 	int (*biv_load)(const PvdaBackend* module, const PvdaBivView* res, const int64_t* src);
@@ -37,19 +39,23 @@ typedef struct pvda_virtual_table
 	int (*znx_coef_to_dft)(const PvdaBackend* module, PvdaZnxDft* res, const PvdaZnx* a);
 	size_t (*znx_dft_to_coef_scratch_bytes)(const PvdaBackend* module);
 	int (*znx_dft_to_coef)(const PvdaBackend* module, PvdaZnx* res, const PvdaZnxDft* a, PvdaScratch* scratch);
-	const PvdaBivDft* (*znx_dft_view)(const PvdaBackend* module, const PvdaZnxDft* a);
+	PvdaBivDft* (*znx_dft_view)(const PvdaBackend* module, PvdaZnxDft* a);
+	const PvdaBivDft* (*znx_dft_view_const)(const PvdaBackend* module, const PvdaZnxDft* a);
 
 	PvdaZnxPrep* (*znx_prep_new)(const PvdaBackend* module);
 	void (*znx_prep_free)(const PvdaBackend* module, PvdaZnxPrep* a);
+	void (*znx_prep_zero_secure)(const PvdaBackend* module, PvdaZnxPrep* a);
 	int (*znx_coef_to_prep)(const PvdaBackend* module, PvdaZnxPrep* res, const PvdaZnx* a);
 
 	PvdaBivDft* (*biv_dft_new)(const PvdaBackend* module, uint64_t size);
 	void (*biv_dft_free)(const PvdaBackend* module, PvdaBivDft* a);
+	void (*biv_dft_zero_secure)(const PvdaBackend* module, PvdaBivDft* a, uint64_t size);
 	int (*biv_coef_to_dft)(const PvdaBackend* module, PvdaBivDft* res, uint64_t res_size, const PvdaBivView* a);
 	size_t (*biv_dft_to_coef_scratch_bytes)(const PvdaBackend* module);
 	int (*biv_dft_to_coef)(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivDft* a, uint64_t a_size,
 	                       PvdaScratch* scratch);
-	const PvdaBivDft* (*biv_dft_view)(const PvdaBackend* module, const PvdaBivDft* a, uint64_t offset);
+	PvdaBivDft* (*biv_dft_view)(const PvdaBackend* module, PvdaBivDft* a, uint64_t offset);
+	const PvdaBivDft* (*biv_dft_view_const)(const PvdaBackend* module, const PvdaBivDft* a, uint64_t offset);
 	int (*biv_dft_add)(const PvdaBackend* module, PvdaBivDft* res, uint64_t res_size, const PvdaBivDft* a,
 	                   uint64_t a_size, const PvdaBivDft* b, uint64_t b_size);
 
@@ -118,6 +124,7 @@ PvdaBackend* pvdai_backend_new(uint64_t nn);
  */
 int64_t* pvdai_host_biv_mem_new(const PvdaBackend* module, uint64_t nb_limbs);
 void pvdai_host_biv_mem_free(const PvdaBackend* module, int64_t* ptr);
+void pvdai_host_biv_mem_zero_secure(const PvdaBackend* module, int64_t* ptr, uint64_t nb_limbs);
 int pvdai_host_biv_copy(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivView* a);
 int pvdai_host_biv_zero(const PvdaBackend* module, const PvdaBivView* res);
 int pvdai_host_biv_load(const PvdaBackend* module, const PvdaBivView* res, const int64_t* src);

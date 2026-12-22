@@ -4,8 +4,9 @@ set(UTEST_UTILS_SRCS
     src/stat_utils.c
     src/ggsw_utils.c
     src/hefp_utils.c
-    # Adapter test helper, used by the tests of the layers above
+    # Adapter test helpers, used by the tests of the layers above
     ../adapter/fault_injection.c
+    ../adapter/memory_spy.c
 )
 
 add_library(PVDA_UTEST_UTILS STATIC ${UTEST_UTILS_SRCS})

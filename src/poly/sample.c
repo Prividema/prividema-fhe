@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "adapter/backend_internal.h"
+#include "common/compat_internal.h"
 #include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "pvda/common/status.h"
@@ -55,6 +56,7 @@ int pvda_znx_sample_normal(PvdaRng* rng, PvdaZnx* res, double sigma)
 		}
 	}
 cleanup:
+	pvdai_mem_zero_secure(tmp, sizeof(tmp));
 	return status;
 }
 
@@ -110,6 +112,7 @@ int pvda_tnx_sample_normal(PvdaRng* rng, PvdaTnx* res, double sigma)
 		}
 	}
 cleanup:
+	pvdai_mem_zero_secure(tmp, sizeof(tmp));
 	return status;
 }
 
@@ -147,6 +150,7 @@ int pvda_biv_sample_normal(const PvdaBackend* be, PvdaRng* rng, const PvdaBivVie
 	PVDA_TRY(pvda_rnx_sample_normal(rng, e, 0.0, sigma));
 	PVDA_TRY(pvda_rnx_to_biv(be, res, e, 0));
 cleanup:
+	if (e) pvdai_mem_zero_secure(e->ptr, e->nn * sizeof(double));
 	pvda_rnx_free(e);
 	return status;
 }
@@ -161,6 +165,7 @@ int pvda_biv_sample_binomial(const PvdaBackend* be, PvdaRng* rng, const PvdaBivV
 	PVDA_TRY(pvda_rng_sample_binomial(rng, buf + (res->nb_limbs - 1) * res->nn, res->nn, eta));
 	PVDA_TRY(pvdai_biv_load(be, res, buf));
 cleanup:
+	if (buf) pvdai_mem_zero_secure(buf, res->nb_limbs * res->nn * sizeof(int64_t));
 	free(buf);
 	return status;
 }
@@ -243,6 +248,8 @@ int pvda_biv_sample_noise(const PvdaBackend* be, PvdaRng* rng, const PvdaBivView
 	PVDA_TRY(pvdai_biv_load(be, res, buf));
 
 cleanup:
+	// The noise of a ciphertext gives a linear equation in the secret key
+	if (buf) pvdai_mem_zero_secure(buf, res->nb_limbs * res->nn * sizeof(int64_t));
 	free(buf);
 	return status;
 }

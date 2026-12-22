@@ -4,6 +4,8 @@
 /**
  * @file gadget.h
  * @brief Gadget ciphertexts: allocation, encryption, preparation and the gadget product.
+ *
+ * An output may be the same object as an input, unless stated otherwise.
  */
 
 #include <stdint.h>
@@ -87,7 +89,10 @@ PVDA_API int pvda_gadget_prepare(const PvdaBackend* be, PvdaGadgetPrep* res, con
 PVDA_API int pvda_biv_gadget_product(const PvdaBackend* be, const PvdaGlweView* res, const PvdaBivView* a,
                                      const PvdaGadgetPrep* b);
 
-/** @brief res = a ⊡ b, a holding b->params.nb_limbs limbs in the DFT domain, with the result in the DFT domain. */
+/**
+ * @brief res = a ⊡ b, a holding b->params.nb_limbs limbs in the DFT domain, with the result in the DFT domain.
+ * @pre a does not overlap res (PVDA_STATUS_INVALID_ARGUMENT if a is res->dft).
+ */
 PVDA_API int pvda_biv_dft_gadget_product(const PvdaBackend* be, PvdaGlweDft* res, const PvdaBivDft* a,
                                          const PvdaGadgetPrep* b);
 

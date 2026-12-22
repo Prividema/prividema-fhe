@@ -4,6 +4,8 @@
 /**
  * @file key.h
  * @brief Keyswitching keys, automorphism keys and the GGSW keys that turn gadgets into GGSW ciphertexts.
+ *
+ * An output may be the same object as an input.
  */
 
 #include <stdint.h>

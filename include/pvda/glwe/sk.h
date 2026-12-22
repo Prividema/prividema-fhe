@@ -60,7 +60,7 @@ PVDA_API PvdaZnx pvda_glwe_sk_get_poly(const PvdaGlweSk* sk, uint64_t j);
  */
 PVDA_API PvdaGlweSkPrep* pvda_glwe_sk_prep_new(const PvdaBackend* be, const PvdaGlweParams* params);
 
-/** @brief Wipes the host coefficients of a prepared key and frees it, before its backend is freed. Accepts NULL. */
+/** @brief Wipes and frees a prepared key, before its backend is freed. Accepts NULL. */
 PVDA_API void pvda_glwe_sk_prep_free(PvdaGlweSkPrep* sk);
 
 /** @brief res = sk, prepared. */

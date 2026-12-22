@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "adapter/backend_private.h"
+#include "common/compat_internal.h"
 #include "common/log_internal.h"
 #include "common/scratch_internal.h"
 #include "pvda/adapter/backend.h"
@@ -63,12 +64,19 @@ static int spqlios_znx_dft_to_coef(const PvdaBackend* module, PvdaZnx* res, cons
 	TAKE_TMP(tmp, vec_znx_idft_tmp_bytes(spq(module)), scratch, mark);
 	// FFT64: VEC_ZNX_BIG is nn contiguous int64 per polynomial, so idft writes straight into res.
 	vec_znx_idft(spq(module), (VEC_ZNX_BIG*)res->ptr, 1, (const VEC_ZNX_DFT*)a, 1, tmp);
+	pvdai_mem_zero_secure(tmp, vec_znx_idft_tmp_bytes(spq(module)));
 	pvdai_scratch_release(scratch, tmp, mark);
 	return 0;
 }
 
 // FFT64: a univariate DFT polynomial has the same layout as a bivariate DFT polynomial with one limb.
-static const PvdaBivDft* spqlios_znx_dft_view(const PvdaBackend* module, const PvdaZnxDft* a)
+static PvdaBivDft* spqlios_znx_dft_view(const PvdaBackend* module, PvdaZnxDft* a)
+{
+	(void)module;
+	return (PvdaBivDft*)a;
+}
+
+static const PvdaBivDft* spqlios_znx_dft_view_const(const PvdaBackend* module, const PvdaZnxDft* a)
 {
 	(void)module;
 	return (const PvdaBivDft*)a;
@@ -86,6 +94,12 @@ static void spqlios_znx_prep_free(const PvdaBackend* module, PvdaZnxPrep* a)
 {
 	(void)module;
 	delete_svp_ppol((SVP_PPOL*)a);
+}
+
+// FFT64: a prepared polynomial is nn doubles
+static void spqlios_znx_prep_zero_secure(const PvdaBackend* module, PvdaZnxPrep* a)
+{
+	pvdai_mem_zero_secure(a, module->nn * sizeof(double));
 }
 
 // spqlios implements the products with a prepared vector only for N >= 8
@@ -118,6 +132,11 @@ static void spqlios_biv_dft_free(const PvdaBackend* module, PvdaBivDft* a)
 	delete_vec_znx_dft((VEC_ZNX_DFT*)a);
 }
 
+static void spqlios_biv_dft_zero_secure(const PvdaBackend* module, PvdaBivDft* a, uint64_t size)
+{
+	pvdai_mem_zero_secure(a, size * module->nn * sizeof(double));
+}
+
 static int spqlios_biv_coef_to_dft(const PvdaBackend* module, PvdaBivDft* res, uint64_t res_size, const PvdaBivView* a)
 {
 	vec_znx_dft(spq(module), (VEC_ZNX_DFT*)res, res_size, a->ptr, a->nb_limbs, (uint64_t)a->stride);
@@ -141,11 +160,17 @@ static int spqlios_biv_dft_to_coef(const PvdaBackend* module, const PvdaBivView*
 	uint8_t* tmp;
 	TAKE_TMP(tmp, vec_znx_idft_tmp_bytes(spq(module)), scratch, mark);
 	vec_znx_idft(spq(module), (VEC_ZNX_BIG*)res->ptr, res->nb_limbs, (const VEC_ZNX_DFT*)a, a_size, tmp);
+	pvdai_mem_zero_secure(tmp, vec_znx_idft_tmp_bytes(spq(module)));
 	pvdai_scratch_release(scratch, tmp, mark);
 	return 0;
 }
 
-static const PvdaBivDft* spqlios_biv_dft_view(const PvdaBackend* module, const PvdaBivDft* a, uint64_t offset)
+static PvdaBivDft* spqlios_biv_dft_view(const PvdaBackend* module, PvdaBivDft* a, uint64_t offset)
+{
+	return (PvdaBivDft*)((double*)a + offset * module->nn);
+}
+
+static const PvdaBivDft* spqlios_biv_dft_view_const(const PvdaBackend* module, const PvdaBivDft* a, uint64_t offset)
 {
 	return (const PvdaBivDft*)((const double*)a + offset * module->nn);
 }
@@ -361,6 +386,8 @@ static int spqlios_biv_normalize(const PvdaBackend* module, uint64_t log2_base, 
 	TAKE_TMP(tmp, vec_znx_normalize_base2k_tmp_bytes(spq(module)), scratch, mark);
 	vec_znx_normalize_base2k(spq(module), log2_base, res->ptr, res->nb_limbs, (uint64_t)res->stride, a->ptr,
 	                         a->nb_limbs, (uint64_t)a->stride, tmp);
+	// The carries depend on a, which is derived from the key in encryption and decryption
+	pvdai_mem_zero_secure(tmp, vec_znx_normalize_base2k_tmp_bytes(spq(module)));
 	pvdai_scratch_release(scratch, tmp, mark);
 	return 0;
 }
@@ -450,12 +477,13 @@ PvdaBackend* pvda_backend_new_spqlios(uint64_t nn)
 	PvdaVirtualTable* vt = &module->vt;
 	vt->impl_free        = spqlios_impl_free;
 
-	vt->biv_mem_new  = pvdai_host_biv_mem_new;
-	vt->biv_mem_free = pvdai_host_biv_mem_free;
-	vt->biv_copy     = pvdai_host_biv_copy;
-	vt->biv_zero     = pvdai_host_biv_zero;
-	vt->biv_load     = pvdai_host_biv_load;
-	vt->biv_store    = pvdai_host_biv_store;
+	vt->biv_mem_new         = pvdai_host_biv_mem_new;
+	vt->biv_mem_free        = pvdai_host_biv_mem_free;
+	vt->biv_mem_zero_secure = pvdai_host_biv_mem_zero_secure;
+	vt->biv_copy            = pvdai_host_biv_copy;
+	vt->biv_zero            = pvdai_host_biv_zero;
+	vt->biv_load            = pvdai_host_biv_load;
+	vt->biv_store           = pvdai_host_biv_store;
 
 	vt->znx_dft_new                   = spqlios_znx_dft_new;
 	vt->znx_dft_free                  = spqlios_znx_dft_free;
@@ -463,17 +491,21 @@ PvdaBackend* pvda_backend_new_spqlios(uint64_t nn)
 	vt->znx_dft_to_coef_scratch_bytes = spqlios_znx_dft_to_coef_scratch_bytes;
 	vt->znx_dft_to_coef               = spqlios_znx_dft_to_coef;
 	vt->znx_dft_view                  = spqlios_znx_dft_view;
+	vt->znx_dft_view_const            = spqlios_znx_dft_view_const;
 
-	vt->znx_prep_new     = spqlios_znx_prep_new;
-	vt->znx_prep_free    = spqlios_znx_prep_free;
-	vt->znx_coef_to_prep = spqlios_znx_coef_to_prep;
+	vt->znx_prep_new         = spqlios_znx_prep_new;
+	vt->znx_prep_free        = spqlios_znx_prep_free;
+	vt->znx_prep_zero_secure = spqlios_znx_prep_zero_secure;
+	vt->znx_coef_to_prep     = spqlios_znx_coef_to_prep;
 
 	vt->biv_dft_new                   = spqlios_biv_dft_new;
 	vt->biv_dft_free                  = spqlios_biv_dft_free;
+	vt->biv_dft_zero_secure           = spqlios_biv_dft_zero_secure;
 	vt->biv_coef_to_dft               = spqlios_biv_coef_to_dft;
 	vt->biv_dft_to_coef_scratch_bytes = spqlios_biv_dft_to_coef_scratch_bytes;
 	vt->biv_dft_to_coef               = spqlios_biv_dft_to_coef;
 	vt->biv_dft_view                  = spqlios_biv_dft_view;
+	vt->biv_dft_view_const            = spqlios_biv_dft_view_const;
 	vt->biv_dft_add                   = spqlios_biv_dft_add;
 
 	vt->biv_svp     = spqlios_biv_svp;

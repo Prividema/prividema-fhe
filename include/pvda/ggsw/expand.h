@@ -5,6 +5,8 @@
  * @file expand.h
  * @brief Homomorphic trace and expansion of packed GLWE ciphertexts into GLWE, gadget and GGSW ciphertexts.
  *
+ * The input may be the same object as an output. The outputs of an expansion must be distinct.
+ *
  * The automorphism keys of X -> X^(N/2^t + 1) for 2^t < n must be in keys, N being the ring dimension.
  */
 

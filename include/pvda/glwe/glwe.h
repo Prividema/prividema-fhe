@@ -4,6 +4,8 @@
 /**
  * @file glwe.h
  * @brief GLWE ciphertexts in the coefficient domain: allocation, arithmetic, encryption and decryption.
+ *
+ * An output may be the same object as an input.
  */
 
 #include <stdint.h>
@@ -54,7 +56,7 @@ PVDA_API PvdaBivView pvda_glwe_get_poly(const PvdaGlweView* a, uint64_t j);
 /** @brief Bivariate view of all the limbs of a, in memory order. */
 PVDA_API PvdaBivView pvda_glwe_get_biv(const PvdaGlweView* a);
 
-/** @brief res = a. */
+/** @brief res = a. a can belong to another backend of the same ring dimension. */
 PVDA_API int pvda_glwe_copy(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGlweView* a);
 
 /** @brief Sets every coefficient of res to 0. */
@@ -81,12 +83,17 @@ PVDA_API int pvda_glwe_mul_poly(const PvdaBackend* be, const PvdaGlweView* res, 
 /**
  * @brief res = (a, sum_j a_j · s_j + m + e), with a uniform mask a, the key s and e drawn from noise.
  *
- * m has nb_limbs_mask limbs in base 2^log2_base, and the noise is scaled to that precision.
+ * m has nb_limbs_mask limbs in base 2^log2_base, and the noise is scaled to that precision. m can be the
+ * body of res, and must not overlap its mask.
  */
 PVDA_API int pvda_glwe_encrypt(const PvdaBackend* be, PvdaRng* rng, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
                                const PvdaBivView* m, const PvdaNoise* noise);
 
-/** @brief res = b - sum_j a_j · s_j, normalized, for a = (a_0, ..., a_{k-1}, b). */
+/**
+ * @brief res = b - sum_j a_j · s_j, normalized, for a = (a_0, ..., a_{k-1}, b).
+ *
+ * res holds the message and the noise, which reveals information on the key: pvda_biv_zero erases it.
+ */
 PVDA_API int pvda_glwe_decrypt(const PvdaBackend* be, const PvdaBivView* res, const PvdaGlweSkPrep* sk,
                                const PvdaGlweView* a);
 

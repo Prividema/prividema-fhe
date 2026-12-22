@@ -4,6 +4,8 @@
 /**
  * @file dft.h
  * @brief GLWE ciphertexts in the DFT domain.
+ *
+ * An output may be the same object as an input.
  */
 
 #include "pvda/adapter/backend.h"

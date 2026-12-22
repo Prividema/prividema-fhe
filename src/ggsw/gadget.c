@@ -9,6 +9,7 @@
 #include "common/math_internal.h"
 #include "ggsw/ggsw_internal.h"
 #include "glwe/glwe_internal.h"
+#include "poly/poly_internal.h"
 #include "pvda/common/status.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
@@ -77,7 +78,7 @@ int pvda_gadget_encrypt(const PvdaBackend* be, PvdaRng* rng, PvdaGadget* res, co
 		PVDA_TRY(pvda_glwe_encrypt(be, rng, &ct, sk, &phase->v, noise));
 	}
 cleanup:
-	pvda_biv_free(phase);
+	pvdai_biv_free_secure(phase);
 	return status;
 }
 
@@ -113,9 +114,9 @@ int pvda_gadget_encrypt_packed(const PvdaBackend* be, PvdaRng* rng, const PvdaGl
 	}
 	PVDA_TRY(pvda_glwe_encrypt(be, rng, res, sk, &phase->v, noise));
 cleanup:
-	pvda_znx_free(packed);
-	pvda_biv_free(tmp);
-	pvda_biv_free(phase);
+	pvdai_znx_free_secure(packed);
+	pvdai_biv_free_secure(tmp);
+	pvdai_biv_free_secure(phase);
 	return status;
 }
 
@@ -190,6 +191,7 @@ int pvda_biv_dft_gadget_product(const PvdaBackend* be, PvdaGlweDft* res, const P
 	PvdaStatus status = PVDA_STATUS_OK;
 	PVDA_TRY(pvdai_glwe_check_backend(be, res->backend));
 	PVDA_TRY(check_product(be, &res->params, b));
+	if (a == res->dft) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_biv_dft_gadget_product: the output is the input");
 	PVDA_TRY(pvdai_biv_dft_vmp(be, res->dft, res->params.nb_limbs, a, b->params.nb_limbs, b->mat, b->params.nb_limbs,
 	                           b->params.row.nb_limbs, NULL));
 cleanup:

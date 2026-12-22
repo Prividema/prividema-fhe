@@ -8,6 +8,7 @@
 #include "common/log_internal.h"
 #include "ggsw/ggsw_internal.h"
 #include "glwe/glwe_internal.h"
+#include "poly/poly_internal.h"
 #include "pvda/common/status.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
@@ -325,8 +326,7 @@ int pvda_ggsw_ksk_keygen(const PvdaBackend* be, PvdaRng* rng, PvdaGgswKsk* res, 
 		PVDA_TRY(pvda_ggsw_prepare(be, res->ggsws[i], tmp));
 	}
 cleanup:
-	if (neg_s) pvdai_mem_zero_secure(neg_s->ptr, neg_s->nn * sizeof(int64_t));
-	pvda_znx_free(neg_s);
+	pvdai_znx_free_secure(neg_s);
 	pvda_ggsw_free(tmp);
 	return status;
 }

@@ -16,7 +16,8 @@ extern "C" {
  * @brief The backend: the implementation of the transform-domain arithmetic for one ring dimension.
  *
  * A backend is created by the constructor of its implementation and freed with pvda_backend_free. Objects created
- * with a backend are used with that backend only, and are freed before it.
+ * with a backend are used with that backend only, except as the input of pvda_biv_copy and pvda_glwe_copy, and are
+ * freed before it.
  */
 
 /** @brief Opaque backend. */

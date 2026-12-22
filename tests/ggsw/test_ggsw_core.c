@@ -237,18 +237,18 @@ PVDA_TEST(autokey_set, add_get_replace_free)
 	k1->p = 1;
 	k2->p = 1;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_set_add(set, k1), 0));
-	PVDA_ASSERT(PVDA_EQ(ptr, (void*)pvda_autokey_set_get(set, 1), k1));
+	PVDA_ASSERT(pvda_autokey_set_get(set, 1) == k1);
 	// Adding the same key again keeps it, adding another frees the previous one
 	PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_set_add(set, k1), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_set_add(set, k2), 0));
-	PVDA_ASSERT(PVDA_EQ(ptr, (void*)pvda_autokey_set_get(set, 1), k2));
+	PVDA_ASSERT(pvda_autokey_set_get(set, 1) == k2);
 
 	PvdaAutokey* k3 = pvda_autokey_new(c.module, &g);
 	k3->p           = 4;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_set_add(set, k3), PVDA_STATUS_INVALID_ARGUMENT));
 	k3->p = 3;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_set_add(set, k3), 0));
-	PVDA_ASSERT(PVDA_EQ(ptr, (void*)pvda_autokey_set_get(set, 3), k3));
+	PVDA_ASSERT(pvda_autokey_set_get(set, 3) == k3);
 
 	pvda_autokey_set_free(set);
 	pvda_autokey_set_free(pvda_autokey_set_new(0));
@@ -545,6 +545,98 @@ PVDA_TEST(glwe_key_operations, aliased_output_matches)
 	ctx_delete(&c);
 }
 
+PVDA_TEST(ggsw_arith, aliased_outputs)
+{
+	Ctx c;
+	ctx_init(&c);
+	const size_t bytes   = c.params_ggsw.in.nb_limbs * C_LIMBS * CN * sizeof(int64_t);
+	const PvdaZnxPrep* u = pvda_glwe_sk_prep_get_poly(c.sk_prep, 0);
+	PvdaGgsw* a          = pvda_ggsw_new(c.module, &c.params_ggsw);
+	PvdaGgsw* ref        = pvda_ggsw_new(c.module, &c.params_ggsw);
+	PvdaZnx* m           = pvda_znx_new(CN);
+	PVDA_ASSERT(pvda_znx_sample_binary(pvda_test_rng(), m) == 0);
+	PVDA_ASSERT(pvda_ggsw_encrypt(c.module, pvda_test_rng(), a, c.sk_prep, m, &c.noise) == 0);
+
+	PVDA_ASSERT(pvda_ggsw_add(c.module, ref, a, a) == 0);
+	PVDA_ASSERT(pvda_ggsw_add(c.module, a, a, a) == 0);
+	PVDA_ASSERT(memcmp(ref->ptr, a->ptr, bytes) == 0);
+	PVDA_ASSERT(pvda_ggsw_mul_poly(c.module, ref, a, u) == 0);
+	PVDA_ASSERT(pvda_ggsw_mul_poly(c.module, a, a, u) == 0);
+	PVDA_ASSERT(memcmp(ref->ptr, a->ptr, bytes) == 0);
+	PVDA_ASSERT(pvda_ggsw_normalize(c.module, ref, a) == 0);
+	PVDA_ASSERT(pvda_ggsw_normalize(c.module, a, a) == 0);
+	PVDA_ASSERT(memcmp(ref->ptr, a->ptr, bytes) == 0);
+
+	pvda_znx_free(m);
+	pvda_ggsw_free(ref);
+	pvda_ggsw_free(a);
+	ctx_delete(&c);
+}
+
+PVDA_TEST(glwe_expand, input_is_an_output)
+{
+	Ctx c;
+	ctx_init(&c);
+	const size_t bytes   = C_LIMBS * CN * sizeof(int64_t);
+	PvdaGadgetParams g   = gadget_params(&c, 3);
+	PvdaAutokeySet* keys = pvda_autokey_set_new(2 * CN);
+	for (int64_t p = CN + 1; p > CN / 2; p = (p - 1) / 2 + 1)
+	{
+		PvdaAutokey* key = pvda_autokey_new(c.module, &g);
+		PVDA_ASSERT(pvda_autokey_keygen(c.module, pvda_test_rng(), key, c.sk_prep, p, &c.noise) == 0);
+		PVDA_ASSERT(pvda_autokey_set_add(keys, key) == 0);
+	}
+	PvdaGlwe* a = pvda_glwe_new(c.module, &c.params_glwe);
+	PvdaGlwe *ref[3], *out[3];
+	PvdaGlweView ref_v[3], out_v[3];
+	PvdaTnx* m = pvda_tnx_new(CN);
+	PVDA_ASSERT(pvda_tnx_sample_uniform(pvda_test_rng(), m) == 0);
+	PVDA_ASSERT(pvda_test_glwe_encrypt_tnx(c.module, &a->v, c.sk_prep, m, &c.noise) == 0);
+	for (int i = 0; i < 3; ++i)
+	{
+		ref[i]   = pvda_glwe_new(c.module, &c.params_glwe);
+		out[i]   = pvda_glwe_new(c.module, &c.params_glwe);
+		ref_v[i] = ref[i]->v;
+		out_v[i] = out[i]->v;
+	}
+
+	PVDA_ASSERT(pvda_glwe_expand(c.module, ref_v, 3, &a->v, keys) == 0);
+	for (int i = 0; i < 3; ++i)
+	{
+		PVDA_ASSERT(pvda_glwe_copy(c.module, &out_v[i], &a->v) == 0);
+		PVDA_ASSERT(pvda_glwe_expand(c.module, out_v, 3, &out_v[i], keys) == 0);
+		for (int j = 0; j < 3; ++j)
+			PVDA_ASSERT_MSG(memcmp(ref_v[j].ptr, out_v[j].ptr, bytes) == 0, "input %d, output %d", i, j);
+	}
+
+	PVDA_ASSERT(pvda_glwe_trace(c.module, &ref_v[0], &a->v, 4, 1, keys) == 0);
+	PVDA_ASSERT(pvda_glwe_trace(c.module, &a->v, &a->v, 4, 1, keys) == 0);
+	PVDA_ASSERT(memcmp(ref_v[0].ptr, a->v.ptr, bytes) == 0);
+
+	for (int i = 0; i < 3; ++i)
+	{
+		pvda_glwe_free(out[i]);
+		pvda_glwe_free(ref[i]);
+	}
+	pvda_tnx_free(m);
+	pvda_glwe_free(a);
+	pvda_autokey_set_free(keys);
+	ctx_delete(&c);
+}
+
+PVDA_TEST(gadget_product, dft_input_is_not_the_output)
+{
+	Ctx c;
+	ctx_init(&c);
+	PvdaGadgetParams g = gadget_params(&c, 3);
+	PvdaGadgetPrep* gp = pvda_gadget_prep_new(c.module, &g);
+	PvdaGlweDft* res   = pvda_glwe_dft_new(c.module, &c.params_glwe);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_dft_gadget_product(c.module, res, res->dft, gp), PVDA_STATUS_INVALID_ARGUMENT));
+	pvda_glwe_dft_free(res);
+	pvda_gadget_prep_free(gp);
+	ctx_delete(&c);
+}
+
 PVDA_TEST(autokey_set, regenerated_key_moves)
 {
 	Ctx c;
@@ -624,6 +716,24 @@ PVDA_TEST(expand, rejects_invalid_arguments)
 	    PVDA_EQ(int, pvda_glwe_trace(c.module, &res->v, &ct->v, CN + 1, 0, keys), PVDA_STATUS_INVALID_ARGUMENT));
 	PVDA_ASSERT(pvda_glwe_trace(c.module, &res->v, &ct->v, 2, 0, empty) != PVDA_STATUS_OK);  // missing key
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_expand(c.module, &res->v, 0, &ct->v, keys), PVDA_STATUS_INVALID_ARGUMENT));
+
+	// A ciphertext of another backend
+	PvdaBackend* other = pvda_test_backend(CN);
+	PvdaGlwe* foreign  = pvda_glwe_new(other, &c.params_glwe);
+	PvdaGadget* gadget = pvda_gadget_new(c.module, &g);
+	for (uint64_t n = 1; n <= 2; ++n)
+	{
+		PvdaGlweView out_v[2] = {res->v, ct->v};
+		PVDA_ASSERT(
+		    PVDA_EQ(int, pvda_glwe_trace(c.module, &res->v, &foreign->v, n, 0, keys), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(
+		    PVDA_EQ(int, pvda_glwe_expand(c.module, out_v, n, &foreign->v, keys), PVDA_STATUS_INVALID_ARGUMENT));
+	}
+	PVDA_ASSERT(
+	    PVDA_EQ(int, pvda_gadget_expand(c.module, &gadget, 1, &foreign->v, keys), PVDA_STATUS_INVALID_ARGUMENT));
+	pvda_gadget_free(gadget);
+	pvda_glwe_free(foreign);
+	pvda_backend_free(other);
 
 	PvdaAutokey* unset = pvda_autokey_new(c.module, &g);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_automorphism(c.module, &res->v, &ct->v, unset), PVDA_STATUS_INVALID_ARGUMENT));

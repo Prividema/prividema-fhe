@@ -4,6 +4,7 @@
 
 #include "adapter/rng_private.h"
 #include "common/compat_internal.h"
+#include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "common/math_internal.h"
 #include "pvda/common/status.h"
@@ -47,6 +48,9 @@ static inline void word_stream_init(WordStream* s, PvdaRng* rng)
 	s->pos = 0;
 	s->len = 0;
 }
+
+/** @brief Wipes the buffered words, from which secret keys and noise are derived. */
+static inline void word_stream_clear(WordStream* s) { pvdai_mem_zero_secure(s->buf, sizeof(s->buf)); }
 
 /**
  * @brief Next word of the stream. remaining_hint is the number of words the caller still expects to need: refills
@@ -105,6 +109,7 @@ static int generic_uniform_range_vec(PvdaRng* rng, int64_t* res, uint64_t n, int
 	int bits      = delta == 0 ? 0 : 64 - pvdai_u64_count_leading_zeros(delta);
 	uint64_t mask = bits == 64 ? UINT64_MAX : (1ULL << bits) - 1;
 
+	PvdaStatus status = PVDA_STATUS_OK;
 	WordStream s;
 	word_stream_init(&s, rng);
 	for (uint64_t i = 0; i < n; ++i)
@@ -112,26 +117,31 @@ static int generic_uniform_range_vec(PvdaRng* rng, int64_t* res, uint64_t n, int
 		uint64_t w;
 		do
 		{
-			TRY_BYTES(word_stream_next(&s, n - i, &w));
+			PVDA_TRY(word_stream_next(&s, n - i, &w));
 			w &= mask;
 		} while (w > delta);
 		res[i] = (int64_t)((uint64_t)low + w);
 	}
-	return 0;
+cleanup:
+	word_stream_clear(&s);
+	return status;
 }
 
 static int generic_binary_vec(PvdaRng* rng, int64_t* res, uint64_t n)
 {
+	PvdaStatus status = PVDA_STATUS_OK;
 	WordStream s;
 	word_stream_init(&s, rng);
 	uint64_t w = 0;
 	for (uint64_t i = 0; i < n; ++i)
 	{
-		if (i % 64 == 0) TRY_BYTES(word_stream_next(&s, (n - i + 63) / 64, &w));
+		if (i % 64 == 0) PVDA_TRY(word_stream_next(&s, (n - i + 63) / 64, &w));
 		res[i] = (int64_t)(w & 1);
 		w >>= 1;
 	}
-	return 0;
+cleanup:
+	word_stream_clear(&s);
+	return status;
 }
 
 // =============================================
@@ -173,17 +183,20 @@ static int generic_centered_binomial_vec(PvdaRng* rng, int64_t* res, uint64_t n,
 	}
 
 	uint64_t words_per_sample = 2 * ((eta + 63) / 64);
+	PvdaStatus status         = PVDA_STATUS_OK;
 	WordStream s;
 	word_stream_init(&s, rng);
 	for (uint64_t i = 0; i < n; ++i)
 	{
 		uint64_t hint = (n - i) * words_per_sample;
 		uint64_t a, b;
-		TRY_BYTES(popcount_bits(&s, eta, hint, &a));
-		TRY_BYTES(popcount_bits(&s, eta, hint, &b));
+		PVDA_TRY(popcount_bits(&s, eta, hint, &a));
+		PVDA_TRY(popcount_bits(&s, eta, hint, &b));
 		res[i] = (int64_t)a - (int64_t)b;
 	}
-	return 0;
+cleanup:
+	word_stream_clear(&s);
+	return status;
 }
 
 // =============================================
@@ -201,14 +214,15 @@ static int generic_normal_vec(PvdaRng* rng, double* res, uint64_t n, double mu, 
 	}
 
 	// Box-Muller: two uniforms give two independent standard normal samples.
+	PvdaStatus status = PVDA_STATUS_OK;
 	WordStream s;
 	word_stream_init(&s, rng);
 	for (uint64_t i = 0; i < n; i += 2)
 	{
 		uint64_t w1, w2;
 		uint64_t hint = n - i + 1;
-		TRY_BYTES(word_stream_next(&s, hint, &w1));
-		TRY_BYTES(word_stream_next(&s, hint, &w2));
+		PVDA_TRY(word_stream_next(&s, hint, &w1));
+		PVDA_TRY(word_stream_next(&s, hint, &w2));
 
 		double u1 = (double)((w1 >> 11) + 1) * 0x1p-53;  // (0, 1]: log(u1) is finite
 		double u2 = (double)(w2 >> 11) * 0x1p-53;        // [0, 1)
@@ -219,7 +233,9 @@ static int generic_normal_vec(PvdaRng* rng, double* res, uint64_t n, double mu, 
 		res[i] = mu + sigma * r * cos(theta);
 		if (i + 1 < n) res[i + 1] = mu + sigma * r * sin(theta);
 	}
-	return 0;
+cleanup:
+	word_stream_clear(&s);
+	return status;
 }
 
 void pvdai_rng_init_generic(PvdaRngVirtualTable* vt)

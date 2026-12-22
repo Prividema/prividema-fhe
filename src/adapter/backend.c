@@ -7,6 +7,7 @@
 #include "adapter/backend_internal.h"
 #include "adapter/backend_private.h"
 #include "common/compat_internal.h"
+#include "common/error_internal.h"
 #include "common/log_internal.h"
 
 // Rejects a PvdaBivView of another ring dimension or of another backend.
@@ -75,9 +76,37 @@ void pvdai_biv_mem_free(const PvdaBackend* module, int64_t* ptr)
 	module->vt.biv_mem_free(module, ptr);
 }
 
+void pvdai_biv_mem_free_secure(const PvdaBackend* module, int64_t* ptr, uint64_t nb_limbs)
+{
+	if (!ptr) return;
+	module->vt.biv_mem_zero_secure(module, ptr, nb_limbs);
+	module->vt.biv_mem_free(module, ptr);
+}
+
+/** @brief res = a through a host buffer, res belonging to module and a to another backend. */
+static int copy_from_other_backend(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivView* a)
+{
+	PvdaStatus status = PVDA_STATUS_OK;
+	int64_t* buf      = NULL;
+	CHECK_RING(a->backend, a);
+	if (a->nn != res->nn)
+		return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH, "adapter: the backends have different ring dimensions");
+	if (res->nb_limbs == 0) return PVDA_STATUS_OK;
+	PvdaBivView head = *a;
+	if (head.nb_limbs > res->nb_limbs) head.nb_limbs = res->nb_limbs;
+	buf = calloc(res->nb_limbs * res->nn, sizeof(int64_t));
+	PVDA_TRY_ALLOC(buf);
+	PVDA_TRY(a->backend->vt.biv_store(a->backend, buf, &head));
+	PVDA_TRY(module->vt.biv_load(module, res, buf));
+cleanup:
+	free(buf);
+	return status;
+}
+
 int pvdai_biv_copy(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivView* a)
 {
 	CHECK_RING(module, res);
+	if (a->backend && a->backend != module) return copy_from_other_backend(module, res, a);
 	CHECK_RING(module, a);
 	return module->vt.biv_copy(module, res, a);
 }
@@ -112,6 +141,11 @@ void pvdai_host_biv_mem_free(const PvdaBackend* module, int64_t* ptr)
 {
 	(void)module;
 	pvdai_mem_free_aligned(ptr);
+}
+
+void pvdai_host_biv_mem_zero_secure(const PvdaBackend* module, int64_t* ptr, uint64_t nb_limbs)
+{
+	pvdai_mem_zero_secure(ptr, nb_limbs * module->nn * sizeof(int64_t));
 }
 
 int pvdai_host_biv_copy(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivView* a)
@@ -168,6 +202,13 @@ void pvdai_znx_dft_free(const PvdaBackend* module, PvdaZnxDft* a)
 	module->vt.znx_dft_free(module, a);
 }
 
+void pvdai_znx_dft_free_secure(const PvdaBackend* module, PvdaZnxDft* a)
+{
+	if (!a) return;
+	module->vt.biv_dft_zero_secure(module, module->vt.znx_dft_view(module, a), 1);
+	module->vt.znx_dft_free(module, a);
+}
+
 int pvdai_znx_coef_to_dft(const PvdaBackend* module, PvdaZnxDft* res, const PvdaZnx* a)
 {
 	CHECK_UNIV(module, a);
@@ -185,15 +226,11 @@ int pvdai_znx_dft_to_coef(const PvdaBackend* module, PvdaZnx* res, const PvdaZnx
 	return module->vt.znx_dft_to_coef(module, res, a, scratch);
 }
 
-PvdaBivDft* pvdai_znx_dft_view(const PvdaBackend* module, PvdaZnxDft* a)
-{
-	// The view refers to a, which the caller can modify
-	return (PvdaBivDft*)module->vt.znx_dft_view(module, a);
-}
+PvdaBivDft* pvdai_znx_dft_view(const PvdaBackend* module, PvdaZnxDft* a) { return module->vt.znx_dft_view(module, a); }
 
 const PvdaBivDft* pvdai_znx_dft_view_const(const PvdaBackend* module, const PvdaZnxDft* a)
 {
-	return module->vt.znx_dft_view(module, a);
+	return module->vt.znx_dft_view_const(module, a);
 }
 
 // =============================================
@@ -207,6 +244,13 @@ PvdaZnxPrep* pvdai_znx_prep_new(const PvdaBackend* module) { return module->vt.z
 void pvdai_znx_prep_free(const PvdaBackend* module, PvdaZnxPrep* a)
 {
 	if (!a) return;
+	module->vt.znx_prep_free(module, a);
+}
+
+void pvdai_znx_prep_free_secure(const PvdaBackend* module, PvdaZnxPrep* a)
+{
+	if (!a) return;
+	module->vt.znx_prep_zero_secure(module, a);
 	module->vt.znx_prep_free(module, a);
 }
 
@@ -230,6 +274,13 @@ void pvdai_biv_dft_free(const PvdaBackend* module, PvdaBivDft* a)
 	module->vt.biv_dft_free(module, a);
 }
 
+void pvdai_biv_dft_free_secure(const PvdaBackend* module, PvdaBivDft* a, uint64_t size)
+{
+	if (!a) return;
+	module->vt.biv_dft_zero_secure(module, a, size);
+	module->vt.biv_dft_free(module, a);
+}
+
 int pvdai_biv_coef_to_dft(const PvdaBackend* module, PvdaBivDft* res, const PvdaBivView* a, uint64_t res_size)
 {
 	CHECK_RING(module, a);
@@ -250,13 +301,12 @@ int pvdai_biv_dft_to_coef(const PvdaBackend* module, const PvdaBivView* res, con
 
 PvdaBivDft* pvdai_biv_dft_view(const PvdaBackend* module, PvdaBivDft* a, uint64_t offset)
 {
-	// The view refers to a, which the caller can modify
-	return (PvdaBivDft*)module->vt.biv_dft_view(module, a, offset);
+	return module->vt.biv_dft_view(module, a, offset);
 }
 
 const PvdaBivDft* pvdai_biv_dft_view_const(const PvdaBackend* module, const PvdaBivDft* a, uint64_t offset)
 {
-	return module->vt.biv_dft_view(module, a, offset);
+	return module->vt.biv_dft_view_const(module, a, offset);
 }
 
 int pvdai_biv_dft_add(const PvdaBackend* module, PvdaBivDft* res, uint64_t res_size, const PvdaBivDft* a,

@@ -86,7 +86,7 @@ void pvda_glwe_sk_prep_free(PvdaGlweSkPrep* sk)
 {
 	if (!sk) return;
 	if (sk->prep)
-		for (uint64_t j = 0; j < sk->k; ++j) pvdai_znx_prep_free(sk->backend, sk->prep[j]);
+		for (uint64_t j = 0; j < sk->k; ++j) pvdai_znx_prep_free_secure(sk->backend, sk->prep[j]);
 	free((void*)sk->prep);
 	if (sk->coefs) pvdai_mem_zero_secure(sk->coefs, sk->nn * sk->k * sizeof(int64_t));
 	free(sk->coefs);

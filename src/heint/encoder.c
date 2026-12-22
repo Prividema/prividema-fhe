@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdlib.h>
 
+#include "common/compat_internal.h"
 #include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "common/math_internal.h"
@@ -242,6 +243,8 @@ int pvda_heint_decode(const PvdaBackend* be, uint64_t* slots, const PvdaHeintEnc
 	PVDA_TRY(pvdai_heint_coef_to_slots(encoder, slots, coefs));
 cleanup:
 	free(coefs);
+	// a can be a decryption, whose noise depends on the secret key
+	if (rnx) pvdai_mem_zero_secure(rnx->ptr, rnx->nn * sizeof(double));
 	pvda_rnx_free(rnx);
 	return status;
 }

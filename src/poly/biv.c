@@ -7,9 +7,11 @@
 #include <string.h>
 
 #include "adapter/backend_internal.h"
+#include "common/compat_internal.h"
 #include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "common/math_internal.h"
+#include "poly/poly_internal.h"
 #include "pvda/common/status.h"
 
 // =============================================
@@ -39,6 +41,13 @@ void pvda_biv_free(PvdaBiv* a)
 {
 	if (!a) return;
 	pvdai_biv_mem_free(a->v.backend, a->v.ptr);
+	free(a);
+}
+
+void pvdai_biv_free_secure(PvdaBiv* a)
+{
+	if (!a) return;
+	pvdai_biv_mem_free_secure(a->v.backend, a->v.ptr, a->v.nb_limbs);
 	free(a);
 }
 
@@ -121,6 +130,14 @@ static int64_t* new_host_buffer(const PvdaBivView* v)
 	int64_t* buf = calloc(v->nb_limbs * v->nn, sizeof(int64_t));
 	if (!buf) pvdai_log_print_error(PVDA_STATUS_ALLOC, "host buffer allocation failed");
 	return buf;
+}
+
+/** @brief Wipes and frees a buffer from new_host_buffer(v), which can hold a secret key, noise or a decryption. */
+static void free_host_buffer(int64_t* buf, const PvdaBivView* v)
+{
+	if (!buf) return;
+	pvdai_mem_zero_secure(buf, v->nb_limbs * v->nn * sizeof(int64_t));
+	free(buf);
 }
 
 // =============================================
@@ -372,7 +389,7 @@ int pvda_tnx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaTnx
 cleanup:
 	free(mag_vec);
 	free(sgn_vec);
-	free(buf);
+	free_host_buffer(buf, res);
 	return status;
 }
 
@@ -409,9 +426,12 @@ int pvda_znx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaZnx
 	PVDA_TRY(pvdai_biv_load(be, res, buf));
 
 cleanup:
+	// The key generations convert polynomials derived from the secret key
+	if (mag_vec) pvdai_mem_zero_secure(mag_vec, sizeof(uint64_t) * a->nn);
+	if (sgn_vec) pvdai_mem_zero_secure(sgn_vec, sizeof(uint8_t) * a->nn);
 	free(mag_vec);
 	free(sgn_vec);
-	free(buf);
+	free_host_buffer(buf, res);
 	return status;
 }
 
@@ -457,7 +477,7 @@ int pvda_rnx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaRnx
 	PVDA_TRY(pvdai_biv_load(be, res, buf));
 
 cleanup:
-	free(buf);
+	free_host_buffer(buf, res);
 	return status;
 }
 
@@ -567,7 +587,7 @@ int pvda_znx_mp_to_biv(const PvdaBackend* be, const PvdaBivView* res, const Pvda
 	PVDA_TRY(pvdai_biv_load(be, res, buf));
 
 cleanup:
-	free(buf);
+	free_host_buffer(buf, res);
 	return status;
 }
 
@@ -582,6 +602,7 @@ int pvda_biv_to_znx_mp(const PvdaBackend* be, PvdaZnxMp* res, const PvdaBivView*
 	PvdaStatus status = PVDA_STATUS_OK;
 	uint64_t* acc     = NULL;
 	int64_t* buf      = NULL;
+	uint64_t acc_nw   = 0;
 	PVDA_TRY(check_univ(a, res->nn));
 	PVDA_TRY(check_bit_offset(bit_offset));
 	if (res->nb_words == 0) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_biv_to_znx_mp: no words");
@@ -599,7 +620,7 @@ int pvda_biv_to_znx_mp(const PvdaBackend* be, PvdaZnxMp* res, const PvdaBivView*
 	int64_t frac_bits = kappa * l - bit_offset;
 	if (frac_bits < 0) frac_bits = 0;
 	// The accumulator must hold the 64 * nw result bits above the fractional ones.
-	const uint64_t acc_nw = nw + (uint64_t)(frac_bits + 63) / 64;
+	acc_nw = nw + (uint64_t)(frac_bits + 63) / 64;
 
 	acc = malloc(acc_nw * sizeof(uint64_t));
 	PVDA_TRY_ALLOC(acc);
@@ -622,8 +643,9 @@ int pvda_biv_to_znx_mp(const PvdaBackend* be, PvdaZnxMp* res, const PvdaBivView*
 	}
 
 cleanup:
+	if (acc) pvdai_mem_zero_secure(acc, acc_nw * sizeof(uint64_t));
 	free(acc);
-	free(buf);
+	free_host_buffer(buf, a);
 	return status;
 }
 
@@ -652,7 +674,7 @@ int pvda_biv_to_rnx(const PvdaBackend* be, PvdaRnx* res, const PvdaBivView* a, i
 	}
 
 cleanup:
-	free(buf);
+	free_host_buffer(buf, a);
 	return status;
 }
 
@@ -685,7 +707,7 @@ int pvda_biv_to_tnx(const PvdaBackend* be, PvdaTnx* res, const PvdaBivView* a, i
 	}
 
 cleanup:
-	free(buf);
+	free_host_buffer(buf, a);
 	return status;
 }
 

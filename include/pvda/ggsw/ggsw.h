@@ -4,6 +4,8 @@
 /**
  * @file ggsw.h
  * @brief GGSW ciphertexts: allocation, encryption, arithmetic, preparation and the external product.
+ *
+ * An output may be the same object as an input.
  */
 
 #include <stdint.h>

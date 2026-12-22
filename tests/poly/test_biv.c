@@ -899,6 +899,103 @@ PVDA_TEST(biv_mem, rejects_foreign_views)
 	pvda_backend_free(module);
 }
 
+PVDA_TEST(biv_mem, copies_between_backends)
+{
+	PvdaBackend* src = small_module();
+	PvdaBackend* dst = pvda_test_backend(SN);
+	PvdaBiv* a       = pvda_biv_new(src, 3, SK);
+	ASSERT_OK(pvda_biv_sample_uniform(src, pvda_test_rng(), &a->v));
+
+	for (uint64_t limbs = 1; limbs <= 5; ++limbs)
+	{
+		// Limbs 0, 2, 4... of owner: an output with a stride, whose other limbs stay as they are
+		PvdaBiv* owner = pvda_biv_new(dst, 2 * limbs, SK);
+		for (uint64_t i = 0; i < 2 * limbs * SN; ++i) owner->v.ptr[i] = 7;
+		PvdaBivView res = owner->v;
+		res.nb_limbs    = limbs;
+		res.stride      = 2 * SN;
+		ASSERT_OK(pvda_biv_copy(dst, &res, &a->v));
+		for (uint64_t i = 0; i < limbs; ++i)
+			for (uint64_t p = 0; p < SN; ++p)
+			{
+				PVDA_ASSERT(PVDA_EQ(i64, res.ptr[i * 2 * SN + p], i < 3 ? a->v.ptr[i * SN + p] : 0));
+				PVDA_ASSERT(PVDA_EQ(i64, res.ptr[(i * 2 + 1) * SN + p], 7));
+			}
+		pvda_biv_free(owner);
+	}
+
+	// The backend given is the one of the output
+	PvdaBiv* b = pvda_biv_new(dst, 3, SK);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_copy(src, &b->v, &a->v), PVDA_STATUS_INVALID_ARGUMENT));
+	PvdaBivView no_backend = a->v;
+	no_backend.backend     = NULL;
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_copy(dst, &b->v, &no_backend), PVDA_STATUS_INVALID_ARGUMENT));
+
+	pvda_biv_free(b);
+	pvda_biv_free(a);
+	pvda_backend_free(dst);
+	pvda_backend_free(src);
+}
+
+/** @brief The operations of biv.h with one output, on inputs a and b. */
+static int run_biv_op(const PvdaBackend* be, int op, const PvdaBivView* res, const PvdaBivView* a, const PvdaBivView* b)
+{
+	switch (op)
+	{
+		case 0:
+			return pvda_biv_add(be, res, a, b);
+		case 1:
+			return pvda_biv_sub(be, res, a, b);
+		case 2:
+			return pvda_biv_neg(be, res, a);
+		case 3:
+			return pvda_biv_normalize(be, res, a);
+		case 4:
+			return pvda_biv_automorphism(be, res, a, 5);
+		case 5:
+			return pvda_biv_automorphism(be, res, a, -1);
+		case 6:
+			return pvda_biv_rotate(be, res, a, 11);
+		default:
+			return pvda_biv_rotate(be, res, a, -(SN + 3));
+	}
+}
+
+PVDA_TEST(biv_mem, outputs_can_be_inputs)
+{
+	PvdaBackend* module = small_module();
+	const size_t bytes  = 3 * SN * sizeof(int64_t);
+	PvdaBiv* a          = pvda_biv_new(module, 3, SK);
+	PvdaBiv* b          = pvda_biv_new(module, 3, SK);
+	PvdaBiv* ref        = pvda_biv_new(module, 3, SK);
+	PvdaBiv* x          = pvda_biv_new(module, 3, SK);
+	// Limbs larger than the base, so that the normalization has carries
+	ASSERT_OK(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &a->v, SK + 6));
+	ASSERT_OK(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &b->v, SK + 6));
+
+	for (int op = 0; op < 8; ++op)
+	{
+		ASSERT_OK(run_biv_op(module, op, &ref->v, &a->v, &b->v));
+		ASSERT_OK(pvda_biv_copy(module, &x->v, &a->v));
+		ASSERT_OK(run_biv_op(module, op, &x->v, &x->v, &b->v));
+		PVDA_ASSERT_MSG(memcmp(ref->v.ptr, x->v.ptr, bytes) == 0, "op %d, output = a", op);
+		if (op > 1) continue;
+		ASSERT_OK(pvda_biv_copy(module, &x->v, &b->v));
+		ASSERT_OK(run_biv_op(module, op, &x->v, &a->v, &x->v));
+		PVDA_ASSERT_MSG(memcmp(ref->v.ptr, x->v.ptr, bytes) == 0, "op %d, output = b", op);
+		ASSERT_OK(run_biv_op(module, op, &ref->v, &a->v, &a->v));
+		ASSERT_OK(pvda_biv_copy(module, &x->v, &a->v));
+		ASSERT_OK(run_biv_op(module, op, &x->v, &x->v, &x->v));
+		PVDA_ASSERT_MSG(memcmp(ref->v.ptr, x->v.ptr, bytes) == 0, "op %d, output = a = b", op);
+	}
+
+	pvda_biv_free(x);
+	pvda_biv_free(ref);
+	pvda_biv_free(b);
+	pvda_biv_free(a);
+	pvda_backend_free(module);
+}
+
 PVDA_TEST(biv_mem, rejects_empty_views)
 {
 	PvdaBackend* module = small_module();

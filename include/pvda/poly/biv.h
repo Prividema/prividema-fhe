@@ -6,8 +6,8 @@
  * @brief Bivariate polynomials (limbs in base 2^log2_base): allocation, arithmetic, conversions and transforms.
  *
  * Every function taking a backend checks that the views it is given have the ring dimension of the backend and
- * belong to it. Unless stated otherwise, missing input limbs are read as zero, extra output limbs are set to zero,
- * and an output may be the same view as an input.
+ * belong to it, except the input of pvda_biv_copy. Unless stated otherwise, missing input limbs are read as zero,
+ * extra output limbs are set to zero, and an output may be the same view as an input.
  */
 
 #include <stdint.h>
@@ -29,7 +29,10 @@ PVDA_API PvdaBiv* pvda_biv_new(const PvdaBackend* be, uint64_t nb_limbs, uint64_
 /** @brief Frees a bivariate polynomial, before its backend is freed. Accepts NULL. */
 PVDA_API void pvda_biv_free(PvdaBiv* a);
 
-/** @brief res = a. */
+/**
+ * @brief res = a. a can belong to another backend of the same ring dimension: this is how data moves between
+ * backends.
+ */
 PVDA_API int pvda_biv_copy(const PvdaBackend* be, const PvdaBivView* res, const PvdaBivView* a);
 
 /** @brief Sets every coefficient of res to 0. */

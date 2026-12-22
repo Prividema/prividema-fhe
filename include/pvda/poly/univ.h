@@ -4,6 +4,8 @@
 /**
  * @file univ.h
  * @brief Univariate polynomials in host memory, and their DFT and prepared forms.
+ *
+ * An output may be the same object as an input.
  */
 
 #include <stdint.h>

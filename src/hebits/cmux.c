@@ -89,6 +89,9 @@ int pvda_hebits_cmux_tree(const PvdaBackend* be, const PvdaGlweView* res, const 
 	if (n == 0) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_hebits_cmux_tree: no input");
 	if (res->params.nn != pvda_backend_get_nn(be))
 		PVDA_FAIL(PVDA_STATUS_SIZE_MISMATCH, "pvda_hebits_cmux_tree: res and backend ring dimensions differ");
+	for (uint64_t i = 0; i < n; ++i)
+		if (a[i].backend != be)
+			PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_hebits_cmux_tree: an input belongs to another backend");
 	depth = pvdai_u64_get_log2_ceil(n);
 	if (nb_sel < depth)
 		PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_hebits_cmux_tree: fewer than ceil(log2(n)) selection bits");

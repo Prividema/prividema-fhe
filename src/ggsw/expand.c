@@ -51,6 +51,7 @@ int pvda_glwe_expand(const PvdaBackend* be, const PvdaGlweView* res, uint64_t n,
 	PvdaGlwe* tmp2    = NULL;
 	uint64_t nn       = a->params.nn;
 	if (n == 0 || n > nn) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_glwe_expand: n must be in [1, N]");
+	PVDA_TRY(pvdai_glwe_check_backend(be, a->backend));
 	PVDA_TRY(pvda_glwe_copy(be, &res[0], a));
 	if (n == 1) goto cleanup;
 	tmp  = pvda_glwe_new(be, &a->params);
@@ -79,6 +80,7 @@ int pvda_glwe_trace(const PvdaBackend* be, const PvdaGlweView* res, const PvdaGl
 	uint64_t nn       = a->params.nn;
 	if (n == 0 || n > nn || pos >= n)
 		PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_glwe_trace: needs 1 <= n <= N and pos < n");
+	PVDA_TRY(pvdai_glwe_check_backend(be, a->backend));
 	PVDA_TRY(pvda_glwe_copy(be, res, a));
 	if (n == 1) goto cleanup;
 	tmp = pvda_glwe_new(be, &a->params);

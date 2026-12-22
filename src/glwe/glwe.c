@@ -6,6 +6,7 @@
 #include "common/error_internal.h"
 #include "common/log_internal.h"
 #include "glwe/glwe_internal.h"
+#include "poly/poly_internal.h"
 #include "pvda/common/status.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/sample.h"
@@ -189,8 +190,8 @@ static int mask_product(const PvdaBackend* be, const PvdaBivView* res, const Pvd
 		PVDA_TRY(pvda_biv_add(be, res, res, &term->v));
 	}
 cleanup:
-	pvda_biv_free(term);
-	pvdai_biv_dft_free(be, dft);
+	pvdai_biv_free_secure(term);
+	pvdai_biv_dft_free_secure(be, dft, l_a);
 	return status;
 }
 
@@ -221,8 +222,8 @@ int pvda_glwe_encrypt(const PvdaBackend* be, PvdaRng* rng, const PvdaGlweView* r
 	PvdaBivView b = pvda_glwe_get_poly(res, p->k);
 	PVDA_TRY(pvda_biv_normalize(be, &b, &acc->v));
 cleanup:
-	pvda_biv_free(e);
-	pvda_biv_free(acc);
+	pvdai_biv_free_secure(e);
+	pvdai_biv_free_secure(acc);
 	return status;
 }
 
@@ -238,6 +239,6 @@ int pvda_glwe_decrypt(const PvdaBackend* be, const PvdaBivView* res, const PvdaG
 	PVDA_TRY(pvda_biv_sub(be, &acc->v, &b, &acc->v));
 	PVDA_TRY(pvda_biv_normalize(be, res, &acc->v));
 cleanup:
-	pvda_biv_free(acc);
+	pvdai_biv_free_secure(acc);
 	return status;
 }

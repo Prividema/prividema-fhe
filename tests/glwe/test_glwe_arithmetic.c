@@ -349,6 +349,106 @@ PVDA_TEST(glwe_arith, zero_and_aliased_outputs)
 	ctx_delete(&c);
 }
 
+PVDA_TEST(glwe_arith, products_and_normalize_with_aliased_outputs)
+{
+	Ctx c                = ctx_new();
+	const size_t bytes   = G_LIMBS * GN * sizeof(int64_t);
+	const PvdaZnxPrep* u = pvda_glwe_sk_prep_get_poly(c.sk_prep, 0);
+	PvdaTnx* m           = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PvdaGlwe* a          = encrypt_random(&c, m);
+	PvdaGlwe* b          = encrypt_random(&c, m);
+	PvdaGlwe* ref        = pvda_glwe_new(c.module, &c.params);
+	PvdaGlwe* x          = pvda_glwe_new(c.module, &c.params);
+
+	PVDA_ASSERT(pvda_glwe_mul_poly(c.module, &ref->v, &a->v, u) == 0);
+	PVDA_ASSERT(pvda_glwe_copy(c.module, &x->v, &a->v) == 0);
+	PVDA_ASSERT(pvda_glwe_mul_poly(c.module, &x->v, &x->v, u) == 0);
+	PVDA_ASSERT(memcmp(ref->v.ptr, x->v.ptr, bytes) == 0);
+
+	// x is not normalized
+	PVDA_ASSERT(pvda_glwe_normalize(c.module, &ref->v, &x->v) == 0);
+	PVDA_ASSERT(pvda_glwe_normalize(c.module, &x->v, &x->v) == 0);
+	PVDA_ASSERT(memcmp(ref->v.ptr, x->v.ptr, bytes) == 0);
+
+	PvdaGlweDft* da   = pvda_glwe_dft_new(c.module, &c.params);
+	PvdaGlweDft* db   = pvda_glwe_dft_new(c.module, &c.params);
+	PvdaGlweDft* dref = pvda_glwe_dft_new(c.module, &c.params);
+	PVDA_ASSERT(pvda_glwe_coef_to_dft(c.module, da, &a->v) == 0);
+	PVDA_ASSERT(pvda_glwe_coef_to_dft(c.module, db, &b->v) == 0);
+
+	PVDA_ASSERT(pvda_glwe_dft_add(c.module, dref, da, db) == 0);
+	PVDA_ASSERT(pvda_glwe_dft_to_coef(c.module, &ref->v, dref) == 0);
+	PVDA_ASSERT(pvda_glwe_dft_add(c.module, da, da, db) == 0);
+	PVDA_ASSERT(pvda_glwe_dft_to_coef(c.module, &x->v, da) == 0);
+	PVDA_ASSERT(memcmp(ref->v.ptr, x->v.ptr, bytes) == 0);
+
+	PVDA_ASSERT(pvda_glwe_dft_mul_poly(c.module, dref, da, u) == 0);
+	PVDA_ASSERT(pvda_glwe_dft_to_coef(c.module, &ref->v, dref) == 0);
+	PVDA_ASSERT(pvda_glwe_dft_mul_poly(c.module, da, da, u) == 0);
+	PVDA_ASSERT(pvda_glwe_dft_to_coef(c.module, &x->v, da) == 0);
+	PVDA_ASSERT(memcmp(ref->v.ptr, x->v.ptr, bytes) == 0);
+
+	pvda_glwe_dft_free(dref);
+	pvda_glwe_dft_free(db);
+	pvda_glwe_dft_free(da);
+	pvda_glwe_free(x);
+	pvda_glwe_free(ref);
+	pvda_glwe_free(b);
+	pvda_glwe_free(a);
+	ctx_delete(&c);
+}
+
+PVDA_TEST(glwe_arith, message_in_the_ciphertext)
+{
+	Ctx c       = ctx_new();
+	PvdaTnx* m  = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PvdaGlwe* a = pvda_glwe_new(c.module, &c.params);
+	PVDA_ASSERT(pvda_tnx_sample_uniform(pvda_test_rng(), m) == 0);
+
+	// Encryption of the message held by the body, then decryption into the body
+	PvdaBivView body = pvda_glwe_get_poly(&a->v, GK);
+	PVDA_ASSERT(pvda_tnx_to_biv(c.module, &body, m, 0) == 0);
+	PVDA_ASSERT(pvda_glwe_encrypt(c.module, pvda_test_rng(), &a->v, c.sk_prep, &body, &c.noise) == 0);
+	assert_decrypts_to(&c, &a->v, m);
+	PVDA_ASSERT(pvda_glwe_decrypt(c.module, &body, c.sk_prep, &a->v) == 0);
+	PvdaTnx* got = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PVDA_ASSERT(pvda_biv_to_tnx(c.module, got, &body, 0) == 0);
+	assert_close(got, m, MAX_ERR);
+
+	pvda_glwe_free(a);
+	ctx_delete(&c);
+}
+
+PVDA_TEST(glwe_arith, copies_between_backends)
+{
+	Ctx c              = ctx_new();
+	PvdaBackend* other = pvda_test_backend(GN);
+	PvdaTnx* m         = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PvdaGlwe* a        = encrypt_random(&c, m);
+
+	PvdaGlweSkPrep* sk_o = pvda_glwe_sk_prep_new(other, &c.params);
+	PVDA_ASSERT(pvda_glwe_sk_prepare(other, sk_o, c.sk) == 0);
+	PvdaGlwe* b = pvda_glwe_new(other, &c.params);
+	PVDA_ASSERT(pvda_glwe_copy(other, &b->v, &a->v) == 0);
+
+	PvdaBiv* dec = pvda_biv_new(other, c.params.nb_limbs_mask, GKAPPA);
+	PvdaTnx* got = &(PvdaTnx){.nn = GN, .ptr = (uint64_t[GN]){0}};
+	PVDA_ASSERT(pvda_glwe_decrypt(other, &dec->v, sk_o, &b->v) == 0);
+	PVDA_ASSERT(pvda_biv_to_tnx(other, got, &dec->v, 0) == 0);
+	assert_close(got, m, MAX_ERR);
+
+	// Any other operation rejects operands of two backends
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_add(other, &b->v, &b->v, &a->v), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_copy(c.module, &b->v, &a->v), PVDA_STATUS_INVALID_ARGUMENT));
+
+	pvda_biv_free(dec);
+	pvda_glwe_free(b);
+	pvda_glwe_sk_prep_free(sk_o);
+	pvda_glwe_free(a);
+	pvda_backend_free(other);
+	ctx_delete(&c);
+}
+
 PVDA_TEST(glwe_arith, operands_with_fewer_limbs)
 {
 	Ctx c       = ctx_new();

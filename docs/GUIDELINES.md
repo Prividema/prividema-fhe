@@ -86,7 +86,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - A public function allocates its temporaries itself, through the backend for coefficient and transform-domain memory, so that reusing memory is up to the backend. Inside the library, the adapter functions that need a buffer also accept a `PvdaScratch*` (`common/scratch_internal.h`), with `NULL` meaning that they allocate it.
 - Aligned memory goes through the aligned allocation functions of `compat`.
 - Error handling in a function that allocates uses a single `cleanup:` label. Every pointer released there is initialized to `NULL` before the first jump to it.
-- Secret material (secret keys, their prepared forms, temporaries derived from them) is wiped with the secure-zero function of `compat` before it is freed.
+- Secret material (secret keys, their prepared forms, noise, temporaries derived from them) is wiped before it is freed: polynomials and backend memory with their `_free_secure` functions, other memory with the secure-zero function of `compat`.
 - No global mutable state.
 
 ## Errors
@@ -104,7 +104,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 - DFT and prepared objects (`PvdaZnxDft`, `PvdaBivDft`, `PvdaZnxPrep`, `PvdaBivPrep`, `PvdaMatPrep`) are opaque outside the adapter's implementations: they are never cast or indexed, and their sizes come from the backend.
 - The coefficient domain is owned by the library: a `PvdaBivView` describes `nb_limbs` limbs of `nn` int64 values, `stride` elements apart, in base `2^log2_base`. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
 - The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Univariate polynomials are host memory. Only the adapter and the polynomial layer read or write bivariate coefficient memory, through backend functions.
-- Moving data between backends is an explicit copy. An operation whose operands belong to different backends returns an error.
+- Moving data between backends is an explicit copy, with `pvda_biv_copy` or `pvda_glwe_copy` called on the backend of the output. Any other operation whose operands belong to different backends returns an error.
 - Mutable execution state (randomness, temporaries, ordering of asynchronous work) lives in caller-owned objects passed as arguments, such as `PvdaRng`, never in the backend or in globals. Such an object is used by one thread at a time. A backend is read-only after construction and can be shared.
 - Code under `src/adapter/impls/` may be written in another language if it exposes a C interface.
 - No `#ifdef` on the backend, and no mention of a specific backend, outside `src/adapter/impls/`.
@@ -129,5 +129,5 @@ Every public identifier follows one pattern, built from the words listed in `too
 
 - `tools/format.sh`: formats C and C++ sources with the repository's `.clang-format`. With `--check`, it lists the files that differ instead.
 - `tools/rules/check_rules.py`: naming, portability, layering and public API rules, and with `--nm` and `--exports` the symbols of the objects and of the shared library. It also runs as the `rules` test. Known violations are in `tools/rules/baseline.txt`, which only shrinks.
-- The library's code builds without warnings under `-Wall -Wextra -Wpedantic -Wvla -Wformat=2 -Wshadow` (`-DPVDA_WARNINGS_AS_ERRORS=ON` turns them into errors).
+- The library's code builds without warnings under `-Wall -Wextra -Wpedantic -Wvla -Wformat=2 -Wshadow -Wcast-qual` (`-DPVDA_WARNINGS_AS_ERRORS=ON` turns them into errors).
 - CI runs the format and rules checks, builds and tests in Debug and Release (gcc and clang on Linux, clang on macOS) and as a shared library, runs the tests with AddressSanitizer and UndefinedBehaviorSanitizer (Linux, clang), and compiles the benchmarks. Merging requires passing CI.

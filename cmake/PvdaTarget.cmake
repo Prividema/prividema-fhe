@@ -5,7 +5,7 @@
 option(PVDA_WARNINGS_AS_ERRORS "Treat warnings in our own code as errors" OFF)
 
 # The warning set of our own code
-set(PVDA_WARNING_FLAGS -Wall -Wextra -Wpedantic -Wvla -Wformat=2 -Wshadow)
+set(PVDA_WARNING_FLAGS -Wall -Wextra -Wpedantic -Wvla -Wformat=2 -Wshadow -Wcast-qual)
 
 # pvda_set_strict(<target>)
 #

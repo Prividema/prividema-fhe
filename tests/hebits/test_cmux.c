@@ -344,6 +344,17 @@ PVDA_TEST(hebits_cmux_tree, rejects_invalid_arguments)
 	PVDA_ASSERT(PVDA_EQ(int, pvda_hebits_cmux(module, &c.res->v, &c.views[0], &d.views[0], c.bit[0], 0),
 	                    PVDA_STATUS_INVALID_ARGUMENT));
 
+	// For a tree, whichever input it is: a node without sibling is copied
+	for (uint64_t n = 1; n <= 3; ++n)
+		for (uint64_t i = 0; i < n; ++i)
+		{
+			PvdaGlweView views[3] = {c.views[0], c.views[1], c.views[2]};
+			views[i]              = d.views[0];
+			PVDA_ASSERT_MSG(
+			    PVDA_EQ(int, pvda_hebits_cmux_tree(module, &c.res->v, views, n, sel, 2), PVDA_STATUS_INVALID_ARGUMENT),
+			    "input %d of %d", (int)i, (int)n);
+		}
+
 	// Another ring dimension
 	PvdaBackend* larger = pvda_test_backend(32);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_hebits_cmux(larger, &c.res->v, &c.views[0], &c.views[1], c.bit[0], 0),

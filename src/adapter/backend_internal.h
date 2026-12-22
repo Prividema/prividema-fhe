@@ -26,7 +26,8 @@ extern "C" {
  *   backend. Bivariate coefficient memory belongs to the backend: it is allocated by pvdai_biv_mem_new, and the host
  *   reads or writes it only through pvdai_biv_load and pvdai_biv_store. A PvdaBivView describes nb_limbs limbs of N
  *   coefficients, limb i starting at ptr + i * stride. A view whose nn is not N is rejected
- *   (PVDA_STATUS_SIZE_MISMATCH), and so is a view whose backend is not this one (PVDA_STATUS_INVALID_ARGUMENT).
+ *   (PVDA_STATUS_SIZE_MISMATCH), and so is a view whose backend is not this one (PVDA_STATUS_INVALID_ARGUMENT),
+ *   except the input of pvdai_biv_copy.
  * - Transform domains: PvdaZnxDft and PvdaBivDft (DFT), PvdaZnxPrep, PvdaBivPrep and PvdaMatPrep (prepared
  *   operands) are opaque. Only the backend reads or writes them, in its own layout. Their number of polynomials is
  *   passed next to them.
@@ -41,6 +42,8 @@ extern "C" {
  *   vector-matrix products (`_vmp`). Partial overlap is undefined.
  * - Scratch: a function with a PvdaScratch* argument takes its temporary memory from it, or allocates it when the
  *   argument is NULL. Its `_scratch_bytes` query returns the size it takes.
+ * - Secrets: the `_free_secure` functions wipe the memory before freeing it. The functions applied to data derived
+ *   from a secret key (scalar-vector products, inverse DFT, normalization) wipe the temporary memory they use.
  * - Errors: the functions returning an int return 0 on success and a negative PvdaStatus on failure.
  */
 
@@ -56,7 +59,10 @@ int64_t* pvdai_biv_mem_new(const PvdaBackend* module, uint64_t nb_limbs);
 /** @brief Frees memory from pvdai_biv_mem_new. Accepts NULL. */
 void pvdai_biv_mem_free(const PvdaBackend* module, int64_t* ptr);
 
-/** @brief res = a, limb by limb. */
+/** @brief Wipes and frees memory of nb_limbs limbs from pvdai_biv_mem_new. Accepts NULL. */
+void pvdai_biv_mem_free_secure(const PvdaBackend* module, int64_t* ptr, uint64_t nb_limbs);
+
+/** @brief res = a, limb by limb. a can belong to another backend of the same ring dimension. */
 int pvdai_biv_copy(const PvdaBackend* module, const PvdaBivView* res, const PvdaBivView* a);
 
 /** @brief Sets every limb of res to 0. */
@@ -79,6 +85,9 @@ PvdaZnxDft* pvdai_znx_dft_new(const PvdaBackend* module);
 
 /** @brief Frees a univariate DFT polynomial. Accepts NULL. */
 void pvdai_znx_dft_free(const PvdaBackend* module, PvdaZnxDft* a);
+
+/** @brief Wipes and frees a univariate DFT polynomial. Accepts NULL. */
+void pvdai_znx_dft_free_secure(const PvdaBackend* module, PvdaZnxDft* a);
 
 /** @brief res = DFT(a). */
 int pvdai_znx_coef_to_dft(const PvdaBackend* module, PvdaZnxDft* res, const PvdaZnx* a);
@@ -110,6 +119,9 @@ PvdaZnxPrep* pvdai_znx_prep_new(const PvdaBackend* module);
 /** @brief Frees a prepared univariate polynomial. Accepts NULL. */
 void pvdai_znx_prep_free(const PvdaBackend* module, PvdaZnxPrep* a);
 
+/** @brief Wipes and frees a prepared univariate polynomial. Accepts NULL. */
+void pvdai_znx_prep_free_secure(const PvdaBackend* module, PvdaZnxPrep* a);
+
 /** @brief Prepares a for scalar-vector products. */
 int pvdai_znx_coef_to_prep(const PvdaBackend* module, PvdaZnxPrep* res, const PvdaZnx* a);
 
@@ -124,6 +136,9 @@ PvdaBivDft* pvdai_biv_dft_new(const PvdaBackend* module, uint64_t size);
 
 /** @brief Frees a vector of DFT polynomials. Accepts NULL. */
 void pvdai_biv_dft_free(const PvdaBackend* module, PvdaBivDft* a);
+
+/** @brief Wipes and frees a vector of size DFT polynomials. Accepts NULL. */
+void pvdai_biv_dft_free_secure(const PvdaBackend* module, PvdaBivDft* a, uint64_t size);
 
 /** @brief DFT of the a->nb_limbs polynomials of a into the res_size DFT polynomials of res. */
 int pvdai_biv_coef_to_dft(const PvdaBackend* module, PvdaBivDft* res, const PvdaBivView* a, uint64_t res_size);

@@ -8,6 +8,7 @@
 #include "adapter/backend_internal.h"
 #include "common/compat_internal.h"
 #include "common/log_internal.h"
+#include "poly/poly_internal.h"
 #include "pvda/common/status.h"
 
 // Allocates the struct and nn zeroed elements of elem_size bytes in one block.
@@ -42,6 +43,13 @@ void pvda_znx_free(PvdaZnx* a)
 	if (!a) return;
 	pvdai_mem_free_aligned(a->ptr);
 	free(a);
+}
+
+void pvdai_znx_free_secure(PvdaZnx* a)
+{
+	if (!a) return;
+	pvdai_mem_zero_secure(a->ptr, a->nn * sizeof(int64_t));
+	pvda_znx_free(a);
 }
 
 PvdaTnx* pvda_tnx_new(uint64_t nn)
