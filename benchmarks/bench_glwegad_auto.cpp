@@ -38,15 +38,15 @@ void bench_glwegad_auto(benchmark::State& state)
 	PvdaGlwe* glwe_res      = pvda_glwe_new(module, params_glwe);
 	PvdaGlwe* glwe_norm     = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), m_univ_tnx);
+	pvda_tnx_sample_uniform(bm_rng(), m_univ_tnx);
 	bm_glwe_encrypt_tnx(module, &glwe_ct->v, sk_prep, m_univ_tnx, &noise);
 
 	int auto_p = 7;
 
-	pvda_autokey_keygen(module, pvdai_backend_get_rng(module), automorphism_key, sk_prep, auto_p, &noise);
+	pvda_autokey_keygen(module, bm_rng(), automorphism_key, sk_prep, auto_p, &noise);
 
 	for (auto _ : state)
 	{
@@ -92,15 +92,15 @@ void bench_glwegad_auto_norm(benchmark::State& state)
 	PvdaGlwe* glwe_res      = pvda_glwe_new(module, params_glwe);
 	PvdaGlwe* glwe_norm     = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), m_univ_tnx);
+	pvda_tnx_sample_uniform(bm_rng(), m_univ_tnx);
 	bm_glwe_encrypt_tnx(module, &glwe_ct->v, sk_prep, m_univ_tnx, &noise);
 
 	int auto_p = 7;
 
-	pvda_autokey_keygen(module, pvdai_backend_get_rng(module), automorphism_key, sk_prep, auto_p, &noise);
+	pvda_autokey_keygen(module, bm_rng(), automorphism_key, sk_prep, auto_p, &noise);
 
 	for (auto _ : state)
 	{

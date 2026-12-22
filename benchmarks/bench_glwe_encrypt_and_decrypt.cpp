@@ -27,10 +27,10 @@ void bench_enc_dec_rnx(benchmark::State& state)
 	PvdaBiv* result_biv     = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, SKBITS);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, SKBITS);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	rnx_random_vec(module, m, params_glwe);
+	bm_rnx_random_vec(m, params_glwe);
 
 	for (auto _ : state)
 	{

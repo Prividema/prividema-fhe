@@ -34,6 +34,25 @@ PVDA_TEST(pvdai_i64_invert_mod, small_primes_every_residue)
 		}
 }
 
+PVDA_TEST(pvdai_i64_invert_mod, random_residues_of_primes)
+{
+	uint64_t primes[] = {3, 5, 7, 13, 6701, 7793, 2147483647};
+
+	for (size_t i = 0; i < sizeof(primes) / sizeof(primes[0]); ++i)
+	{
+		uint64_t pi = primes[i];
+		for (size_t r = 0; r < 100; ++r)
+		{
+			uint64_t x = 1 + pvda_test_rand64() % (pi - 1);
+
+			uint64_t x_inv = pvdai_i64_invert_mod(x, pi);
+			uint64_t prd   = (x * x_inv) % pi;
+
+			PVDA_ASSERT(PVDA_EQ(u64, prd, 1));
+		}
+	}
+}
+
 PVDA_TEST(pvdai_i64_invert_mod, composite_modulus_and_large_values)
 {
 	// Coprime pairs, including the 32-bit Montgomery radix and a 62-bit modulus

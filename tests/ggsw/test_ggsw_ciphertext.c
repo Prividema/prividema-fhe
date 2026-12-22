@@ -21,7 +21,7 @@ static void sample_rows(const PvdaBackend* module, PvdaGgsw* a, uint64_t nb_bits
 	{
 		PvdaGlweView row = pvda_ggsw_get_row(a, r % (in->k + 1), r / (in->k + 1));
 		PvdaBivView flat = pvda_glwe_get_biv(&row);
-		PVDA_ASSERT(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module), &flat, nb_bits) == 0);
+		PVDA_ASSERT(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &flat, nb_bits) == 0);
 	}
 }
 
@@ -115,7 +115,7 @@ PVDA_TEST_P(ggsw_ciphertext, mul_poly, PvdaTstParams, default_params_fn)
 	PvdaGgsw* product   = pvda_ggsw_new(module, params_ggsw);
 	PvdaZnx* expected   = pvda_znx_new(params_glwe->nn);
 
-	PVDA_ASSERT(pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u, params_glwe->log2_base - 1) == 0);
+	PVDA_ASSERT(pvda_znx_sample_uniform_pow2(pvda_test_rng(), u, params_glwe->log2_base - 1) == 0);
 	sample_rows(module, ggsw, params_glwe->log2_base - 1);
 	PVDA_ASSERT(pvda_znx_coef_to_prep(module, u_prep, u) == 0);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_mul_poly(module, product, ggsw, u_prep), 0));

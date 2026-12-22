@@ -99,7 +99,6 @@ function(pvda_add_test_runner runner)
 
   add_executable(${runner} ${ARG_SOURCES} ${main_c})
   target_link_libraries(${runner} PRIVATE ${ARG_LIBRARIES} PVDA_TEST_HARNESS)
-  target_include_directories(${runner} PRIVATE ${PVDA_INCLUDE_DIR})
   if(UNIX AND NOT APPLE)
     target_link_libraries(${runner} PRIVATE m)
   endif()

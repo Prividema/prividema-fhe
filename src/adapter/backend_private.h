@@ -6,7 +6,6 @@
 
 #include "adapter/backend_internal.h"
 #include "pvda/adapter/backend.h"
-#include "pvda/adapter/rng.h"
 #include "pvda/common/scratch.h"
 #include "pvda/types/poly.h"
 
@@ -102,12 +101,10 @@ struct pvda_backend
 	uint64_t nn;          ///< Ring dimension
 	void* impl;           ///< Implementation state, owned, freed with vt.impl_free
 	PvdaVirtualTable vt;  ///< Arithmetic of the implementation
-	PvdaRng* rng;         ///< Randomness, owned
 };
 
 /**
- * @brief Allocates a backend for ring dimension nn, with an empty virtual table and an RNG of type
- * pvda_rng_get_default_type() in system mode.
+ * @brief Allocates a backend for ring dimension nn, with an empty virtual table.
  *
  * @return The backend, or NULL on failure.
  */

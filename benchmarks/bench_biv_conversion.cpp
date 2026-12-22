@@ -19,7 +19,7 @@ void bench_univ_biv_rnx(benchmark::State& state)
 
 	PvdaRnx* m     = pvda_rnx_new(params_glwe->nn);
 	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
-	rnx_random_vec(module, m, params_glwe);
+	bm_rnx_random_vec(m, params_glwe);
 
 	for (auto _ : state)
 	{
@@ -45,7 +45,7 @@ void bench_biv_normalize(benchmark::State& state)
 	PvdaRnx* m     = pvda_rnx_new(params_glwe->nn);
 	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
-	rnx_random_vec(module, m, params_glwe);
+	bm_rnx_random_vec(m, params_glwe);
 
 	pvda_rnx_to_biv(module, &m_biv->v, m, 0);
 
@@ -73,7 +73,7 @@ void bench_univ_biv_rnx_via_tnx(benchmark::State& state)
 	PvdaRnx* m     = pvda_rnx_new(params_glwe->nn);
 	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaTnx* m_tnx = pvda_tnx_new(params_glwe->nn);
-	rnx_random_vec(module, m, params_glwe);
+	bm_rnx_random_vec(m, params_glwe);
 
 	for (auto _ : state)
 	{
@@ -100,7 +100,7 @@ void bench_univ_biv_tnx(benchmark::State& state)
 
 	PvdaTnx* m     = pvda_tnx_new(params_glwe->nn);
 	PvdaBiv* m_biv = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
-	pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), m);
+	pvda_tnx_sample_uniform(bm_rng(), m);
 
 	for (auto _ : state)
 	{
@@ -126,7 +126,7 @@ void bench_biv_univ_tnx(benchmark::State& state)
 	PvdaTnx* m      = pvda_tnx_new(params_glwe->nn);
 	PvdaTnx* m_back = pvda_tnx_new(params_glwe->nn);
 	PvdaBiv* m_biv  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
-	pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), m);
+	pvda_tnx_sample_uniform(bm_rng(), m);
 	pvda_tnx_to_biv(module, &m_biv->v, m, 0);
 
 	for (auto _ : state)
@@ -154,7 +154,7 @@ void bench_biv_univ_rnx(benchmark::State& state)
 	PvdaRnx* m      = pvda_rnx_new(params_glwe->nn);
 	PvdaRnx* m_back = pvda_rnx_new(params_glwe->nn);
 	PvdaBiv* m_biv  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
-	rnx_random_vec(module, m, params_glwe);
+	bm_rnx_random_vec(m, params_glwe);
 	pvda_rnx_to_biv(module, &m_biv->v, m, 0);
 
 	for (auto _ : state)

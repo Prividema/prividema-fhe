@@ -35,14 +35,14 @@ void bench_glwegad_half_prod(benchmark::State& state)
 	PvdaTnx* m_univ_tnx          = pvda_tnx_new(params_glwe->nn);
 	PvdaBiv* m                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, SKBITS);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, SKBITS);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u_univ, UBITS);
+	pvda_znx_sample_uniform_pow2(bm_rng(), u_univ, UBITS);
 	PvdaZnx m_univ_tnx_znx = {m_univ_tnx->nn, (int64_t*)m_univ_tnx->ptr};
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &m_univ_tnx_znx, MBITS);
+	pvda_znx_sample_uniform_pow2(bm_rng(), &m_univ_tnx_znx, MBITS);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 
-	pvda_gadget_encrypt(module, pvdai_backend_get_rng(module), glwegadget_ct, sk_prep, u_univ, &noise);
+	pvda_gadget_encrypt(module, bm_rng(), glwegadget_ct, sk_prep, u_univ, &noise);
 	pvda_gadget_prepare(module, glwegad_prep, glwegadget_ct);
 
 	for (auto _ : state)
@@ -85,15 +85,15 @@ void bench_glwegad_half_prod_dft(benchmark::State& state)
 	PvdaBiv* m                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaBivDft* m_dft            = pvda_biv_dft_new(module, params_glwe->nb_limbs_mask);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, SKBITS);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, SKBITS);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u_univ, UBITS);
+	pvda_znx_sample_uniform_pow2(bm_rng(), u_univ, UBITS);
 	PvdaZnx m_univ_tnx_znx = {m_univ_tnx->nn, (int64_t*)m_univ_tnx->ptr};
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &m_univ_tnx_znx, MBITS);
+	pvda_znx_sample_uniform_pow2(bm_rng(), &m_univ_tnx_znx, MBITS);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 	pvda_biv_coef_to_dft(module, m_dft, &m->v, params_glwe->nb_limbs_mask);
 
-	pvda_gadget_encrypt(module, pvdai_backend_get_rng(module), glwegadget_ct, sk_prep, u_univ, &noise);
+	pvda_gadget_encrypt(module, bm_rng(), glwegadget_ct, sk_prep, u_univ, &noise);
 	pvda_gadget_prepare(module, glwegad_prep, glwegadget_ct);
 
 	for (auto _ : state)
@@ -138,15 +138,15 @@ void bench_glwegad_half_prod_prep(benchmark::State& state)
 	PvdaBiv* m                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaBivPrep* m_prep          = pvda_biv_prep_new(module, params_glwe->nb_limbs_mask);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, SKBITS);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, SKBITS);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), u_univ, UBITS);
+	pvda_znx_sample_uniform_pow2(bm_rng(), u_univ, UBITS);
 	PvdaZnx m_univ_tnx_znx = {m_univ_tnx->nn, (int64_t*)m_univ_tnx->ptr};
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), &m_univ_tnx_znx, MBITS);
+	pvda_znx_sample_uniform_pow2(bm_rng(), &m_univ_tnx_znx, MBITS);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 	pvda_biv_coef_to_prep(module, m_prep, &m->v, params_glwe->nb_limbs_mask);
 
-	pvda_gadget_encrypt(module, pvdai_backend_get_rng(module), glwegadget_ct, sk_prep, u_univ, &noise);
+	pvda_gadget_encrypt(module, bm_rng(), glwegadget_ct, sk_prep, u_univ, &noise);
 	pvda_gadget_prepare(module, glwegad_prep, glwegadget_ct);
 
 	for (auto _ : state)

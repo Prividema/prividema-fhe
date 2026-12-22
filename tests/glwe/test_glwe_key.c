@@ -39,7 +39,7 @@ PVDA_TEST_P(glwe_sk_random_uniform, values_not_null, PvdaTstParams, default_para
 	PvdaGlweSk* sk = pvda_glwe_sk_new(params_glwe);
 
 	// Draw uniformly in Zn[X] the bivGLWE secret key's values
-	int status = pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 2);
+	int status = pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 2);
 
 	// Asserts glwe_sk_random_uniform worked
 	PVDA_ASSERT_MSG(PVDA_EQ(int, status, 0), "glwe_sk_random_uniform failed.");
@@ -64,7 +64,7 @@ PVDA_TEST_P(glwe_sk_random_uniform, values_bounds, PvdaTstParams, default_params
 	for (size_t b = 0; b < sizeof(bitsp) / sizeof(bitsp[0]); ++b)
 	{
 		int nb_bits = bitsp[b];
-		int status  = pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, nb_bits);
+		int status  = pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, nb_bits);
 
 		int64_t lb = -(INT64_C(1) << (nb_bits - 1));
 		int64_t ub = -lb - 1;
@@ -95,7 +95,7 @@ PVDA_TEST_P(glwe_sk_random_binary, values_not_null, PvdaTstParams, default_param
 	PvdaGlweSk* sk = pvda_glwe_sk_new(params_glwe);
 
 	// Draw uniformly in Zn[X] the bivGLWE secret key's values
-	int status = pvda_glwe_sk_sample_binary(pvda_test_rng(module), sk);
+	int status = pvda_glwe_sk_sample_binary(pvda_test_rng(), sk);
 
 	PVDA_ASSERT_MSG(PVDA_EQ(int, status, 0), "glwe_sk_random_binary failed.");
 
@@ -114,7 +114,7 @@ PVDA_TEST_P(glwe_sk_random_binary, values_binary, PvdaTstParams, default_params_
 	// Create a bivGLWE secret key
 	PvdaGlweSk* sk = pvda_glwe_sk_new(params_glwe);
 
-	int status = pvda_glwe_sk_sample_binary(pvda_test_rng(module), sk);
+	int status = pvda_glwe_sk_sample_binary(pvda_test_rng(), sk);
 
 	PVDA_ASSERT_MSG(PVDA_EQ(int, status, 0), "glwe_sk_random_binary failed.");
 
@@ -139,7 +139,7 @@ PVDA_TEST_P(glwe_sk_random_ternary, values_not_null, PvdaTstParams, default_para
 	PvdaGlweSk* sk = pvda_glwe_sk_new(params_glwe);
 
 	// Draw uniformly in Zn[X] the bivGLWE secret key's values
-	int status = pvda_glwe_sk_sample_ternary(pvda_test_rng(module), sk);
+	int status = pvda_glwe_sk_sample_ternary(pvda_test_rng(), sk);
 
 	// Asserts glwe_sk_random_uniform worked
 	PVDA_ASSERT_MSG(PVDA_EQ(int, status, 0), "glwe_sk_random_ternary failed.");
@@ -159,7 +159,7 @@ PVDA_TEST_P(glwe_sk_random_ternary, values_ternary, PvdaTstParams, default_param
 	// Create a bivGLWE secret key
 	PvdaGlweSk* sk = pvda_glwe_sk_new(params_glwe);
 
-	int status = pvda_glwe_sk_sample_ternary(pvda_test_rng(module), sk);
+	int status = pvda_glwe_sk_sample_ternary(pvda_test_rng(), sk);
 
 	PVDA_ASSERT_MSG(PVDA_EQ(int, status, 0), "glwe_sk_random_ternary failed.");
 
@@ -221,11 +221,11 @@ PVDA_TEST(glwe_key, uniform_key_bounds_and_invalid_bits)
 	const PvdaGlweParams* params_glwe = &params_val;
 	PvdaBackend* module               = pvda_test_backend(KN);
 	PvdaGlweSk* sk                    = pvda_glwe_sk_new(params_glwe);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1), 0));  // {-1, 0}
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1), 0));  // {-1, 0}
 	for (int i = 0; i < KN * KK; ++i) PVDA_ASSERT(sk->coefs[i] == 0 || sk->coefs[i] == -1);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 64), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 0), PVDA_STATUS_INVALID_ARGUMENT));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 65), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 64), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 0), PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 65), PVDA_STATUS_INVALID_ARGUMENT));
 	pvda_glwe_sk_free(sk);
 	pvda_backend_free(module);
 }
@@ -237,9 +237,9 @@ PVDA_TEST(glwe_key, sampling_is_sized_by_the_key)
 	const PvdaGlweParams* params_glwe = &params_glwe_val;
 	PvdaBackend* module               = pvda_test_backend(1024);
 	PvdaGlweSk* sk                    = pvda_glwe_sk_new(params_glwe);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_ternary(pvda_test_rng(module), sk), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_binary(pvda_test_rng(module), sk), 0));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_ternary(pvda_test_rng(), sk), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_binary(pvda_test_rng(), sk), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3), 0));
 	pvda_glwe_sk_free(sk);
 	pvda_backend_free(module);
 }
@@ -256,7 +256,7 @@ PVDA_TEST(glwe_key, prepare_copies_coefficients_and_prepares_each_component)
 	PVDA_ASSERT(PVDA_EQ(u64, sk_prep->nn, KN));
 	PVDA_ASSERT(PVDA_EQ(u64, sk_prep->k, KK));
 
-	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_ternary(pvda_test_rng(module), sk), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_sample_ternary(pvda_test_rng(), sk), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_prepare(module, sk_prep, sk), 0));
 
 	int64_t one[KN]     = {1}, got[KN];  // the constant polynomial 1

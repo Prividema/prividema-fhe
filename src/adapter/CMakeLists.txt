@@ -4,7 +4,6 @@
 
 add_library(PVDA_ADAPTER
 backend.c
-number_theory.c
 impls/spqlios_alias.c
 rng.c
 rng_generic.c

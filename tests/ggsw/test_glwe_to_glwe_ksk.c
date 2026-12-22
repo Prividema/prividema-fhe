@@ -34,17 +34,17 @@ PVDA_TEST_P(glwe_ksk, no_noise, PvdaTstParams, default_params_fn)
 	PvdaGlwe* glwe_res      = pvda_glwe_new(module, params_glwe);
 	PvdaGlwe* glwe_norm     = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), new_sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), new_sk, 1);
 	pvda_glwe_sk_prepare(module, new_sk_prep, new_sk);
 
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
-	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 64);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr},
+	                             64);
 	pvda_test_glwe_encrypt_tnx(module, &glwe_ct->v, sk_prep, m_univ_tnx, &noise);
 
-	PVDA_ASSERT(pvda_ksk_keygen(module, pvda_test_rng(module), glwe_ksk, new_sk_prep, sk_prep, &noise) == 0);
+	PVDA_ASSERT(pvda_ksk_keygen(module, pvda_test_rng(), glwe_ksk, new_sk_prep, sk_prep, &noise) == 0);
 
 	PVDA_ASSERT(pvda_glwe_keyswitch(module, &glwe_res->v, &glwe_ct->v, glwe_ksk) == 0);
 	pvda_glwe_normalize(module, &glwe_norm->v, &glwe_res->v);
@@ -92,17 +92,17 @@ PVDA_TEST_P(glwe_ksk, noise, PvdaTstParams, default_params_fn)
 	PvdaGlwe* glwe_res      = pvda_glwe_new(module, params_glwe);
 	PvdaGlwe* glwe_norm     = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), new_sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), new_sk, 1);
 	pvda_glwe_sk_prepare(module, new_sk_prep, new_sk);
 
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
-	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 64);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr},
+	                             64);
 	pvda_test_glwe_encrypt_tnx(module, &glwe_ct->v, sk_prep, m_univ_tnx, &noise);
 
-	PVDA_ASSERT(pvda_ksk_keygen(module, pvda_test_rng(module), glwe_ksk, new_sk_prep, sk_prep, &noise) == 0);
+	PVDA_ASSERT(pvda_ksk_keygen(module, pvda_test_rng(), glwe_ksk, new_sk_prep, sk_prep, &noise) == 0);
 
 	PVDA_ASSERT(pvda_glwe_keyswitch(module, &glwe_res->v, &glwe_ct->v, glwe_ksk) == 0);
 	pvda_glwe_normalize(module, &glwe_norm->v, &glwe_res->v);

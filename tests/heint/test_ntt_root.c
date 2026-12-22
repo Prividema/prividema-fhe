@@ -1,7 +1,7 @@
 #include <inttypes.h>
 #include <stdint.h>
 
-#include "adapter/backend_internal.h"
+#include "heint/encoder_private.h"
 #include "pvda_test.h"
 
 // base^exp mod m, for m < 2^32

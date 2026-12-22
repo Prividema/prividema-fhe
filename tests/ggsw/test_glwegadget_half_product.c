@@ -41,13 +41,13 @@ PVDA_TEST_P(glwegadget_half_product, without_error, PvdaTstParams, default_param
 	PvdaBiv* m                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
 	// Generate secret key
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	//Generate the public vector m and the data that will be in the gadget u
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u_univ, 3);
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
-	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 62);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), u_univ, 3);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr},
+	                             62);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 
 	//Compute the (negacyclic) polynomial product of u*m
@@ -64,7 +64,7 @@ PVDA_TEST_P(glwegadget_half_product, without_error, PvdaTstParams, default_param
 	pvda_tnx_to_rnx(um_expected_rnx, um_expected_tnx);
 
 	// Generate and prepare a GLWEGadget for u
-	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(module), glwegadget_ct, sk_prep, u_univ, &noise) == 0);
+	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(), glwegadget_ct, sk_prep, u_univ, &noise) == 0);
 	PVDA_ASSERT(pvda_gadget_prepare(module, glwegad_prep, glwegadget_ct) == 0);
 
 	//Half product of GLWEGadget(u) with m
@@ -123,13 +123,13 @@ PVDA_TEST_P(glwegadget_half_product_dft_to_dft, without_error, PvdaTstParams, de
 	PvdaBivDft* m_dft            = pvda_biv_dft_new(module, params_glwe->nb_limbs_mask);
 
 	// Generate secret key
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	//Generate the public vector m and the data that will be in the gadget u
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u_univ, 3);
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
-	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 62);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), u_univ, 3);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr},
+	                             62);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 
 	//Compute the (negacyclic) polynomial product of u*m
@@ -146,7 +146,7 @@ PVDA_TEST_P(glwegadget_half_product_dft_to_dft, without_error, PvdaTstParams, de
 	pvda_tnx_to_rnx(um_expected_rnx, um_expected_tnx);
 
 	// Generate and prepare a GLWEGadget for u
-	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(module), glwegadget_ct, sk_prep, u_univ, &noise) == 0);
+	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(), glwegadget_ct, sk_prep, u_univ, &noise) == 0);
 	PVDA_ASSERT(pvda_gadget_prepare(module, glwegad_prep, glwegadget_ct) == 0);
 
 	//Prepare m to be in dft space
@@ -211,13 +211,13 @@ PVDA_TEST_P(glwegadget_half_product_prepared_to_dft, without_error, PvdaTstParam
 	PvdaBivPrep* m_prep          = pvda_biv_prep_new(module, params_glwe->nb_limbs_mask);
 
 	// Generate secret key
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	//Generate the public vector m and the data that will be in the gadget u
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u_univ, 3);
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
-	                             &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr}, 62);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), u_univ, 3);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = m_univ_tnx->nn, .ptr = (int64_t*)m_univ_tnx->ptr},
+	                             62);
 	pvda_tnx_to_biv(module, &m->v, m_univ_tnx, 0);
 
 	//Compute the (negacyclic) polynomial product of u*m
@@ -234,7 +234,7 @@ PVDA_TEST_P(glwegadget_half_product_prepared_to_dft, without_error, PvdaTstParam
 	pvda_tnx_to_rnx(um_expected_rnx, um_expected_tnx);
 
 	// Generate and prepare a GLWEGadget for u
-	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(module), glwegadget_ct, sk_prep, u_univ, &noise) == 0);
+	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(), glwegadget_ct, sk_prep, u_univ, &noise) == 0);
 	PVDA_ASSERT(pvda_gadget_prepare(module, glwegad_prep, glwegadget_ct) == 0);
 
 	// Get the public vector into a "prepared" for half-product format (different from DFT!)

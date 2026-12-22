@@ -18,9 +18,9 @@
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
 #include "pvda/glwe/sk.h"
+#include "pvda/hebits/cmux.h"
 #include "pvda/poly/biv.h"
 #include "pvda/poly/univ.h"
-#include "schemes/hebits.h"
 
 // Error handling of this example: print a message and jump to a cleanup label
 #define CHECK_ALLOC_LABEL(ptr, m, label)         \
@@ -357,9 +357,9 @@ int onionpir_server(const PvdaBackend* module, const PvdaGgswParams* ggsw_trace_
 	CHECK_CALL_LABEL(st, "Column selection trace expansion failed in onionpir server", cleanup3);
 
 	// CMux selection tree (that is, arbitrary-size CMux)
-	// This function can deallocate its input, which we do for memory efficiency reasons
-	st = hebits_cmux_tree(module, res, glwe_tree_first_level, MATRIX_COLS, (const PvdaGgswPrep* const*)ggsw_trace,
-	                      LOG2_COLS, 1);
+	PvdaGlweView columns[MATRIX_COLS];
+	for (int c = 0; c < MATRIX_COLS; ++c) columns[c] = glwe_tree_first_level[c]->v;
+	st = pvda_hebits_cmux_tree(module, res, columns, MATRIX_COLS, (const PvdaGgswPrep* const*)ggsw_trace, LOG2_COLS);
 	CHECK_CALL_LABEL(st, "CMux tree failed in onionpir server", cleanup3);
 
 	status = 0;

@@ -39,8 +39,8 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           # Compared without the file path, so that moving a file keeps its entries
-          git show "origin/${{ github.base_ref }}:tools/rules/baseline.txt" | cut -f1,3 | sort > /tmp/baseline_before
-          cut -f1,3 tools/rules/baseline.txt | sort > /tmp/baseline_after
+          git show "origin/${{ github.base_ref }}:tools/rules/baseline.txt" | grep -v '^#' | cut -f1,3 | sort > /tmp/baseline_before
+          grep -v '^#' tools/rules/baseline.txt | cut -f1,3 | sort > /tmp/baseline_after
           added=$(comm -13 /tmp/baseline_before /tmp/baseline_after)
           if [ -n "$added" ]; then
             echo "New entries in tools/rules/baseline.txt:"

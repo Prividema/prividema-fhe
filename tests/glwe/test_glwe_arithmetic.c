@@ -44,12 +44,12 @@ static Ctx ctx_new(void)
 	c.module = pvda_test_backend(GN);
 	PvdaSeed seed;
 	for (int i = 0; i < PVDA_SEED_BYTES; ++i) seed.bytes[i] = (uint8_t)(5 * i + 1);
-	PVDA_ASSERT(pvda_backend_set_rng(c.module, PVDA_RNG_CPU, &seed) == 0);
+	pvda_test_set_rng(PVDA_RNG_CPU, &seed);
 	c.params  = pvda_test_glwe_params(GN, GK, GKAPPA, G_LIMBS);
 	c.noise   = (PvdaNoise){PVDA_NOISE_NORMAL, ldexp(1.0, -40)};
 	c.sk      = pvda_glwe_sk_new(&c.params);
 	c.sk_prep = pvda_glwe_sk_prep_new(c.module, &c.params);
-	PVDA_ASSERT(pvda_glwe_sk_sample_ternary(pvda_test_rng(c.module), c.sk) == 0);
+	PVDA_ASSERT(pvda_glwe_sk_sample_ternary(pvda_test_rng(), c.sk) == 0);
 	PVDA_ASSERT(pvda_glwe_sk_prepare(c.module, c.sk_prep, c.sk) == 0);
 	return c;
 }
@@ -65,7 +65,7 @@ static void ctx_delete(Ctx* c)
 static PvdaGlwe* encrypt_random(Ctx* c, PvdaTnx* m)
 {
 	PvdaGlwe* ct = pvda_glwe_new(c->module, &c->params);
-	PVDA_ASSERT(pvda_tnx_sample_uniform(pvda_test_rng(c->module), m) == 0);
+	PVDA_ASSERT(pvda_tnx_sample_uniform(pvda_test_rng(), m) == 0);
 	PVDA_ASSERT(pvda_test_glwe_encrypt_tnx(c->module, &ct->v, c->sk_prep, m, &c->noise) == 0);
 	return ct;
 }
@@ -410,17 +410,15 @@ PVDA_TEST(glwe_errors, mismatched_shapes_and_bases)
 
 	// Key and ciphertext of different k
 	PVDA_ASSERT(PVDA_EQ(
-	    int,
-	    pvda_glwe_encrypt(c.module, pvda_test_rng(c.module), &ak->v, c.sk_prep, &(PvdaBivView){0}, &pvda_test_no_noise),
+	    int, pvda_glwe_encrypt(c.module, pvda_test_rng(), &ak->v, c.sk_prep, &(PvdaBivView){0}, &pvda_test_no_noise),
 	    PVDA_STATUS_SIZE_MISMATCH));
 	PvdaGlweSk* sk_k = pvda_glwe_sk_new(&other_k);
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_prepare(c.module, c.sk_prep, sk_k), PVDA_STATUS_SIZE_MISMATCH));
 
 	// Message of another base
 	PvdaBiv* m = pvda_biv_new(c.module, c.params.nb_limbs_mask, GKAPPA + 1);
-	PVDA_ASSERT(
-	    PVDA_EQ(int, pvda_glwe_encrypt(c.module, pvda_test_rng(c.module), &a->v, c.sk_prep, &m->v, &pvda_test_no_noise),
-		        PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_encrypt(c.module, pvda_test_rng(), &a->v, c.sk_prep, &m->v, &pvda_test_no_noise),
+	                    PVDA_STATUS_INVALID_ARGUMENT));
 
 	// Objects of another ring dimension than the backend
 	PVDA_ASSERT(pvda_glwe_new(c.module, &other_nn) == NULL);
@@ -451,7 +449,7 @@ PVDA_TEST(glwe_errors, objects_of_another_backend)
 	PvdaGlwe* a          = pvda_glwe_new(c.module, &c.params);
 	PvdaBiv* m           = pvda_biv_new(c.module, c.params.nb_limbs_mask, GKAPPA);
 	PvdaBiv* dec         = pvda_biv_new(c.module, c.params.nb_limbs_mask, GKAPPA);
-	PvdaRng* rng         = pvda_test_rng(c.module);
+	PvdaRng* rng         = pvda_test_rng();
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_sk_prepare(c.module, sk_o, c.sk), PVDA_STATUS_INVALID_ARGUMENT));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_glwe_encrypt(c.module, rng, &a->v, sk_o, &m->v, &pvda_test_no_noise),

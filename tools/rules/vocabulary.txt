@@ -8,7 +8,7 @@ backend rng scratch status seed params
 poly univ biv znx tnx rnx mp
 glwe ggsw gadget lwe mat ntt
 sk pk key ksk autokey
-heint hefp hebits
+heint hefp hebits encoder
 complex log noise
 mem os u64 i32 i64
 
@@ -29,7 +29,7 @@ invert
 [qualifiers]
 inplace acc const aligned secure
 uniform normal binomial ternary binary
-scratch packed
+scratch packed tree
 
 [words]
 # anything else: units, connectors, adjectives

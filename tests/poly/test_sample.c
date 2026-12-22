@@ -22,14 +22,14 @@
 
 #define N 4096
 
-/** @brief A backend whose RNG is seeded, so that the tests are reproducible. */
+/** @brief A backend, with the RNG of the tests set to a fixed seed. */
 static PvdaBackend* new_test_module(uint64_t nn)
 {
 	PvdaSeed seed;
 	for (int i = 0; i < PVDA_SEED_BYTES; ++i) seed.bytes[i] = (uint8_t)(3 * i + 1);
 	PvdaBackend* module = pvda_test_backend(nn);
 	PVDA_ASSERT((module) != NULL);
-	PVDA_ASSERT(pvda_backend_set_rng(module, PVDA_RNG_CPU, &seed) == 0);
+	pvda_test_set_rng(PVDA_RNG_CPU, &seed);
 	return module;
 }
 
@@ -67,7 +67,7 @@ static PvdaBivView first_limbs(const PvdaBivView* a, uint64_t nb_limbs)
 PVDA_TEST(sample, znx_small_supports)
 {
 	PvdaBackend* module = new_test_module(1024);
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 	int64_t x[N];
 	PvdaZnx xz = {.nn = N, .ptr = x};
 	int seen[3];
@@ -99,7 +99,7 @@ PVDA_TEST(sample, znx_small_supports)
 PVDA_TEST(sample, znx_normal_is_rounded_gaussian)
 {
 	PvdaBackend* module = new_test_module(1024);
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 	int64_t* x          = malloc(16 * N * sizeof(int64_t));  // more than one internal chunk
 
 	const double sigma = 40.0;
@@ -128,7 +128,7 @@ PVDA_TEST(sample, znx_normal_is_rounded_gaussian)
 PVDA_TEST(sample, rnx_uniform_and_normal)
 {
 	PvdaBackend* module = new_test_module(1024);
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 	double x[N];
 	PvdaRnx xr = {.nn = N, .ptr = x};
 	PvdaRnx x4 = {.nn = 4, .ptr = x};
@@ -154,7 +154,7 @@ PVDA_TEST(sample, rnx_uniform_and_normal)
 PVDA_TEST(sample, tnx_normal_wraps_on_the_torus)
 {
 	PvdaBackend* module = new_test_module(1024);
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 	uint64_t t[N];
 	PvdaTnx tt = {.nn = N, .ptr = t};
 	double x[N];
@@ -185,7 +185,7 @@ PVDA_TEST(sample, znx_mp_uniform_fills_every_word)
 {
 	PvdaBackend* module = new_test_module(1024);
 	PvdaZnxMp* mp       = pvda_znx_mp_new(64, 5);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_sample_uniform(pvda_test_rng(module), mp), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_sample_uniform(pvda_test_rng(), mp), 0));
 
 	// Every word position has its top bit set for some coefficient (probability of failure 2^-64 per word)
 	for (uint64_t w = 0; w < 5; ++w)
@@ -208,7 +208,7 @@ PVDA_TEST(sample, znx_mp_uniform_fills_every_word)
 PVDA_TEST(sample, biv_uniform_and_binomial)
 {
 	PvdaBackend* module               = new_test_module(64);
-	PvdaRng* rng                      = pvda_test_rng(module);
+	PvdaRng* rng                      = pvda_test_rng();
 	PvdaGlweParams params_glwe_val    = pvda_test_glwe_params(64, 1, 8, 4 * 2);
 	const PvdaGlweParams* params_glwe = &params_glwe_val;
 	uint64_t l_a                      = params_glwe->nb_limbs_mask;
@@ -248,7 +248,7 @@ PVDA_TEST(sample, biv_uniform_and_binomial)
 PVDA_TEST(sample, biv_normal_needs_a_standard_deviation)
 {
 	PvdaBackend* module = new_test_module(1024);
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 
 	// 3 limbs in base 2^19: 57 bits of precision
 	const double sigma = ldexp(1.0, -20);
@@ -275,7 +275,7 @@ PVDA_TEST(sample, biv_normal_needs_a_standard_deviation)
 PVDA_TEST(sample, biv_dft_uniform)
 {
 	PvdaBackend* module = new_test_module(64);
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 	PvdaBivDft* dft     = pvdai_biv_dft_new(module, 3);
 	int64_t back[3 * 64];
 	PvdaBivView back_biv = {.backend = module, .nn = 64, .nb_limbs = 3, .log2_base = 5, .stride = 64, .ptr = back};
@@ -328,7 +328,7 @@ PVDA_TEST(noise, every_noise_type_on_last_limb)
 		for (int r = 0; r < 16; ++r)
 		{
 			for (uint64_t i = 0; i < l * 1024; ++i) noisy->v.ptr[i] = 77;  // overwritten everywhere
-			PVDA_ASSERT_MSG(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(module), &noisy->v, &noise), 0),
+			PVDA_ASSERT_MSG(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &noisy->v, &noise), 0),
 			                "noise type %d", noise_cases[c].type);
 			for (uint64_t i = 0; i < (l_a - 1) * 1024; ++i) PVDA_ASSERT(PVDA_EQ(i64, noisy->v.ptr[i], 0));
 			for (uint64_t i = l_a * 1024; i < l * 1024; ++i) PVDA_ASSERT(PVDA_EQ(i64, noisy->v.ptr[i], 0));
@@ -364,7 +364,7 @@ PVDA_TEST(noise, strided_and_invalid_outputs)
 	int64_t buf[3 * 100];
 	for (int i = 0; i < 300; ++i) buf[i] = 1000;
 	PvdaBivView strided = {.backend = module, .nn = 64, .nb_limbs = l_a, .log2_base = kappa, .stride = 100, .ptr = buf};
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(module), &strided, &noise), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &strided, &noise), 0));
 	int nonzero = 0;
 	for (uint64_t l = 0; l < l_a; ++l)
 		for (int p = 0; p < 100; ++p)
@@ -382,11 +382,11 @@ PVDA_TEST(noise, strided_and_invalid_outputs)
 	// Too few limbs for the noise (38 bits for a stdev of 2^-50), wrong ring dimension
 	PvdaBivView short_biv = {
 	    .backend = module, .nn = 64, .nb_limbs = l_a - 1, .log2_base = kappa, .stride = 64, .ptr = buf};
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(module), &short_biv, &noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(
+	    PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &short_biv, &noise), PVDA_STATUS_INVALID_ARGUMENT));
 	PvdaBivView wrong_nn = {.backend = module, .nn = 32, .nb_limbs = l_a, .log2_base = kappa, .stride = 32, .ptr = buf};
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(module), &wrong_nn, &noise),
-	                    PVDA_STATUS_SIZE_MISMATCH));
+	PVDA_ASSERT(
+	    PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &wrong_nn, &noise), PVDA_STATUS_SIZE_MISMATCH));
 
 	pvda_backend_free(module);
 }
@@ -398,8 +398,8 @@ PVDA_TEST(noise, binomial_rejects_huge_noise)
 	PVDA_ASSERT(isnan(pvda_noise_get_stdev(&noise, 57)));
 	PvdaBackend* module = new_test_module(64);
 	PvdaBiv* pol        = pvda_biv_new(module, 3, 19);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(module), &pol->v, &noise),
-	                    PVDA_STATUS_INVALID_ARGUMENT));
+	PVDA_ASSERT(
+	    PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &pol->v, &noise), PVDA_STATUS_INVALID_ARGUMENT));
 	pvda_biv_free(pol);
 	pvda_backend_free(module);
 }
@@ -424,11 +424,11 @@ PVDA_TEST(noise, encrypt_decrypt_with_every_noise_type)
 		double m_rnx[1024], dec_rnx[1024];
 		PvdaBivView m_head = first_limbs(&m->v, 2);
 
-		PVDA_ASSERT(pvda_glwe_sk_sample_binary(pvda_test_rng(module), sk) == 0);
+		PVDA_ASSERT(pvda_glwe_sk_sample_binary(pvda_test_rng(), sk) == 0);
 		PVDA_ASSERT(pvda_glwe_sk_prepare(module, sk_prep, sk) == 0);
-		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform(module, pvda_test_rng(module), &m_head), 0));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform(module, pvda_test_rng(), &m_head), 0));
 
-		PVDA_ASSERT(pvda_glwe_encrypt(module, pvda_test_rng(module), &ct->v, sk_prep, &m->v, &noise) == 0);
+		PVDA_ASSERT(pvda_glwe_encrypt(module, pvda_test_rng(), &ct->v, sk_prep, &m->v, &noise) == 0);
 		PVDA_ASSERT(pvda_glwe_decrypt(module, &dec->v, sk_prep, &ct->v) == 0);
 
 		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_rnx(module, &(PvdaRnx){.nn = 1024, .ptr = m_rnx}, &m->v, 0), 0));
@@ -451,25 +451,25 @@ PVDA_TEST(noise, encrypt_decrypt_with_every_noise_type)
 
 // =============================================
 // |                                           |
-// |        Seeded RNG of the backend          |
+// |             Seeded RNG                    |
 // |                                           |
 // =============================================
 
-/** @brief Generates a key and encrypts 0 with a backend whose RNG is seeded with the given type. */
+/** @brief Generates a key and encrypts 0 with an RNG of the given type and seed. */
 static void seeded_encryption(PvdaRngType type, const PvdaSeed* seed, int64_t* sk_out, int64_t* ct_out,
                               const PvdaGlweParams* params_glwe, const PvdaNoise* noise)
 {
 	PvdaBackend* module = pvda_test_backend(params_glwe->nn);
-	PVDA_ASSERT(pvda_backend_set_rng(module, type, seed) == 0);
+	pvda_test_set_rng(type, seed);
 
 	PvdaGlweSk* sk          = pvda_glwe_sk_new(params_glwe);
 	PvdaGlweSkPrep* sk_prep = pvda_glwe_sk_prep_new(module, params_glwe);
 	PvdaBiv* zero           = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaGlwe* ct            = pvda_glwe_new(module, params_glwe);
 
-	PVDA_ASSERT(pvda_glwe_sk_sample_ternary(pvda_test_rng(module), sk) == 0);
+	PVDA_ASSERT(pvda_glwe_sk_sample_ternary(pvda_test_rng(), sk) == 0);
 	PVDA_ASSERT(pvda_glwe_sk_prepare(module, sk_prep, sk) == 0);
-	PVDA_ASSERT(pvda_glwe_encrypt(module, pvda_test_rng(module), &ct->v, sk_prep, &zero->v, noise) == 0);
+	PVDA_ASSERT(pvda_glwe_encrypt(module, pvda_test_rng(), &ct->v, sk_prep, &zero->v, noise) == 0);
 	memcpy(sk_out, sk->coefs, params_glwe->nn * params_glwe->k * sizeof(int64_t));
 	memcpy(ct_out, ct->v.ptr, params_glwe->nb_limbs * params_glwe->nn * sizeof(int64_t));
 

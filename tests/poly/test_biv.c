@@ -82,7 +82,7 @@ PVDA_TEST_P(rnx_to_biv, basic, PvdaTstParams, default_params_fn)
 	PvdaBiv* pol_computed = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
 	// Draws normaly pol_univ in Rn[X] (!= torus)
-	rnx_random_vec(module, pol_univ, params_glwe);
+	rnx_random_vec(pol_univ, params_glwe);
 
 	// Computes pol_univ's base-2params->kappa normalized decomposition
 	ASSERT_OK(pvda_rnx_to_biv(module, &pol_computed->v, pol_univ, 0));
@@ -152,7 +152,7 @@ PVDA_TEST_P(rnx_to_biv, maths_test, PvdaTstParams, default_params_fn)
 	PvdaBiv* pol_computed      = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* pol_univ_computed = pvda_rnx_new(params_glwe->nn);
 
-	rnx_random_vec(module, pol_univ, params_glwe);
+	rnx_random_vec(pol_univ, params_glwe);
 
 	ASSERT_OK(pvda_rnx_to_biv(module, &pol_computed->v, pol_univ, 0));
 
@@ -175,10 +175,9 @@ PVDA_TEST_P(rnx_to_biv, maths_test, PvdaTstParams, default_params_fn)
 }
 
 /** @brief Fills a with uniformly random 64-bit torus coefficients. */
-static void tnx_random_full(const PvdaBackend* module, PvdaTnx* a)
+static void tnx_random_full(PvdaTnx* a)
 {
-	ASSERT_OK(
-	    pvda_znx_sample_uniform_pow2(pvda_test_rng(module), &(PvdaZnx){.nn = a->nn, .ptr = (int64_t*)a->ptr}, 64));
+	ASSERT_OK(pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = a->nn, .ptr = (int64_t*)a->ptr}, 64));
 }
 
 PVDA_TEST_P(tnx_to_biv, maths_test, PvdaTstParams, default_params_fn)
@@ -189,7 +188,7 @@ PVDA_TEST_P(tnx_to_biv, maths_test, PvdaTstParams, default_params_fn)
 	PvdaBiv* pol_computed      = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaTnx* pol_univ_computed = pvda_tnx_new(params_glwe->nn);
 
-	tnx_random_full(module, pol_univ);
+	tnx_random_full(pol_univ);
 
 	ASSERT_OK(pvda_tnx_to_biv(module, &pol_computed->v, pol_univ, 0));
 
@@ -213,7 +212,7 @@ PVDA_TEST_P(tnx_rnx_to_biv, maths_test, PvdaTstParams, default_params_fn)
 	PvdaBiv* pol_computed      = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaTnx* pol_univ_computed = pvda_tnx_new(params_glwe->nn);
 
-	tnx_random_full(module, pol_univ);
+	tnx_random_full(pol_univ);
 
 	ASSERT_OK(pvda_tnx_to_biv(module, &pol_computed->v, pol_univ, 0));
 
@@ -237,7 +236,7 @@ PVDA_TEST_P(tnx_to_biv, small_znx, PvdaTstParams, default_params_fn)
 	PvdaBiv* pol_computed      = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaTnx* pol_univ_computed = pvda_tnx_new(params_glwe->nn);
 
-	tnx_random_full(module, pol_univ);
+	tnx_random_full(pol_univ);
 
 	ASSERT_OK(pvda_tnx_to_biv(module, &pol_computed->v, pol_univ, 0));
 
@@ -271,7 +270,7 @@ PVDA_TEST_P(tnx_rnx_encoding, back_and_forth_tnx_via_biv, PvdaTstParams, default
 	// Max precision is limited by float precision
 	uint64_t precision = precisionk > 53 ? 53 : precisionk;
 
-	tnx_random_full(module, tnx_values);
+	tnx_random_full(tnx_values);
 
 	ASSERT_OK(pvda_tnx_to_biv(module, &biv->v, tnx_values, 0));
 	ASSERT_OK(pvda_biv_to_rnx(module, rnx_values, &biv->v, 0));
@@ -309,7 +308,7 @@ PVDA_TEST_P(tnx_rnx_encoding, back_and_forth_tnx_via_biv_minus_offset, PvdaTstPa
 		// Max precision is limited by float precision
 		uint64_t precision = precisionk >= 53 ? 53 : precisionk;
 
-		ASSERT_OK(pvda_znx_sample_uniform_pow2(pvda_test_rng(module),
+		ASSERT_OK(pvda_znx_sample_uniform_pow2(pvda_test_rng(),
 		                                       &(PvdaZnx){.nn = vec_size, .ptr = (int64_t*)tnx_values->ptr}, 56));
 
 		ASSERT_OK(pvda_tnx_to_biv(module, &biv->v, tnx_values, i));
@@ -339,7 +338,7 @@ PVDA_TEST_P(tnx_rnx_encoding, back_and_forth_rnx_via_biv, PvdaTstParams, default
 	PvdaRnx* rnx_final  = pvda_rnx_new(params_glwe->nn);
 	PvdaBiv* biv        = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
-	rnx_random_vec(module, rnx_values, params_glwe);
+	rnx_random_vec(rnx_values, params_glwe);
 	for (uint64_t i = 0; i < vec_size; ++i)
 	{
 		rnx_values->ptr[i] = rnx_values->ptr[i] - floor(rnx_values->ptr[i]);
@@ -378,8 +377,8 @@ PVDA_TEST_P(biv_add, basic, PvdaTstParams, default_params_fn)
 	PvdaBiv* pol_rhs      = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaBiv* sum_observed = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 
-	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(module), &pol_lhs->v));
-	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(module), &pol_rhs->v));
+	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(), &pol_lhs->v));
+	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(), &pol_rhs->v));
 
 	ASSERT_OK(pvda_biv_add(module, &sum_observed->v, &pol_lhs->v, &pol_rhs->v));
 
@@ -414,7 +413,7 @@ static PvdaBackend* small_module(void)
 	PvdaBackend* module = pvda_test_backend(SN);
 	PvdaSeed seed;
 	for (int i = 0; i < PVDA_SEED_BYTES; ++i) seed.bytes[i] = (uint8_t)(i * 7 + 2);
-	PVDA_ASSERT(pvda_backend_set_rng(module, PVDA_RNG_CPU, &seed) == 0);
+	pvda_test_set_rng(PVDA_RNG_CPU, &seed);
 	return module;
 }
 
@@ -494,7 +493,7 @@ PVDA_TEST(biv_alloc, view_does_not_copy)
 PVDA_TEST(biv_ops, add_sub_including_missing_limbs_and_strides)
 {
 	PvdaBackend* module = small_module();
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 	int64_t a[4 * SN], b[2 * SN], res[4 * 2 * SN];
 	ASSERT_OK(pvda_znx_sample_uniform_pow2(rng, &(PvdaZnx){.nn = 4 * SN, .ptr = a}, 40));
 	ASSERT_OK(pvda_znx_sample_uniform_pow2(rng, &(PvdaZnx){.nn = 2 * SN, .ptr = b}, 40));
@@ -554,7 +553,7 @@ PVDA_TEST(biv_ops, automorphism_matches_naive)
 	int64_t a[3 * SN], res[3 * SN], expected[SN];
 	PvdaBivView va = small_view(module, 3, SN, a);
 	PvdaBivView vr = small_view(module, 3, SN, res);
-	ASSERT_OK(pvda_znx_sample_uniform_pow2(pvda_test_rng(module), &(PvdaZnx){.nn = 3 * SN, .ptr = a}, 20));
+	ASSERT_OK(pvda_znx_sample_uniform_pow2(pvda_test_rng(), &(PvdaZnx){.nn = 3 * SN, .ptr = a}, 20));
 
 	static const int64_t ps[] = {1, 3, 5, -1, 2 * SN - 1, 2 * SN + 3};
 	for (size_t k = 0; k < sizeof(ps) / sizeof(ps[0]); ++k)
@@ -583,7 +582,7 @@ PVDA_TEST(biv_ops, normalize_keeps_the_value_and_balances_digits)
 	PvdaTnx after  = {.nn = SN, .ptr = after_c};
 
 	// Digits far outside [-2^(K-1), 2^(K-1)): carries must propagate across limbs (and wrap mod 1)
-	ASSERT_OK(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module), &a->v, 30));
+	ASSERT_OK(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &a->v, 30));
 	a->v.ptr[0] = INT64_C(1) << 40;  // pure integer part on limb 0: vanishes mod 1
 	ASSERT_OK(pvda_biv_to_tnx(module, &before, &a->v, 0));
 
@@ -766,7 +765,7 @@ PVDA_TEST(biv_dft, round_trip)
 	PVDA_ASSERT((dft) != NULL);
 	PVDA_ASSERT((dft2) != NULL);
 
-	ASSERT_OK(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(module), &a->v, 30));
+	ASSERT_OK(pvda_biv_sample_uniform_pow2(module, pvda_test_rng(), &a->v, 30));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_coef_to_dft(module, dft, &a->v, l_a), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_dft_to_coef(module, &back->v, dft, l_a), 0));
 	for (uint64_t i = 0; i < l_a * SN; ++i) PVDA_ASSERT(PVDA_EQ(i64, back->v.ptr[i], a->v.ptr[i]));
@@ -781,7 +780,7 @@ PVDA_TEST(biv_dft, round_trip)
 PVDA_TEST(biv_prep, prepared_vector_gives_the_same_vmp)
 {
 	PvdaBackend* module               = small_module();
-	PvdaRng* rng                      = pvda_test_rng(module);
+	PvdaRng* rng                      = pvda_test_rng();
 	const PvdaGlweParams params_val   = small_params();
 	const PvdaGlweParams* params_glwe = &params_val;
 	const uint64_t nrows = params_glwe->nb_limbs_mask, ncols = 2;
@@ -829,8 +828,8 @@ PVDA_TEST(biv_mem, copy_sizes_and_aliasing)
 	PvdaBiv* shorter    = pvda_biv_new(module, 2, SK);
 	PvdaBiv* longer     = pvda_biv_new(module, 5, SK);
 	PVDA_ASSERT(a && shorter && longer);
-	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(module), &a->v));
-	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(module), &longer->v));
+	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(), &a->v));
+	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(), &longer->v));
 
 	ASSERT_OK(pvda_biv_copy(module, &shorter->v, &a->v));
 	for (uint64_t i = 0; i < 2 * SN; ++i) PVDA_ASSERT(PVDA_EQ(i64, shorter->v.ptr[i], a->v.ptr[i]));
@@ -903,7 +902,7 @@ PVDA_TEST(biv_mem, rejects_foreign_views)
 PVDA_TEST(biv_mem, rejects_empty_views)
 {
 	PvdaBackend* module = small_module();
-	PvdaRng* rng        = pvda_test_rng(module);
+	PvdaRng* rng        = pvda_test_rng();
 	PvdaBiv* a          = pvda_biv_new(module, 2, SK);
 	PVDA_ASSERT(a != NULL);
 	PvdaBivView empty = a->v;
@@ -953,7 +952,7 @@ PVDA_TEST(rnx_to_biv, integers_and_tiny_values_are_zero)
 	PvdaBiv* a          = pvda_biv_new(module, 2, 1);
 	PvdaRnx* x          = pvda_rnx_new(SN);
 	PVDA_ASSERT(a && x);
-	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(module), &a->v));
+	ASSERT_OK(pvda_biv_sample_uniform(module, pvda_test_rng(), &a->v));
 	x->ptr[0] = ldexp(1.0, 70);
 	x->ptr[1] = -ldexp(3.0, 60);
 	x->ptr[2] = 0.25;
@@ -962,6 +961,35 @@ PVDA_TEST(rnx_to_biv, integers_and_tiny_values_are_zero)
 	ASSERT_OK(pvda_rnx_to_biv(module, &a->v, x, -63));
 	for (uint64_t i = 0; i < 2 * SN; ++i) PVDA_ASSERT(PVDA_EQ(i64, a->v.ptr[i], 0));
 	pvda_rnx_free(x);
+	pvda_biv_free(a);
+	pvda_backend_free(module);
+}
+
+PVDA_TEST(biv_conversions, reject_out_of_range_offsets)
+{
+	const int64_t offsets[] = {INT64_MIN, -(INT64_C(1) << 30) - 1, (INT64_C(1) << 30) + 1, INT64_MAX};
+	PvdaBackend* module     = small_module();
+	PvdaBiv* a              = pvda_biv_new(module, 2, 19);
+	PvdaRnx* r              = pvda_rnx_new(SN);
+	PvdaTnx* t              = pvda_tnx_new(SN);
+	PvdaZnx* z              = pvda_znx_new(SN);
+	PvdaZnxMp* mp           = pvda_znx_mp_new(SN, 1);
+	PVDA_ASSERT(a && r && t && z && mp);
+	for (size_t i = 0; i < sizeof(offsets) / sizeof(offsets[0]); ++i)
+	{
+		int64_t o = offsets[i];
+		PVDA_ASSERT(PVDA_EQ(int, pvda_rnx_to_biv(module, &a->v, r, o), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_tnx_to_biv(module, &a->v, t, o), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_znx_to_biv(module, &a->v, z, o), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_to_biv(module, &a->v, mp, o), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_rnx(module, r, &a->v, o), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_tnx(module, t, &a->v, o), PVDA_STATUS_INVALID_ARGUMENT));
+		PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_znx_mp(module, mp, &a->v, o), PVDA_STATUS_INVALID_ARGUMENT));
+	}
+	pvda_znx_mp_free(mp);
+	pvda_znx_free(z);
+	pvda_tnx_free(t);
+	pvda_rnx_free(r);
 	pvda_biv_free(a);
 	pvda_backend_free(module);
 }

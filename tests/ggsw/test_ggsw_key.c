@@ -38,13 +38,13 @@ static void ctx_init(Ctx* c)
 	c->module = pvda_test_backend(CN);
 	PvdaSeed seed;
 	for (int i = 0; i < PVDA_SEED_BYTES; ++i) seed.bytes[i] = (uint8_t)(11 * i + 3);
-	PVDA_ASSERT(pvda_backend_set_rng(c->module, PVDA_RNG_CPU, &seed) == 0);
+	pvda_test_set_rng(PVDA_RNG_CPU, &seed);
 	c->params_glwe = pvda_test_glwe_params(CN, CK, CKAPPA, C_LIMBS);
 	c->noise       = (PvdaNoise){PVDA_NOISE_NORMAL, ldexp(1.0, -40)};
 	PVDA_ASSERT(pvda_ggsw_params_init(&c->params_ggsw, &c->params_glwe, &c->params_glwe) == 0);
 	c->sk      = pvda_glwe_sk_new(&c->params_glwe);
 	c->sk_prep = pvda_glwe_sk_prep_new(c->module, &c->params_glwe);
-	PVDA_ASSERT(pvda_glwe_sk_sample_ternary(pvda_test_rng(c->module), c->sk) == 0);
+	PVDA_ASSERT(pvda_glwe_sk_sample_ternary(pvda_test_rng(), c->sk) == 0);
 	PVDA_ASSERT(pvda_glwe_sk_prepare(c->module, c->sk_prep, c->sk) == 0);
 }
 
@@ -77,7 +77,7 @@ PVDA_TEST(ggsw_key, ksk_encrypts_minus_each_key_component)
 	PvdaGgswKsk* ksk = pvda_ggsw_ksk_new(c.module, &c.params_ggsw);
 	PVDA_ASSERT(ksk != NULL);
 	PVDA_ASSERT(PVDA_EQ(u64, ksk->k, CK));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_ksk_keygen(c.module, pvda_test_rng(c.module), ksk, c.sk_prep, &c.noise), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_ksk_keygen(c.module, pvda_test_rng(), ksk, c.sk_prep, &c.noise), 0));
 
 	// GLWE(1/4) times ksk[i] decrypts to -s_i / 4
 	PvdaGlwe* ct  = pvda_glwe_new(c.module, &c.params_glwe);

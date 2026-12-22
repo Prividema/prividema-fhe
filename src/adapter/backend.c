@@ -44,13 +44,7 @@ PvdaBackend* pvdai_backend_new(uint64_t nn)
 		pvdai_log_print_error(PVDA_STATUS_ALLOC, "%s", "backend allocation failed");
 		return NULL;
 	}
-	module->nn  = nn;
-	module->rng = pvda_rng_new(pvda_rng_get_default_type(), NULL);
-	if (!module->rng)
-	{
-		free(module);
-		return NULL;
-	}
+	module->nn = nn;
 	return module;
 }
 
@@ -58,22 +52,10 @@ void pvda_backend_free(PvdaBackend* module)
 {
 	if (!module) return;
 	if (module->vt.impl_free) module->vt.impl_free(module->impl);
-	pvda_rng_free(module->rng);
 	free(module);
 }
 
 uint64_t pvda_backend_get_nn(const PvdaBackend* module) { return module->nn; }
-
-int pvda_backend_set_rng(PvdaBackend* module, PvdaRngType type, const PvdaSeed* seed)
-{
-	PvdaRng* rng = pvda_rng_new(type, seed);
-	if (!rng) return PVDA_STATUS_RNG;
-	pvda_rng_free(module->rng);
-	module->rng = rng;
-	return 0;
-}
-
-PvdaRng* pvdai_backend_get_rng(const PvdaBackend* module) { return module->rng; }
 
 // =============================================
 // |                                           |

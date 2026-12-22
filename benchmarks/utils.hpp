@@ -3,6 +3,7 @@
 
 extern "C" {
 #include "pvda/adapter/backend.h"
+#include "pvda/adapter/rng.h"
 #include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
@@ -20,7 +21,10 @@ PvdaGgswParams bm_ggsw_params(const PvdaGlweParams* in, const PvdaGlweParams* ro
 /** @brief The gadget layout of nb_limbs rows of layout row, aborting on invalid sizes. */
 PvdaGadgetParams bm_gadget_params(const PvdaGlweParams* row, uint64_t log2_base, uint64_t nb_limbs);
 
-int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe);
+/** @brief The random generator shared by the benchmarks, aborting if it cannot be created. */
+PvdaRng* bm_rng();
+
+int bm_rnx_random_vec(PvdaRnx* res, const PvdaGlweParams* params_glwe);
 
 /** @brief Encrypts a TnX or RnX message, converted to a bivariate of the mask's limbs. */
 int bm_glwe_encrypt_tnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk, const PvdaTnx* m,

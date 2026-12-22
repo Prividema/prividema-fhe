@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "pvda/adapter/backend.h"
+#include "pvda/adapter/rng.h"
 #include "pvda/ggsw/params.h"
 #include "pvda/glwe/glwe.h"
 #include "pvda/glwe/params.h"
@@ -118,26 +119,22 @@ double generate_sigma(PvdaTstParams* p);
 
 #define DELETE_PVDA_PARAMS_GGSWGAD DELETE_PVDA_PARAMS_GLWE
 /**
- * @brief A new backend for ring dimension nn whose RNG is seeded from the test's random stream, so that a run is
- * replayed with the same --seed. NULL on failure.
+ * @brief A new backend for ring dimension nn. Also reseeds pvda_test_rng from the test's random stream, so that a run
+ * is replayed with the same --seed. NULL on failure.
  */
 PvdaBackend* pvda_test_backend(uint64_t nn);
 
-/**
- * Sample default parameters generator function for Prividema parametrized tests.
- *
- * This function uses hard-coded parameter tuples (structs), but other functions
- * might want to generate the parameters at execution time (if doing cartesian products, for example)
- *
- */
+/** @brief Shapes of GLWE, GGSW and gadgets, at a small ring dimension. */
 PvdaTestParamTable default_params_fn(void);
+
+/** @brief One set at a large ring dimension, for the operations whose precision depends on it. */
+PvdaTestParamTable full_scale_params_fn(void);
 
 /**
  * @brief Generates a RnX random vector uniformly sampled between -0.5 and 0.5
  *
  * No cryptographic guarantees are given about the output randomness
  *
- * @param module    A computation backend for RNG
  * @param res       The result.
  * @param res_size  The number of elements in the vector.
  *
@@ -145,15 +142,18 @@ PvdaTestParamTable default_params_fn(void);
  * @retval 0 otherwise.
 
  */
-int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe);
+int rnx_random_vec(PvdaRnx* res, const PvdaGlweParams* params_glwe);
 /** @brief GLWE layout, asserted valid. */
 PvdaGlweParams pvda_test_glwe_params(uint64_t nn, uint64_t k, uint64_t log2_base, uint64_t nb_limbs);
 
 /** @brief A noise of standard deviation 0. */
 extern const PvdaNoise pvda_test_no_noise;
 
-/** @brief The backend's random generator. */
-PvdaRng* pvda_test_rng(const PvdaBackend* module);
+/** @brief The random generator of the running test, seeded by pvda_test_backend or pvda_test_set_rng. */
+PvdaRng* pvda_test_rng(void);
+
+/** @brief Replaces the generator returned by pvda_test_rng. The test fails if it cannot be created. */
+void pvda_test_set_rng(PvdaRngType type, const PvdaSeed* seed);
 
 /** @brief Encrypts a TnX message, converted to the nb_limbs_mask limbs of res. */
 int pvda_test_glwe_encrypt_tnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
@@ -162,6 +162,10 @@ int pvda_test_glwe_encrypt_tnx(const PvdaBackend* module, const PvdaGlweView* re
 /** @brief Encrypts an RnX message, converted to the nb_limbs_mask limbs of res. */
 int pvda_test_glwe_encrypt_rnx(const PvdaBackend* module, const PvdaGlweView* res, const PvdaGlweSkPrep* sk,
                                const PvdaRnx* m, const PvdaNoise* noise);
+
+/** @brief res = decryption of a fresh encryption of m under a new ternary key, for m of nb_limbs_mask limbs. */
+void pvda_test_glwe_round_trip(const PvdaBackend* module, const PvdaGlweParams* params, const PvdaNoise* noise,
+                               const PvdaBivView* res, const PvdaBivView* m);
 
 /** @brief 2^-(log2_base * nb_limbs_body), the precision of the body of a ciphertext. */
 double pvda_test_glwe_epsilon(const PvdaGlweParams* params);

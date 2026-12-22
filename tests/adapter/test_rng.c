@@ -85,46 +85,10 @@ static void mean_var_i64(const int64_t* x, uint64_t n, double* mean, double* var
 
 PVDA_TEST(rng_backend, cpu_always_available) { PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_available(PVDA_RNG_CPU), 1)); }
 
-PVDA_TEST(rng_backend, set_rng_matches_availability)
-{
-	PvdaSeed seed       = fixed_seed(0);
-	PvdaBackend* module = pvda_backend_new_spqlios(16);
-	for (size_t i = 0; i < NB_CONFIGS; ++i)
-	{
-		RngConfig c        = all_configs[i];
-		PvdaRngType before = pvda_rng_get_type(pvdai_backend_get_rng(module));
-		int before_seeded  = pvda_rng_is_seeded(pvdai_backend_get_rng(module));
-		int status         = pvda_backend_set_rng(module, c.type, c.seeded ? &seed : NULL);
-		if (pvda_rng_is_available(c.type))
-		{
-			PVDA_ASSERT(PVDA_EQ(int, status, 0));
-			PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_type(pvdai_backend_get_rng(module)), c.type));
-			PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(pvdai_backend_get_rng(module)), c.seeded));
-		}
-		else
-		{
-			// The previous RNG is kept
-			PVDA_ASSERT(PVDA_EQ(int, status, PVDA_STATUS_RNG));
-			PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_type(pvdai_backend_get_rng(module)), before));
-			PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(pvdai_backend_get_rng(module)), before_seeded));
-		}
-		uint8_t b[8];
-		PVDA_ASSERT(pvda_rng_sample_bytes(pvdai_backend_get_rng(module), b, sizeof(b)) == 0);
-	}
-	pvda_backend_free(module);
-}
-
-PVDA_TEST(rng_backend, default_rng_of_a_new_backend)
+PVDA_TEST(rng_backend, default_type)
 {
 	PvdaRngType expected = pvda_rng_is_available(PVDA_RNG_OPENSSL) ? PVDA_RNG_OPENSSL : PVDA_RNG_CPU;
 	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_default_type(), expected));
-
-	PvdaBackend* module = pvda_backend_new_spqlios(16);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_type(pvdai_backend_get_rng(module)), expected));
-	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(pvdai_backend_get_rng(module)), 0));
-	uint8_t b[8];
-	PVDA_ASSERT(pvda_rng_sample_bytes(pvdai_backend_get_rng(module), b, sizeof(b)) == 0);
-	pvda_backend_free(module);
 }
 
 PVDA_TEST(rng_backend, rng_new_matches_availability)
@@ -142,6 +106,8 @@ PVDA_TEST(rng_backend, rng_new_matches_availability)
 		PVDA_ASSERT(rng != NULL);
 		PVDA_ASSERT(PVDA_EQ(int, pvda_rng_get_type(rng), c.type));
 		PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(rng), c.seeded));
+		uint8_t b[8];
+		PVDA_ASSERT(pvda_rng_sample_bytes(rng, b, sizeof(b)) == 0);
 		pvda_rng_free(rng);
 	}
 	pvda_rng_free(NULL);
@@ -155,22 +121,18 @@ PVDA_TEST(rng_backend, seed_generate_gives_distinct_seeds)
 	PVDA_ASSERT(memcmp(a.bytes, b.bytes, PVDA_SEED_BYTES) != 0);
 }
 
-PVDA_TEST(rng_backend, reseeding_restarts_the_stream)
+PVDA_TEST(rng_backend, same_seed_same_stream)
 {
-	PvdaSeed seed       = fixed_seed(9);
-	PvdaBackend* module = pvda_backend_new_spqlios(16);
-	PVDA_ASSERT(module != NULL);
-	PVDA_ASSERT(pvda_backend_set_rng(module, PVDA_RNG_CPU, &seed) == 0);
-	uint8_t first[100], again[100];
-	PVDA_ASSERT(pvda_rng_sample_bytes(pvdai_backend_get_rng(module), first, sizeof(first)) == 0);
-	PVDA_ASSERT(pvda_backend_set_rng(module, PVDA_RNG_CPU, &seed) == 0);
-	PVDA_ASSERT(pvda_rng_sample_bytes(pvdai_backend_get_rng(module), again, sizeof(again)) == 0);
-	PVDA_ASSERT(memcmp(first, again, sizeof(first)) == 0);
-
-	// Back to system mode
-	PVDA_ASSERT(pvda_backend_set_rng(module, PVDA_RNG_CPU, NULL) == 0);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_rng_is_seeded(pvdai_backend_get_rng(module)), 0));
-	pvda_backend_free(module);
+	PvdaSeed seed = fixed_seed(9);
+	PvdaRng* a    = pvda_rng_new(PVDA_RNG_CPU, &seed);
+	PvdaRng* b    = pvda_rng_new(PVDA_RNG_CPU, &seed);
+	PVDA_ASSERT(a && b);
+	uint8_t x[100], y[100];
+	PVDA_ASSERT(pvda_rng_sample_bytes(a, x, sizeof(x)) == 0);
+	PVDA_ASSERT(pvda_rng_sample_bytes(b, y, sizeof(y)) == 0);
+	PVDA_ASSERT(memcmp(x, y, sizeof(x)) == 0);
+	pvda_rng_free(a);
+	pvda_rng_free(b);
 }
 
 // =============================================

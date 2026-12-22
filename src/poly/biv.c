@@ -97,6 +97,15 @@ int pvda_biv_normalize(const PvdaBackend* be, const PvdaBivView* res, const Pvda
 // Conversions compute in a host buffer of nb_limbs limbs of nn coefficients (stride nn), then load it into the
 // backend memory of the view, or store the view into it first.
 
+/** @brief Bounds the offsets of the conversions, so that bit positions fit in an int. */
+static int check_bit_offset(int64_t bit_offset)
+{
+	if (bit_offset < -(INT64_C(1) << 30) || bit_offset > (INT64_C(1) << 30))
+		return pvdai_log_print_error(PVDA_STATUS_INVALID_ARGUMENT,
+		                             "biv: the bit offset exceeds 2^30 in absolute value");
+	return PVDA_STATUS_OK;
+}
+
 static int check_univ(const PvdaBivView* v, uint64_t nn)
 {
 	if (v->nn != nn) return pvdai_log_print_error(PVDA_STATUS_SIZE_MISMATCH, "univariate and bivariate sizes differ");
@@ -332,6 +341,7 @@ int pvda_tnx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaTnx
 	uint8_t* sgn_vec  = NULL;
 	int64_t* buf      = NULL;
 	PVDA_TRY(check_univ(res, a->nn));
+	PVDA_TRY(check_bit_offset(bit_offset));
 	uint64_t nn = a->nn;
 
 	mag_vec = malloc(sizeof(uint64_t) * nn);
@@ -373,6 +383,7 @@ int pvda_znx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaZnx
 	uint8_t* sgn_vec  = NULL;
 	int64_t* buf      = NULL;
 	PVDA_TRY(check_univ(res, a->nn));
+	PVDA_TRY(check_bit_offset(bit_offset));
 	uint64_t nn = a->nn;
 
 	mag_vec = malloc(sizeof(uint64_t) * nn);
@@ -412,6 +423,7 @@ int pvda_rnx_to_biv(const PvdaBackend* be, const PvdaBivView* res, const PvdaRnx
 	PvdaStatus status = PVDA_STATUS_OK;
 	int64_t* buf      = NULL;
 	PVDA_TRY(check_univ(res, a->nn));
+	PVDA_TRY(check_bit_offset(bit_offset));
 	uint64_t nn = a->nn;
 	buf         = new_host_buffer(res);
 	PVDA_TRY_ALLOC(buf);
@@ -514,6 +526,7 @@ int pvda_znx_mp_to_biv(const PvdaBackend* be, const PvdaBivView* res, const Pvda
 	PvdaStatus status = PVDA_STATUS_OK;
 	int64_t* buf      = NULL;
 	PVDA_TRY(check_univ(res, a->nn));
+	PVDA_TRY(check_bit_offset(bit_offset));
 	if (a->nb_words == 0) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_znx_mp_to_biv: no words");
 	buf = new_host_buffer(res);
 	PVDA_TRY_ALLOC(buf);
@@ -570,6 +583,7 @@ int pvda_biv_to_znx_mp(const PvdaBackend* be, PvdaZnxMp* res, const PvdaBivView*
 	uint64_t* acc     = NULL;
 	int64_t* buf      = NULL;
 	PVDA_TRY(check_univ(a, res->nn));
+	PVDA_TRY(check_bit_offset(bit_offset));
 	if (res->nb_words == 0) PVDA_FAIL(PVDA_STATUS_INVALID_ARGUMENT, "pvda_biv_to_znx_mp: no words");
 	buf = new_host_buffer(a);
 	PVDA_TRY_ALLOC(buf);
@@ -618,6 +632,7 @@ int pvda_biv_to_rnx(const PvdaBackend* be, PvdaRnx* res, const PvdaBivView* a, i
 	PvdaStatus status = PVDA_STATUS_OK;
 	int64_t* buf      = NULL;
 	PVDA_TRY(check_univ(a, res->nn));
+	PVDA_TRY(check_bit_offset(bit_offset));
 	buf = new_host_buffer(a);
 	PVDA_TRY_ALLOC(buf);
 	PVDA_TRY(pvdai_biv_store(be, buf, a));
@@ -646,6 +661,7 @@ int pvda_biv_to_tnx(const PvdaBackend* be, PvdaTnx* res, const PvdaBivView* a, i
 	PvdaStatus status = PVDA_STATUS_OK;
 	int64_t* buf      = NULL;
 	PVDA_TRY(check_univ(a, res->nn));
+	PVDA_TRY(check_bit_offset(bit_offset));
 	buf = new_host_buffer(a);
 	PVDA_TRY_ALLOC(buf);
 	PVDA_TRY(pvdai_biv_store(be, buf, a));

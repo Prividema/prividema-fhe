@@ -95,14 +95,11 @@ include(${PROJECT_SOURCE_DIR}/cmake/PvdaTarget.cmake)
 #   backends/  Third-party computation backends (spqlios-arithmetic, ...)
 #   include/   Public headers (include/pvda/<module>/)
 #   src/       Sources, private and internal headers, one folder per module
-#   adapter/   Links between prividema and the backends: converts prividema data
-#              into backend data and dispatches calls to the selected backend
-#   pvda/      The prividema library itself (core, schemes)
+#   tests/     Test harness, helpers and unit tests, one folder per module
 # ----------------------------------------
-set(PVDA_INCLUDE_DIR    ${PROJECT_SOURCE_DIR}/pvda/include)
 
 # ----------------------------------------
-# Unit tests setup (shared by pvda and adapter)
+# Unit tests setup
 # ----------------------------------------
 if(BUILD_TESTS)
   message(STATUS "Building Test Files")
@@ -111,11 +108,10 @@ if(BUILD_TESTS)
 endif()
 
 # ----------------------------------------
-# Backends, adapter and library
+# Backends and library
 # ----------------------------------------
 add_subdirectory(backends)
 add_subdirectory(src)
-add_subdirectory(pvda)
 if(BUILD_TESTS)
   add_subdirectory(tests)
 endif()

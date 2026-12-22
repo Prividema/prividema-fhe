@@ -13,8 +13,8 @@
 #include "pvda_test.h"
 #include "test_utils.h"
 
-/** The test is done without error, it is a proof of concept*/
-PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_fn)
+/** @brief Compares a noiseless external product with the product of the messages. */
+static void check_external_product(PvdaTstParams* param)
 {
 	INIT_PVDA_PARAMS_GGSW(param);
 
@@ -47,18 +47,18 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 	PvdaBiv* um                   = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* um_univ_rnx          = pvda_rnx_new(params_glwe->nn);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk_ggsw, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk_ggsw, 3);
 	pvda_glwe_sk_prepare(module, sk_glwe_prep, sk_ggsw);
 
 	// Draws uniformly both messages
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), u_univ, params_glwe->log2_base);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), u_univ, params_glwe->log2_base);
 	PvdaBivView m_head = m->v;
 	m_head.nb_limbs    = 1;
-	pvda_biv_sample_uniform(module, pvda_test_rng(module), &m_head);
+	pvda_biv_sample_uniform(module, pvda_test_rng(), &m_head);
 
 	// Computation with function
-	pvda_glwe_encrypt(module, pvda_test_rng(module), &glwe_tilde->v, sk_glwe_prep, &m->v, &pvda_test_no_noise);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_glwe_prep, u_univ, &noise), 0));
+	pvda_glwe_encrypt(module, pvda_test_rng(), &glwe_tilde->v, sk_glwe_prep, &m->v, &pvda_test_no_noise);
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_encrypt(module, pvda_test_rng(), ggsw, sk_glwe_prep, u_univ, &noise), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_prepare(module, ggsw_prep, ggsw), 0));
 
 	// Computes the external product of glwe_tilde and ggsw
@@ -98,3 +98,7 @@ PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_
 
 	DELETE_PVDA_PARAMS_GGSW;
 }
+
+PVDA_TEST_P(ggsw_external_product, without_error, PvdaTstParams, default_params_fn) { check_external_product(param); }
+
+PVDA_TEST_P(ggsw_external_product, full_scale, PvdaTstParams, full_scale_params_fn) { check_external_product(param); }

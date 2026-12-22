@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 
-#include "pvda/adapter/rng.h"
 #include "pvda/types/poly.h"
 
 #ifdef __cplusplus
@@ -36,23 +35,6 @@ void pvda_backend_free(PvdaBackend* be);
 
 /** @brief Returns the ring dimension of a backend. */
 uint64_t pvda_backend_get_nn(const PvdaBackend* be);
-
-// =============================================
-// |                                           |
-// |              RNG of the backend           |
-// |                                           |
-// =============================================
-
-/**
- * @brief Replaces the RNG of a backend, which key generation, encryption and sampling draw from.
- *
- * A new backend holds an RNG of type pvda_rng_get_default_type() in system mode. Calling this function again with the
- * same seed restarts the stream from the beginning.
- *
- * @retval PVDA_STATUS_RNG if type is not available or the RNG creation fails. The previous RNG of the backend is then
- *         kept.
- */
-int pvda_backend_set_rng(PvdaBackend* be, PvdaRngType type, const PvdaSeed* seed);
 
 #ifdef __cplusplus
 }

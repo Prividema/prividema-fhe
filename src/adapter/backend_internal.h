@@ -44,11 +44,6 @@ extern "C" {
  * - Errors: the functions returning an int return 0 on success and a negative PvdaStatus on failure.
  */
 
-/**
- * @brief Returns the RNG of a backend, used by key generation, encryption and sampling.
- */
-PvdaRng* pvdai_backend_get_rng(const PvdaBackend* module);
-
 // =============================================
 // |                                           |
 // |           Coefficient memory              |
@@ -72,23 +67,6 @@ int pvdai_biv_load(const PvdaBackend* module, const PvdaBivView* res, const int6
 
 /** @brief Reads a into the host buffer dst of a->nb_limbs limbs of N coefficients, with stride N. */
 int pvdai_biv_store(const PvdaBackend* module, int64_t* dst, const PvdaBivView* a);
-
-// =============================================
-// |                                           |
-// |              Number theory                |
-// |                                           |
-// =============================================
-
-/**
- * @brief Finds a primitive 2N-th root of unity modulo t.
- *
- * The root is the first g = c^((t - 1) / 2N), for c = 2, 3, ..., such that g^N = -1 mod t.
- *
- * @pre nn is a power of two, t < 2^32
- *
- * @return The root, or 0 if nn is 0, if 2N does not divide t - 1, or if no candidate gives a root.
- */
-uint64_t pvdai_ntt_get_root(uint64_t nn, uint64_t t);
 
 // =============================================
 // |                                           |

@@ -1,7 +1,7 @@
 #include <assert.h>
 
 #include "common/math_internal.h"
-#include "montgomery_private.h"
+#include "heint/montgomery_private.h"
 
 static const uint64_t bitmask_32bit = 0x00000000FFFFFFFF;
 

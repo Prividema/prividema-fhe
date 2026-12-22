@@ -139,7 +139,7 @@ PVDA_TEST(noise, sample_fills_the_last_limb_only)
 
 	// sigma = 2^-30 is 2^10 on the last limb, so ceil(log2(sqrt(3) * 2^10)) = 11 bits
 	const PvdaNoise e = {PVDA_NOISE_UNIFORM_POW2, ldexp(1.0, -30)};
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(module), &x->v, &e), PVDA_STATUS_OK));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &x->v, &e), PVDA_STATUS_OK));
 	int nonzero = 0;
 	for (uint64_t i = 0; i < 3 * 64; ++i) PVDA_ASSERT(PVDA_EQ(i64, x->v.ptr[i], 0));
 	for (uint64_t i = 3 * 64; i < 4 * 64; ++i)
@@ -152,7 +152,7 @@ PVDA_TEST(noise, sample_fills_the_last_limb_only)
 	// Invalid noise is rejected
 	const PvdaNoise bad = {PVDA_NOISE_NORMAL, ldexp(1.0, -41)};
 	PVDA_ASSERT(
-	    PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(module), &x->v, &bad), PVDA_STATUS_INVALID_ARGUMENT));
+	    PVDA_EQ(int, pvda_biv_sample_noise(module, pvda_test_rng(), &x->v, &bad), PVDA_STATUS_INVALID_ARGUMENT));
 
 	pvda_biv_free(x);
 	pvda_backend_free(module);

@@ -27,7 +27,7 @@ BASELINE = RULES_DIR / "baseline.txt"
 VOCABULARY = RULES_DIR / "vocabulary.txt"
 
 # Our C sources: everything else (backends/, build trees) is not ours
-SOURCE_DIRS = ["include", "src", "pvda", "tests", "examples"]
+SOURCE_DIRS = ["include", "src", "tests", "examples"]
 
 # Layers, lowest first. A file belongs to the first layer whose prefix matches its path.
 LAYERS = [
@@ -36,14 +36,15 @@ LAYERS = [
     ("adapter", ["include/pvda/adapter/", "src/adapter/"]),
     ("poly", ["include/pvda/poly/", "src/poly/"]),
     ("core", ["include/pvda/glwe/", "src/glwe/", "include/pvda/ggsw/", "src/ggsw/"]),
-    ("schemes", ["pvda/include/schemes/", "pvda/src/schemes/"]),
+    ("schemes", ["include/pvda/heint/", "src/heint/", "include/pvda/hefp/", "src/hefp/", "include/pvda/hebits/",
+                 "src/hebits/"]),
 ]
 # Tests and examples sit above every layer. Tests may also use the private headers of the layer they test.
 TEST_LAYERS = [
     ("common", ["tests/common/"]),
     ("adapter", ["tests/adapter/"]),
     ("core", ["tests/glwe/", "tests/ggsw/"]),
-    ("schemes", ["tests/schemes/"]),
+    ("schemes", ["tests/heint/", "tests/hefp/", "tests/hebits/"]),
 ]
 
 # Where non-portable constructs and third-party headers are allowed
@@ -160,7 +161,7 @@ def check_layers():
     for h in our_files((".h",)):
         r = rel(h)
         headers.setdefault(h.name, r)
-        for root in ("include/", "src/", "pvda/include/", "tests/harness/", "tests/utils/include/"):
+        for root in ("include/", "src/", "tests/harness/", "tests/utils/include/"):
             if r.startswith(root):
                 headers.setdefault(r[len(root):], r)
 

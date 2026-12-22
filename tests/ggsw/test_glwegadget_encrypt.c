@@ -36,11 +36,11 @@ PVDA_TEST_P(glwegadgetsenc, works, PvdaTstParams, default_params_fn)
 	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
 
 	// Draws the message
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, params_glwe->log2_base);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), m_univ, params_glwe->log2_base);
 
-	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(module), glwegadget, sk_prep, m_univ, &noise) == 0);
+	PVDA_ASSERT(pvda_gadget_encrypt(module, pvda_test_rng(), glwegadget, sk_prep, m_univ, &noise) == 0);
 
 	check_gadget(module, glwegadget, sk_prep, m_univ, err_length, critical_err_length);
 
@@ -72,15 +72,15 @@ PVDA_TEST_P(glwegadgetpacked_encrypt, works, PvdaTstParams, default_params_fn)
 
 	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	const int D = 16;
+	const int D = 4;
 	// Draws the message
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, params_glwe->log2_base);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), m_univ, params_glwe->log2_base);
 
-	PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(module), &glwe_ct->v, params_gadget, sk_prep, m_univ,
-	                                       D, &noise) == 0);
+	PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(), &glwe_ct->v, params_gadget, sk_prep, m_univ, D,
+	                                       &noise) == 0);
 
 	pvda_glwe_decrypt(module, &phase_computed->v, sk_prep, &glwe_ct->v);
 	pvda_biv_to_rnx(module, phase_observed_univ_rnx, &phase_computed->v, 0);

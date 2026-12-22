@@ -18,7 +18,7 @@ static inline uint64_t words_for_bits(uint64_t bits) { return (bits + 63) / 64; 
 /** @brief Fills every limb of pol with normalized random digits in [-2^(K-1), 2^(K-1)). */
 static void random_normalized_biv(const PvdaBackend* module, const PvdaBivView* pol)
 {
-	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform(module, pvda_test_rng(module), pol), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_sample_uniform(module, pvda_test_rng(), pol), 0));
 }
 
 // =============================================
@@ -164,7 +164,7 @@ PVDA_TEST_P(znx_mp, mp_round_trip_mod_one, PvdaTstParams, default_params_fn)
 	PvdaZnxMp* mp   = pvda_znx_mp_new(nn, nw);
 	PvdaZnxMp* back = pvda_znx_mp_new(nn, nw);
 	PvdaBiv* pol    = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
-	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_sample_uniform(pvda_test_rng(module), mp), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_sample_uniform(pvda_test_rng(), mp), 0));
 
 	PVDA_ASSERT(PVDA_EQ(int, pvda_znx_mp_to_biv(module, &pol->v, mp, (int64_t)bits), 0));
 	PVDA_ASSERT(PVDA_EQ(int, pvda_biv_to_znx_mp(module, back, &pol->v, (int64_t)bits), 0));

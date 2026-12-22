@@ -23,57 +23,60 @@
 #include "pvda_test.h"
 #include "test_utils.h"
 
-/** @brief Automorphism keys of X -> X^(N/2^t + 1) for every 2^t < N. */
+/** @brief Automorphism keys of X -> X^(N/2^t + 1) for t < levels. */
 static PvdaAutokeySet* make_autokeys(PvdaBackend* module, const PvdaGlweParams* params_glwe,
                                      const PvdaGadgetParams* params_gadget, const PvdaGlweSkPrep* sk_prep,
-                                     const PvdaNoise* noise)
+                                     const PvdaNoise* noise, uint64_t levels)
 {
 	PvdaAutokeySet* set = pvda_autokey_set_new(2 * params_glwe->nn);
 	PVDA_ASSERT(set != NULL);
-	for (uint64_t i = 1; (1ULL << i) <= params_glwe->nn; ++i)
+	for (uint64_t t = 0; t < levels; ++t)
 	{
-		int64_t p        = (int64_t)params_glwe->nn / (1LL << (i - 1)) + 1;
 		PvdaAutokey* key = pvda_autokey_new(module, params_gadget);
-		PVDA_ASSERT(PVDA_EQ(int, pvda_autokey_keygen(module, pvda_test_rng(module), key, sk_prep, p, noise), 0));
+		PVDA_ASSERT(PVDA_EQ(
+		    int, pvda_autokey_keygen(module, pvda_test_rng(), key, sk_prep, (int64_t)(params_glwe->nn >> t) + 1, noise),
+		    0));
 		PVDA_ASSERT(pvda_autokey_set_add(set, key) == 0);
 	}
 	return set;
 }
 
-PvdaTestParamTable trace_params_fn(void)
+static PvdaTestParamTable trace_params_fn(void)
 {
-	static PvdaTstParams default_params[] = {
-	    {.nn                        = 1024,
-		 .k                         = 1,
-		 .kappa                     = 4,
-		 .nb_limbs                  = 8l * 2,
-		 .ciphertext_nb_limbs_tilde = 8l * 2,
-		 .sigma                     = 0},  // toy params, let default sigma
-	    {.nn                        = 1024,
-		 .k                         = 4,
-		 .kappa                     = 8,
-		 .nb_limbs                  = 9l * 5,
-		 .ciphertext_nb_limbs_tilde = 9l * 5,
-		 .sigma                     = 0},  // k > 1 params
-	    {.nn                        = 1024,
-		 .k                         = 4,
-		 .kappa                     = 8,
-		 .nb_limbs                  = 9l * 5 - 1,
-		 .ciphertext_nb_limbs_tilde = 9l * 5 - 1,
-		 .sigma                     = 0},  // k > 1 l_a != l_b params
-	    {.nn                        = 1024,
-		 .k                         = 4,
-		 .kappa                     = 8,
-		 .nb_limbs                  = 12l * 5,
-		 .ciphertext_nb_limbs_tilde = 12l * 5,
-		 .sigma                     = 0},  // k > 1 l_a != l_b params
-
+	static PvdaTstParams params[] = {
+	    {.nn = 64, .k = 1, .kappa = 4, .nb_limbs = 16, .ciphertext_nb_limbs_tilde = 16},
+	    {.nn = 64, .k = 4, .kappa = 8, .nb_limbs = 45, .ciphertext_nb_limbs_tilde = 45},
+	    {.nn = 64, .k = 4, .kappa = 8, .nb_limbs = 44, .ciphertext_nb_limbs_tilde = 44},
+	    {.nn = 64, .k = 4, .kappa = 8, .nb_limbs = 60, .ciphertext_nb_limbs_tilde = 60},
 	};
-
-	return PVDA_TEST_PARAMS(default_params);
+	return PVDA_TEST_PARAMS(params);
 }
 
-PVDA_TEST_P(trace_expand, no_noise, PvdaTstParams, trace_params_fn)
+/** @brief Up to 14 gadgets of 12 limbs are packed in one polynomial, which needs N >= 168. */
+static PvdaTestParamTable packed_gadget_params_fn(void)
+{
+	static PvdaTstParams params[] = {
+	    {.nn = 256, .k = 1, .kappa = 4, .nb_limbs = 16, .ciphertext_nb_limbs_tilde = 16},
+	    {.nn = 256, .k = 4, .kappa = 8, .nb_limbs = 45, .ciphertext_nb_limbs_tilde = 45},
+	    {.nn = 256, .k = 4, .kappa = 8, .nb_limbs = 44, .ciphertext_nb_limbs_tilde = 44},
+	    {.nn = 256, .k = 4, .kappa = 8, .nb_limbs = 60, .ciphertext_nb_limbs_tilde = 60},
+	};
+	return PVDA_TEST_PARAMS(params);
+}
+
+static PvdaTestParamTable packed_ggsw_params_fn(void)
+{
+	static PvdaTstParams params[] = {
+	    {.nn = 256, .k = 1, .kappa = 4, .nb_limbs = 16, .ciphertext_nb_limbs_tilde = 16},
+	    {.nn = 256, .k = 4, .kappa = 8, .nb_limbs = 45, .ciphertext_nb_limbs_tilde = 45},
+	    {.nn = 256, .k = 1, .kappa = 19, .nb_limbs = 30, .ciphertext_nb_limbs_tilde = 30},
+	    {.nn = 256, .k = 4, .kappa = 8, .nb_limbs = 44, .ciphertext_nb_limbs_tilde = 45},
+	};
+	return PVDA_TEST_PARAMS(params);
+}
+
+/** @brief Expands ciphertexts of nb[0], ..., nb[count - 1] packed values, with the keys of the first levels. */
+static void check_expand(PvdaTstParams* param, const uint64_t* nb, size_t count, uint64_t levels)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
@@ -89,20 +92,18 @@ PVDA_TEST_P(trace_expand, no_noise, PvdaTstParams, trace_params_fn)
 	PvdaBiv* biv_tmp        = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaGlwe* glwe_ct       = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	int bundled[] = {1, 2, 4, 3, 5, 14, params_glwe->nn, params_glwe->nn - 1};
-
-	PvdaAutokeySet* auto_key_collection = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise);
-	for (size_t bi = 0; bi < sizeof(bundled) / sizeof(bundled[0]); ++bi)
+	PvdaAutokeySet* auto_key_collection = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise, levels);
+	for (size_t bi = 0; bi < count; ++bi)
 	{
-		int bund = bundled[bi];
+		int bund = (int)nb[bi];
 
 		memset(m_univ_rnx->ptr, 0, m_univ_rnx->nn * sizeof(*m_univ_rnx->ptr));
 
 		// Get the message in univariate RnX form for expected result
-		rnx_random_vec(module, tmp_rnx, params_glwe);
+		rnx_random_vec(tmp_rnx, params_glwe);
 		for (int i = 0; i < bund; ++i) m_univ_rnx->ptr[i] = tmp_rnx->ptr[i];
 
 		pvda_test_glwe_encrypt_rnx(module, &glwe_ct->v, sk_prep, m_univ_rnx, &noise);
@@ -150,6 +151,18 @@ PVDA_TEST_P(trace_expand, no_noise, PvdaTstParams, trace_params_fn)
 	DELETE_PVDA_PARAMS_GGSWGAD;
 }
 
+PVDA_TEST_P(trace_expand, no_noise, PvdaTstParams, trace_params_fn)
+{
+	const uint64_t nb[] = {1, 2, 4, 3, 5, 14, param->nn, param->nn - 1};
+	check_expand(param, nb, sizeof(nb) / sizeof(nb[0]), pvdai_u64_get_log2_ceil(param->nn));
+}
+
+PVDA_TEST_P(trace_expand, full_scale, PvdaTstParams, full_scale_params_fn)
+{
+	const uint64_t nb[] = {4};
+	check_expand(param, nb, 1, 2);
+}
+
 PVDA_TEST_P(hom_expand, no_noise, PvdaTstParams, trace_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
@@ -166,12 +179,13 @@ PVDA_TEST_P(hom_expand, no_noise, PvdaTstParams, trace_params_fn)
 	PvdaBiv* biv_tmp        = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaGlwe* glwe_ct       = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	int bundled[] = {1, 2, 4, 3, 5, 14, params_glwe->nn, params_glwe->nn - 1};
 
-	PvdaAutokeySet* auto_key_collection = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise);
+	PvdaAutokeySet* auto_key_collection =
+	    make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise, pvdai_u64_get_log2_ceil(params_glwe->nn));
 	for (size_t bi = 0; bi < sizeof(bundled) / sizeof(bundled[0]); ++bi)
 	{
 		int bund = bundled[bi];
@@ -179,7 +193,7 @@ PVDA_TEST_P(hom_expand, no_noise, PvdaTstParams, trace_params_fn)
 		memset(m_univ_rnx->ptr, 0, m_univ_rnx->nn * sizeof(*m_univ_rnx->ptr));
 
 		// Get the message in univariate RnX form for expected result
-		rnx_random_vec(module, tmp_rnx, params_glwe);
+		rnx_random_vec(tmp_rnx, params_glwe);
 		for (int i = 0; i < bund; ++i) m_univ_rnx->ptr[i] = tmp_rnx->ptr[i];
 
 		pvda_test_glwe_encrypt_rnx(module, &glwe_ct->v, sk_prep, m_univ_rnx, &noise);
@@ -226,41 +240,8 @@ PVDA_TEST_P(hom_expand, no_noise, PvdaTstParams, trace_params_fn)
 	DELETE_PVDA_PARAMS_GGSWGAD;
 }
 
-PvdaTestParamTable trace_params2_fn(void)
-{
-	static PvdaTstParams default_params[] = {
-	    {.nn                        = 1024,
-		 .k                         = 1,
-		 .kappa                     = 4,
-		 .nb_limbs                  = 8l * 2,
-		 .ciphertext_nb_limbs_tilde = 8l * 2,
-		 .sigma                     = 0},  // toy params, let default sigma
-	    {.nn                        = 1024,
-		 .k                         = 4,
-		 .kappa                     = 8,
-		 .nb_limbs                  = 9l * 5,
-		 .ciphertext_nb_limbs_tilde = 9l * 5,
-		 .sigma                     = 0},  // k > 1 params
-	    {.nn                        = 256,
-		 .k                         = 1,
-		 .kappa                     = 19,
-		 .nb_limbs                  = 15l * 2,
-		 .ciphertext_nb_limbs_tilde = 15l * 2,
-		 .sigma                     = 0},  // k > 1 params
-
-	    {.nn                        = 1024,
-		 .k                         = 4,
-		 .kappa                     = 8,
-		 .nb_limbs                  = 9l * 5 - 1,
-		 .ciphertext_nb_limbs_tilde = 9l * 5,
-		 .sigma                     = 0},  // k > 1 l_a != l_b params
-
-	};
-
-	return PVDA_TEST_PARAMS(default_params);
-}
-
-PVDA_TEST_P(ggsw_trace_expand, no_noise, PvdaTstParams, trace_params2_fn)
+/** @brief Expands each number of packed GGSWs in bundled. */
+static void check_ggsw_expand(PvdaTstParams* param, const int* bundled, size_t count, uint64_t levels)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
@@ -274,27 +255,25 @@ PVDA_TEST_P(ggsw_trace_expand, no_noise, PvdaTstParams, trace_params2_fn)
 	PvdaZnx* m_univ   = pvda_znx_new(params_glwe->nn);
 	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	int bundled[] = {2, 4, 3, 5, 14, 1};
-
-	PvdaAutokeySet* auto_key_collection = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise);
+	PvdaAutokeySet* auto_key_collection = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise, levels);
 
 	PvdaGgswKsk* ggsw_ksk = pvda_ggsw_ksk_new(module, params_ggsw);
-	PVDA_ASSERT(pvda_ggsw_ksk_keygen(module, pvda_test_rng(module), ggsw_ksk, sk_prep, &noise) == 0);
+	PVDA_ASSERT(pvda_ggsw_ksk_keygen(module, pvda_test_rng(), ggsw_ksk, sk_prep, &noise) == 0);
 
-	for (size_t bi = 0; bi < sizeof(bundled) / sizeof(bundled[0]); ++bi)
+	for (size_t bi = 0; bi < count; ++bi)
 	{
 		int bund = bundled[bi];
 
 		memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
 
 		// Get the message in univariate RnX form for expected result
-		pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, 1);
+		pvda_znx_sample_uniform_pow2(pvda_test_rng(), m_univ, 1);
 
-		PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(module), &glwe_ct->v, params_gadget, sk_prep,
-		                                       m_univ, (uint64_t)bund, &noise) == 0);
+		PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(), &glwe_ct->v, params_gadget, sk_prep, m_univ,
+		                                       (uint64_t)bund, &noise) == 0);
 
 		PvdaGgsw** results = calloc(bund, sizeof(PvdaGgsw*));
 		for (int i = 0; i < bund; ++i)
@@ -328,7 +307,20 @@ PVDA_TEST_P(ggsw_trace_expand, no_noise, PvdaTstParams, trace_params2_fn)
 	DELETE_PVDA_PARAMS_GGSWGAD;
 }
 
-PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, trace_params_fn)
+PVDA_TEST_P(ggsw_trace_expand, no_noise, PvdaTstParams, packed_ggsw_params_fn)
+{
+	const int bundled[] = {2, 4, 3, 5, 14, 1};
+	check_ggsw_expand(param, bundled, sizeof(bundled) / sizeof(bundled[0]), pvdai_u64_get_log2_ceil(param->nn));
+}
+
+// A GGSW of 15 levels is packed in 15 coefficients
+PVDA_TEST_P(ggsw_trace_expand, full_scale, PvdaTstParams, full_scale_params_fn)
+{
+	const int bundled[] = {1};
+	check_ggsw_expand(param, bundled, 1, 4);
+}
+
+PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, packed_gadget_params_fn)
 {
 	INIT_PVDA_PARAMS_GGSWGAD(param);
 
@@ -341,12 +333,13 @@ PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, trace_params_fn)
 	PvdaZnx* m_univ   = pvda_znx_new(params_glwe->nn);
 	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	int bundled[] = {2, 4, 3, 5, 14, 1};
 
-	PvdaAutokeySet* auto_key_collection = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise);
+	PvdaAutokeySet* auto_key_collection =
+	    make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise, pvdai_u64_get_log2_ceil(params_glwe->nn));
 
 	for (size_t bi = 0; bi < sizeof(bundled) / sizeof(bundled[0]); ++bi)
 	{
@@ -355,10 +348,10 @@ PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, trace_params_fn)
 		memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
 
 		// Get the message in univariate RnX form for expected result
-		pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, 1);
+		pvda_znx_sample_uniform_pow2(pvda_test_rng(), m_univ, 1);
 
-		PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(module), &glwe_ct->v, params_gadget, sk_prep,
-		                                       m_univ, (uint64_t)bund, &noise) == 0);
+		PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(), &glwe_ct->v, params_gadget, sk_prep, m_univ,
+		                                       (uint64_t)bund, &noise) == 0);
 
 		PvdaGadget** results = calloc(bund, sizeof(PvdaGadget*));
 		for (int i = 0; i < bund; ++i)
@@ -403,7 +396,7 @@ PVDA_TEST_P(glwegad2_trace_expand, normal, PvdaTstParams, trace_params_fn)
 #include "fault_injection.h"
 
 static PvdaTstParams error_path_params = {
-    .nn = 256, .k = 1, .kappa = 19, .nb_limbs = 15l * 2, .ciphertext_nb_limbs_tilde = 15l * 2, .sigma = 0};
+    .nn = 64, .k = 1, .kappa = 19, .nb_limbs = 15l * 2, .ciphertext_nb_limbs_tilde = 15l * 2, .sigma = 0};
 
 #define ERROR_PATH_BUND 3
 
@@ -417,13 +410,14 @@ PVDA_TEST(gadget_prep_expand, prepare_failure_is_returned)
 	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
 	PvdaGlwe* glwe_ct       = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	PvdaAutokeySet* auto_keys = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise);
+	PvdaAutokeySet* auto_keys =
+	    make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise, pvdai_u64_get_log2_ceil(params_glwe->nn));
 
 	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, 1);
-	PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(module), &glwe_ct->v, params_gadget, sk_prep, m_univ,
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), m_univ, 1);
+	PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(), &glwe_ct->v, params_gadget, sk_prep, m_univ,
 	                                       ERROR_PATH_BUND, &noise) == 0);
 
 	PvdaGadgetParams all_params;
@@ -460,15 +454,16 @@ PVDA_TEST(ggsw_prep_expand, prepare_failure_is_returned)
 	PvdaZnx* m_univ         = pvda_znx_new(params_glwe->nn);
 	PvdaGlwe* glwe_ct       = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	PvdaAutokeySet* auto_keys = make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise);
-	PvdaGgswKsk* ggsw_ksk     = pvda_ggsw_ksk_new(module, params_ggsw);
-	PVDA_ASSERT(pvda_ggsw_ksk_keygen(module, pvda_test_rng(module), ggsw_ksk, sk_prep, &noise) == 0);
+	PvdaAutokeySet* auto_keys =
+	    make_autokeys(module, params_glwe, params_gadget, sk_prep, &noise, pvdai_u64_get_log2_ceil(params_glwe->nn));
+	PvdaGgswKsk* ggsw_ksk = pvda_ggsw_ksk_new(module, params_ggsw);
+	PVDA_ASSERT(pvda_ggsw_ksk_keygen(module, pvda_test_rng(), ggsw_ksk, sk_prep, &noise) == 0);
 
 	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, 1);
-	PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(module), &glwe_ct->v, params_gadget, sk_prep, m_univ,
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), m_univ, 1);
+	PVDA_ASSERT(pvda_gadget_encrypt_packed(module, pvda_test_rng(), &glwe_ct->v, params_gadget, sk_prep, m_univ,
 	                                       ERROR_PATH_BUND, &noise) == 0);
 
 	PvdaGgswPrep* results[ERROR_PATH_BUND] = {0};

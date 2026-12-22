@@ -26,14 +26,10 @@ foreach(bench_file ${BENCH_FILES})
   pvda_enable_lto(${bench_name})
 
   # Link with the main project library
-  target_link_libraries(${bench_name} PRIVATE PVDA_COMMON PVDA_GLWE PVDA_GGSW PVDA_ADAPTER PVDA_SCHEMES benchmark::benchmark_main)
-
-  # Add include path for headers
-  target_include_directories(${bench_name} PRIVATE ${PVDA_INCLUDE_DIR})
+  target_link_libraries(${bench_name} PRIVATE PVDA_COMMON PVDA_GLWE PVDA_GGSW PVDA_ADAPTER PVDA_HEINT PVDA_HEFP PVDA_HEBITS benchmark::benchmark_main)
 
 endforeach()
 
 add_executable(bench_all ${BENCH_FILES} utils.cpp)
 pvda_enable_lto(bench_all)
-target_link_libraries(bench_all PRIVATE PVDA_COMMON PVDA_GLWE PVDA_GGSW PVDA_ADAPTER PVDA_SCHEMES benchmark::benchmark_main)
-target_include_directories(bench_all PRIVATE ${PVDA_INCLUDE_DIR})
+target_link_libraries(bench_all PRIVATE PVDA_COMMON PVDA_GLWE PVDA_GGSW PVDA_ADAPTER PVDA_HEINT PVDA_HEFP PVDA_HEBITS benchmark::benchmark_main)

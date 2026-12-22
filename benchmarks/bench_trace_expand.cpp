@@ -39,7 +39,7 @@ static PvdaAutokeySet* bm_autokey_set(const PvdaBackend* module, const PvdaGadge
 	{
 		int64_t p        = (int64_t)nn / (1LL << (i - 1)) + 1;
 		PvdaAutokey* key = pvda_autokey_new(module, params);
-		if (!key || pvda_autokey_keygen(module, pvdai_backend_get_rng(module), key, sk, p, noise) != 0 ||
+		if (!key || pvda_autokey_keygen(module, bm_rng(), key, sk, p, noise) != 0 ||
 		    pvda_autokey_set_add(set, key) != 0)
 			abort();
 	}
@@ -61,7 +61,7 @@ void test_expand_trace(benchmark::State& state)
 	PvdaRnx* m_univ_rnx = pvda_rnx_new(params_glwe->nn);
 	PvdaGlwe* glwe_ct   = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	PvdaAutokeySet* auto_key_collection = bm_autokey_set(module, &params_glwegadget, sk_prep, &noise);
@@ -69,7 +69,7 @@ void test_expand_trace(benchmark::State& state)
 
 	memset(m_univ_rnx->ptr, 0, m_univ_rnx->nn * sizeof(*m_univ_rnx->ptr));
 
-	rnx_random_vec(module, m_univ_rnx, params_glwe);
+	bm_rnx_random_vec(m_univ_rnx, params_glwe);
 
 	bm_glwe_encrypt_rnx(module, &glwe_ct->v, sk_prep, m_univ_rnx, &noise);
 
@@ -123,7 +123,7 @@ void test_hom_trace(benchmark::State& state)
 	PvdaRnx* m_univ_rnx = pvda_rnx_new(params_glwe->nn);
 	PvdaGlwe* glwe_ct   = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	PvdaAutokeySet* auto_key_collection = bm_autokey_set(module, &params_glwegadget, sk_prep, &noise);
@@ -131,7 +131,7 @@ void test_hom_trace(benchmark::State& state)
 
 	memset(m_univ_rnx->ptr, 0, m_univ_rnx->nn * sizeof(*m_univ_rnx->ptr));
 
-	rnx_random_vec(module, m_univ_rnx, params_glwe);
+	bm_rnx_random_vec(m_univ_rnx, params_glwe);
 
 	bm_glwe_encrypt_rnx(module, &glwe_ct->v, sk_prep, m_univ_rnx, &noise);
 
@@ -177,21 +177,20 @@ void test_expand_compressed_trace(benchmark::State& state)
 	PvdaBiv* biv_tmp  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	PvdaAutokeySet* automorphism_keys = bm_autokey_set(module, &params_glwegadget, sk_prep, &noise);
 
 	PvdaGgswKsk* ggsw_ksk = pvda_ggsw_ksk_new(module, &params_ggsw);
-	pvda_ggsw_ksk_keygen(module, pvdai_backend_get_rng(module), ggsw_ksk, sk_prep, &noise);
+	pvda_ggsw_ksk_keygen(module, bm_rng(), ggsw_ksk, sk_prep, &noise);
 
 	int bund = D;
 	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
 
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, 1);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m_univ, 1);
 
-	pvda_gadget_encrypt_packed(module, pvdai_backend_get_rng(module), &glwe_ct->v, &params_glwegadget, sk_prep, m_univ,
-	                           bund, &noise);
+	pvda_gadget_encrypt_packed(module, bm_rng(), &glwe_ct->v, &params_glwegadget, sk_prep, m_univ, bund, &noise);
 
 	PvdaGgsw** results = (PvdaGgsw**)calloc(bund, sizeof(PvdaGgsw*));
 	for (int i = 0; i < bund; ++i)
@@ -236,7 +235,7 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	PvdaBiv* biv_tmp  = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaGlwe* glwe_ct = pvda_glwe_new(module, params_glwe);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 1);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 1);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
 	PvdaAutokeySet* auto_key_collection = bm_autokey_set(module, &params_glwegadget, sk_prep, &noise);
@@ -246,10 +245,9 @@ void test_expand_compressed_trace_gad(benchmark::State& state)
 	memset(m_univ->ptr, 0, m_univ->nn * sizeof(*m_univ->ptr));
 
 	// Get the message in univariate RnX form for expected result
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m_univ, 1);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m_univ, 1);
 
-	pvda_gadget_encrypt_packed(module, pvdai_backend_get_rng(module), &glwe_ct->v, &params_glwegadget, sk_prep, m_univ,
-	                           bund, &noise);
+	pvda_gadget_encrypt_packed(module, bm_rng(), &glwe_ct->v, &params_glwegadget, sk_prep, m_univ, bund, &noise);
 
 	PvdaGadget** results = (PvdaGadget**)calloc(bund, sizeof(PvdaGadget*));
 	for (int i = 0; i < bund; ++i)

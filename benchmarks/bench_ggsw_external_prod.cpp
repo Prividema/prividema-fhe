@@ -34,12 +34,12 @@ void bench_unprepared_ggsw_ext_prod(benchmark::State& state)
 	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
 	PvdaRnx* m_glwe         = pvda_rnx_new(params_glwe->nn);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, SKBITS);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, SKBITS);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m, MSGBITS);
-	rnx_random_vec(module, m_glwe, params_glwe);
-	pvda_ggsw_encrypt(module, pvdai_backend_get_rng(module), ggsw, sk_prep, m, &noise);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m, MSGBITS);
+	bm_rnx_random_vec(m_glwe, params_glwe);
+	pvda_ggsw_encrypt(module, bm_rng(), ggsw, sk_prep, m, &noise);
 	bm_glwe_encrypt_rnx(module, &glwe_input->v, sk_prep, m_glwe, &noise);
 
 	for (auto _ : state)
@@ -87,12 +87,12 @@ void bench_ggsw_prepared_prod(benchmark::State& state)
 	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
 	PvdaRnx* m_glwe         = pvda_rnx_new(params_glwe->nn);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m, 4);
-	rnx_random_vec(module, m_glwe, params_glwe);
-	pvda_ggsw_encrypt(module, pvdai_backend_get_rng(module), ggsw, sk_prep, m, &noise);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m, 4);
+	bm_rnx_random_vec(m_glwe, params_glwe);
+	pvda_ggsw_encrypt(module, bm_rng(), ggsw, sk_prep, m, &noise);
 	pvda_ggsw_prepare(module, ggsw_prep, ggsw);
 	bm_glwe_encrypt_rnx(module, &glwe_input->v, sk_prep, m_glwe, &noise);
 
@@ -137,11 +137,11 @@ void bench_ggsw_prepare(benchmark::State& state)
 	PvdaBiv* result_biv     = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m, 4);
-	pvda_ggsw_encrypt(module, pvdai_backend_get_rng(module), ggsw, sk_prep, m, &noise);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m, 4);
+	pvda_ggsw_encrypt(module, bm_rng(), ggsw, sk_prep, m, &noise);
 
 	for (auto _ : state)
 	{

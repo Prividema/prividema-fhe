@@ -17,7 +17,7 @@
  * ie. there is no loss of precision for the message going from Rn[X] to Zn[X,Y].
  * Moreover, the error is small enough to not affect the message.
  */
-PVDA_TEST_P(glwe_secret_masking, small_error, PvdaTstParams, default_params_fn)
+static void check_encryption(PvdaTstParams* param)
 {
 	INIT_PVDA_PARAMS_GLWE(param);
 
@@ -35,15 +35,15 @@ PVDA_TEST_P(glwe_secret_masking, small_error, PvdaTstParams, default_params_fn)
 	PvdaRnx* phase_observed_univ_RnX = pvda_rnx_new(params_glwe->nn);
 
 	//Draw key and message
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	pvda_biv_sample_uniform(module, pvda_test_rng(module), &m->v);
+	pvda_biv_sample_uniform(module, pvda_test_rng(), &m->v);
 
 	// Get the message in univariate RnX form for expected result
 	pvda_biv_to_rnx(module, m_univ_RnX, &m->v, 0);
 
 	// Encrypt and decrypt the message
-	pvda_glwe_encrypt(module, pvda_test_rng(module), &glwe_observed->v, sk_prep, &m->v, &noise);
+	pvda_glwe_encrypt(module, pvda_test_rng(), &glwe_observed->v, sk_prep, &m->v, &noise);
 	pvda_glwe_decrypt(module, &phase_observed->v, sk_prep, &glwe_observed->v);
 	pvda_biv_to_rnx(module, phase_observed_univ_RnX, &phase_observed->v, 0);
 
@@ -59,6 +59,10 @@ PVDA_TEST_P(glwe_secret_masking, small_error, PvdaTstParams, default_params_fn)
 
 	DELETE_PVDA_PARAMS_GLWE;
 }
+
+PVDA_TEST_P(glwe_secret_masking, small_error, PvdaTstParams, default_params_fn) { check_encryption(param); }
+
+PVDA_TEST_P(glwe_secret_masking, full_scale, PvdaTstParams, full_scale_params_fn) { check_encryption(param); }
 
 /**
  * @brief Test glwe_encrypt_priv. In this test, the message is drawn in Rn[X],
@@ -83,12 +87,12 @@ PVDA_TEST_P(glwe_secret_masking, uniform_RnX_message, PvdaTstParams, default_par
 	PvdaRnx* phase_observed_univ_RnX = pvda_rnx_new(params_glwe->nn);
 
 	//Draw message (in RnX) and key
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	rnx_random_vec(module, m_univ_RnX, params_glwe);
+	rnx_random_vec(m_univ_RnX, params_glwe);
 	//Encrypt said message
 	pvda_rnx_to_biv(module, &m->v, m_univ_RnX, 0);
-	pvda_glwe_encrypt(module, pvda_test_rng(module), &glwe_observed->v, sk_prep, &m->v, &noise);
+	pvda_glwe_encrypt(module, pvda_test_rng(), &glwe_observed->v, sk_prep, &m->v, &noise);
 	pvda_glwe_decrypt(module, &phase_observed->v, sk_prep, &glwe_observed->v);
 	pvda_biv_to_rnx(module, phase_observed_univ_RnX, &phase_observed->v, 0);
 

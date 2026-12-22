@@ -2,8 +2,6 @@
 
 #include <stdlib.h>
 
-#include "adapter/backend_internal.h"
-
 extern "C" {
 #include "pvda/poly/biv.h"
 };
@@ -29,13 +27,19 @@ PvdaGadgetParams bm_gadget_params(const PvdaGlweParams* row, uint64_t log2_base,
 	return res;
 }
 
-int rnx_random_vec(const PvdaBackend* module, PvdaRnx* res, const PvdaGlweParams* params_glwe)
+PvdaRng* bm_rng()
+{
+	static PvdaRng* rng = pvda_rng_new(pvda_rng_get_default_type(), nullptr);
+	if (!rng) abort();
+	return rng;
+}
 
+int bm_rnx_random_vec(PvdaRnx* res, const PvdaGlweParams* params_glwe)
 {
 	PvdaTnx* tmp_tnx = pvda_tnx_new(params_glwe->nn);
 	if (!tmp_tnx) return -1;
 
-	int status = pvda_tnx_sample_uniform(pvdai_backend_get_rng(module), tmp_tnx);
+	int status = pvda_tnx_sample_uniform(bm_rng(), tmp_tnx);
 	if (status == 0) status = pvda_tnx_to_rnx(res, tmp_tnx);
 
 	pvda_tnx_free(tmp_tnx);
@@ -47,7 +51,7 @@ int bm_glwe_encrypt_tnx(const PvdaBackend* module, const PvdaGlweView* res, cons
 {
 	PvdaBiv* phase = pvda_biv_new(module, res->params.nb_limbs_mask, res->params.log2_base);
 	int status     = phase ? pvda_tnx_to_biv(module, &phase->v, m, 0) : -1;
-	if (status == 0) status = pvda_glwe_encrypt(module, pvdai_backend_get_rng(module), res, sk, &phase->v, noise);
+	if (status == 0) status = pvda_glwe_encrypt(module, bm_rng(), res, sk, &phase->v, noise);
 	pvda_biv_free(phase);
 	return status;
 }
@@ -57,7 +61,7 @@ int bm_glwe_encrypt_rnx(const PvdaBackend* module, const PvdaGlweView* res, cons
 {
 	PvdaBiv* phase = pvda_biv_new(module, res->params.nb_limbs_mask, res->params.log2_base);
 	int status     = phase ? pvda_rnx_to_biv(module, &phase->v, m, 0) : -1;
-	if (status == 0) status = pvda_glwe_encrypt(module, pvdai_backend_get_rng(module), res, sk, &phase->v, noise);
+	if (status == 0) status = pvda_glwe_encrypt(module, bm_rng(), res, sk, &phase->v, noise);
 	pvda_biv_free(phase);
 	return status;
 }

@@ -98,7 +98,7 @@ Every public identifier follows one pattern, built from the words listed in `too
 
 ## Backend delegation
 
-- Anything in the DFT or prepared domain, and all number theory (modular arithmetic, primes, roots of unity), goes through the adapter.
+- Anything in the DFT or prepared domain, and the number theory it needs (modular arithmetic, primes, roots of unity), goes through the adapter. Arithmetic on plaintexts, such as modulo `t` in `heint`, stays in the scheme.
 - DFT and prepared objects (`PvdaZnxDft`, `PvdaBivDft`, `PvdaZnxPrep`, `PvdaBivPrep`, `PvdaMatPrep`) are opaque outside the adapter's implementations: they are never cast or indexed, and their sizes come from the backend.
 - The coefficient domain is owned by the library: a `PvdaBivView` describes `nb_limbs` limbs of `nn` int64 values, `stride` elements apart, in base `2^log2_base`. In a GLWE with `k` mask polynomials, limb `i` of polynomial `j` starts at `(i * (k + 1) + j) * nn`. The mask has as many limbs as the body, or one more.
 - The library defines the coefficient layout and the backend owns the memory. Every object records the backend that allocated it. Univariate polynomials are host memory. Only the adapter and the polynomial layer read or write bivariate coefficient memory, through backend functions.

@@ -31,14 +31,14 @@ void bench_ggsw_encrypt(benchmark::State& state)
 	PvdaBiv* result_biv     = pvda_biv_new(module, params_glwe->nb_limbs_mask, params_glwe->log2_base);
 	PvdaRnx* result_univ    = pvda_rnx_new(params_glwe->nn);
 
-	pvda_glwe_sk_sample_uniform(pvdai_backend_get_rng(module), sk, SKBITS);
+	pvda_glwe_sk_sample_uniform(bm_rng(), sk, SKBITS);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
 
-	pvda_znx_sample_uniform_pow2(pvdai_backend_get_rng(module), m, MSGBITS);
+	pvda_znx_sample_uniform_pow2(bm_rng(), m, MSGBITS);
 
 	for (auto _ : state)
 	{
-		pvda_ggsw_encrypt(module, pvdai_backend_get_rng(module), ggsw_computed, sk_prep, m, &noise);
+		pvda_ggsw_encrypt(module, bm_rng(), ggsw_computed, sk_prep, m, &noise);
 		benchmark::DoNotOptimize(ggsw_computed);
 	}
 

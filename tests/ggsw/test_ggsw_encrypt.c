@@ -37,11 +37,11 @@ PVDA_TEST_P(ggsw_secret_encrypt, works, PvdaTstParams, default_params_fn)
 	// Variables to compute the phase of each ggsw's row
 
 	// Draws uniformly in (Zn[X])^k the secret key
-	pvda_glwe_sk_sample_uniform(pvda_test_rng(module), sk, 3);
+	pvda_glwe_sk_sample_uniform(pvda_test_rng(), sk, 3);
 	pvda_glwe_sk_prepare(module, sk_prep, sk);
-	pvda_znx_sample_uniform_pow2(pvda_test_rng(module), m_univ, params_glwe->log2_base);
+	pvda_znx_sample_uniform_pow2(pvda_test_rng(), m_univ, params_glwe->log2_base);
 
-	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_encrypt(module, pvda_test_rng(module), ggsw, sk_prep, m_univ, &noise), 0));
+	PVDA_ASSERT(PVDA_EQ(int, pvda_ggsw_encrypt(module, pvda_test_rng(), ggsw, sk_prep, m_univ, &noise), 0));
 
 	check_ggsw(module, ggsw, sk_prep, m_univ, max_err_length, critical_err_length);
 

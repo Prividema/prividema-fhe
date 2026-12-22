@@ -62,6 +62,8 @@ int pvda_biv_rotate(const PvdaBackend* be, const PvdaBivView* res, const PvdaBiv
  */
 int pvda_biv_normalize(const PvdaBackend* be, const PvdaBivView* res, const PvdaBivView* a);
 
+// The conversions return PVDA_STATUS_INVALID_ARGUMENT if bit_offset exceeds 2^30 in absolute value.
+
 /**
  * @brief res = a / 2^bit_offset mod 1, decomposed into the limbs of res.
  *
